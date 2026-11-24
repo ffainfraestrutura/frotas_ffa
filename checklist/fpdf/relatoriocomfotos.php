@@ -3,8 +3,53 @@
 ini_set('memory_limit', '512M');
 ini_set('max_execution_time', '300');
 
-require './fpdf.php';
-require('../conecta.php');
+$fpdfPath = __DIR__ . '/fpdf.php';
+$conectaCandidates = [
+    dirname(__DIR__) . '/conecta03.php',
+    dirname(__DIR__) . '/conecta.php',
+    dirname(dirname(__DIR__)) . '/conecta03.php',
+    dirname(dirname(__DIR__)) . '/conecta.php',
+];
+
+$conectaPath = '';
+foreach ($conectaCandidates as $candidate) {
+    if (!is_file($candidate) || !is_readable($candidate)) {
+        continue;
+    }
+
+    $conteudoConecta = @file_get_contents($candidate);
+    if ($conteudoConecta === false) {
+        continue;
+    }
+
+    if (!function_exists('mysql_connect') && preg_match('/\bmysql_connect\s*\(/i', $conteudoConecta)) {
+        continue;
+    }
+
+    $conectaPath = $candidate;
+    break;
+}
+
+if (!is_file($fpdfPath) || !is_readable($fpdfPath) || $conectaPath === '') {
+    http_response_code(500);
+    die('Erro ao carregar dependencias');
+}
+
+require_once $fpdfPath;
+require_once $conectaPath;
+
+if (!isset($con)) {
+    if (isset($conexao) && $conexao instanceof mysqli) {
+        $con = $conexao;
+    } elseif (isset($conn) && $conn instanceof mysqli) {
+        $con = $conn;
+    }
+}
+
+if (!isset($con) || !($con instanceof mysqli)) {
+    http_response_code(500);
+    die('Erro de conexão');
+}
 
 // Limpa qualquer saída anterior
 if (ob_get_level()) {
@@ -14,99 +59,10 @@ ob_start();
 
 header("Content-type: text/html; charset=utf-8");
 
-// Formata apenas datas válidas. O banco também pode devolver valores como
-// "0000-00-00", que fazem createFromFormat() retornar false.
-function formatarDataRelatorio($valor, $formatoEntrada, $formatoSaida) {
-    $valor = trim((string) $valor);
-    if ($valor === '') {
-        return '';
-    }
-
-    $data = DateTime::createFromFormat('!' . $formatoEntrada, $valor);
-    $erros = DateTime::getLastErrors();
-    $temErros = is_array($erros)
-        && ($erros['warning_count'] > 0 || $erros['error_count'] > 0);
-
-    if ($data === false || $temErros || $data->format($formatoEntrada) !== $valor) {
-        return '';
-    }
-
-    return $data->format($formatoSaida);
-}
-
-$placacorreta = $_GET['placa'] ?? $_POST['placa'] ?? '';
-$datavistoria = $_GET['datavistoria'] ?? $_POST['datavistoria'] ?? '';
-
-// Resolve o ID da vistoria sem depender apenas de filter_input.
-$idtbvistoria = null;
-$candidatosId = [
-    $_GET['vistoria'] ?? null,
-    $_GET['idtbvistoria'] ?? null,
-    $_POST['vistoria'] ?? null,
-    $_POST['idtbvistoria'] ?? null,
-    $_REQUEST['vistoria'] ?? null,
-    $_REQUEST['idtbvistoria'] ?? null,
-    filter_input(INPUT_GET, 'vistoria', FILTER_VALIDATE_INT),
-    filter_input(INPUT_GET, 'idtbvistoria', FILTER_VALIDATE_INT),
-    filter_input(INPUT_POST, 'vistoria', FILTER_VALIDATE_INT),
-    filter_input(INPUT_POST, 'idtbvistoria', FILTER_VALIDATE_INT),
-];
-
-foreach ($candidatosId as $valorId) {
-    if ($valorId === null || $valorId === false || $valorId === '') {
-        continue;
-    }
-
-    $idValidado = filter_var($valorId, FILTER_VALIDATE_INT);
-    if ($idValidado !== false && $idValidado > 0) {
-        $idtbvistoria = (int) $idValidado;
-        break;
-    }
-}
-
-// Fallback extra para cenários em que a query chega fora do parse padrão.
-if (empty($idtbvistoria)) {
-    $queryString = $_SERVER['QUERY_STRING'] ?? '';
-    if (preg_match('/(?:^|&)(?:vistoria|idtbvistoria)=([0-9]+)/', $queryString, $matches)) {
-        $idtbvistoria = (int) $matches[1];
-    }
-}
-
-// Último fallback: tenta localizar a vistoria por placa + data.
-if (empty($idtbvistoria) && !empty($placacorreta) && !empty($datavistoria)) {
-    $placaNormalizada = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $placacorreta));
-    $datavistoriaNormalizada = trim((string) $datavistoria);
-    $datavistoriaNormalizada = str_replace('T', ' ', $datavistoriaNormalizada);
-    $datavistoriaNormalizada = preg_replace('/\s+/', ' ', $datavistoriaNormalizada);
-
-    $dataRef = null;
-    $dt = DateTime::createFromFormat('Y-m-d H:i:s', substr($datavistoriaNormalizada, 0, 19));
-    if ($dt instanceof DateTime) {
-        $dataRef = $dt->format('Y-m-d');
-    } else {
-        $dt = DateTime::createFromFormat('Y-m-d', substr($datavistoriaNormalizada, 0, 10));
-        if ($dt instanceof DateTime) {
-            $dataRef = $dt->format('Y-m-d');
-        }
-    }
-
-    if (!empty($placaNormalizada) && !empty($dataRef)) {
-        $sqlBuscaId = "SELECT idtbvistoria FROM bdfrota.tbvistoria WHERE placa = ? AND DATE(datavistoria) = ? ORDER BY idtbvistoria DESC LIMIT 1";
-        $stmtBuscaId = mysqli_prepare($con, $sqlBuscaId);
-        if ($stmtBuscaId) {
-            mysqli_stmt_bind_param($stmtBuscaId, "ss", $placaNormalizada, $dataRef);
-            mysqli_stmt_execute($stmtBuscaId);
-            $resultadoBuscaId = mysqli_stmt_get_result($stmtBuscaId);
-            if ($resultadoBuscaId && ($rowBuscaId = mysqli_fetch_assoc($resultadoBuscaId))) {
-                $idtbvistoria = (int) $rowBuscaId['idtbvistoria'];
-            }
-            mysqli_stmt_close($stmtBuscaId);
-        }
-    }
-}
-$matriculaUrl = $_GET['matricula'] ?? $_POST['matricula'] ?? '';
-$assinaturaCondutorArquivoUrl = $_GET['assinatura_condutor_arquivo'] ?? $_POST['assinatura_condutor_arquivo'] ?? '';
-$assinaturaVistoriadorArquivoUrl = $_GET['assinatura_vistoriador_arquivo'] ?? $_POST['assinatura_vistoriador_arquivo'] ?? '';
+$placacorreta = $_POST['placa'] ?? $_GET['placa'] ?? '';
+$datavistoria = $_POST['datavistoria'] ?? $_GET['datavistoria'] ?? '';
+$idBruto = $_POST['idtbvistoria'] ?? $_GET['idtbvistoria'] ?? $_POST['vistoria'] ?? $_GET['vistoria'] ?? null;
+$idtbvistoria = filter_var($idBruto, FILTER_VALIDATE_INT);
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -170,7 +126,7 @@ while ($row = mysqli_fetch_assoc($resultado)) {
     $niveltanque = $row['niveltanque'];
     $observacao = str_replace("\n", " ", $row['observacao'] ?? '');
 
-    $datavistoriareal = formatarDataRelatorio($datavistoria, 'Y-m-d H:i:s', 'd/m/Y H:i:s');
+    $datavistoriareal = DateTime::createFromFormat('Y-m-d H:i:s', $datavistoria)->format('d/m/Y H:i:s');
 
     // Mapeamento dos campos de vistoria
     $campos_vistoria = [
@@ -191,7 +147,9 @@ while ($row = mysqli_fetch_assoc($resultado)) {
     $imgassinaturacond = $row['dir'] ?? '';
     $assinadovist = $row['assinadovist'] ?? 0;
 
-    $validadecnhreal = formatarDataRelatorio($validadecnh, 'Y-m-d', 'd/m/Y');
+    if ($validadecnh != "") {
+        $validadecnhreal = DateTime::createFromFormat('Y-m-d', $validadecnh)->format('d/m/Y');
+    }
 }
 
 $avaria = ($avaria == 0) ? 'NÃO' : (($avaria == 1) ? 'SIM' : $avaria);
@@ -240,16 +198,14 @@ while ($row = mysqli_fetch_assoc($resultado5)) {
     $ftpainel = getFilePath($row['painel'] ?? '', $pasta_atual, $pasta_antiga);
 }
 
-// Função melhorada para buscar arquivos
+// Função para buscar arquivos
 function getFilePath($file, $pasta_atual, $pasta_antiga) {
     if (empty($file)) {
         return '';
     }
     
-    // Sanitizar o caminho do arquivo
     $file = basename($file);
     
-    // Lista de possíveis caminhos
     $possiveis_caminhos = [
         $pasta_atual . $file,
         $pasta_antiga . $file,
@@ -266,18 +222,17 @@ function getFilePath($file, $pasta_atual, $pasta_antiga) {
     return '';
 }
 
-// Função melhorada para corrigir caminho de assinatura
+// Função para corrigir caminho de assinatura
 function corrigirCaminhoAssinatura($caminho) {
     if (empty($caminho) || trim($caminho) == '') {
         return '';
     }
     
-    // Extrair apenas o nome do arquivo
     $nome_arquivo = basename($caminho);
     
     $possiveis_caminhos = [
-        "/var/www/html/assinaturas/docs/colass/" . $nome_arquivo,
         "../../../assinaturas/docs/colass/" . $nome_arquivo,
+        "/var/www/html/assinaturas/docs/colass/" . $nome_arquivo,
         $caminho
     ];
     
@@ -287,41 +242,6 @@ function corrigirCaminhoAssinatura($caminho) {
         }
     }
     
-    return '';
-}
-
-function resolverArquivoAssinatura(string $baseDir, string $valor, string $fallbackMatricula = ''): string
-{
-    $candidatos = [];
-    $valor = trim($valor);
-    $fallbackMatricula = trim($fallbackMatricula);
-
-    if ($valor !== '') {
-        $candidatos[] = $valor;
-        $candidatos[] = basename($valor);
-        $raiz = pathinfo(basename($valor), PATHINFO_FILENAME);
-        if ($raiz !== '') {
-            $candidatos[] = $raiz . '.png';
-            $candidatos[] = $raiz . '.jpg';
-            $candidatos[] = $raiz . '.jpeg';
-        }
-    }
-
-    if ($fallbackMatricula !== '') {
-        $candidatos[] = $fallbackMatricula;
-        $candidatos[] = $fallbackMatricula . '.png';
-        $candidatos[] = $fallbackMatricula . '.jpg';
-        $candidatos[] = $fallbackMatricula . '.jpeg';
-    }
-
-    $candidatos = array_values(array_unique(array_filter($candidatos)));
-    foreach ($candidatos as $arquivo) {
-        $caminho = rtrim($baseDir, '/\\') . '/' . ltrim($arquivo, '/\\');
-        if (file_exists($caminho) && is_readable($caminho)) {
-            return $caminho;
-        }
-    }
-
     return '';
 }
 
@@ -854,7 +774,7 @@ $pdf->Ln(1);
 $pdf->Cell(2);
 $pdf->MultiCell(181, 3, utf8_decode("CIENTE QUE:\n    No exercício da função ao qual fui contratado, estou ciente de que necessitarei de deslocamento em via pública e que, para tanto, a empresa disponibilizará veículo próprio para esse fim. Declaro-me possuidor de Carteira Nacional de Habilitação (CNH), a qual se encontra em pleno vigor, e conhecedor do atual Código Nacional de Trânsito, estando ciente que as penalidades advindas de eventuais transgressões (Multas e/ou Avarias) são de minha responsabilidade, podendo a empresa efetuar descontos.\n    Comprometo-me neste ato a zelar pelo mesmo, e responsabilizando-me por qualquer avaria ou dano causado, inclusive a terceiro, desde que devidamente comprovada a minha responsabilidade. Obrigo-me também, na hipótese de ocorrer qualquer acidente, a providenciar o Registro de Ocorrência (R.O.) junto a delegacia e prestar o auxílio necessário e pronto atendimento no caso de possível (eis) vítima (s), eximindo a empresa de problemas jurídicos que possam ocorrer, tanto criminalmente, como civilmente. Declaro estar recebendo/devolvendo (vide tipo checklist) o veículo anteriormente identificado com documento e chave nas condições descritas.\n"), 0, 'J');
 
-// FUNÇÃO MELHORADA PARA ADICIONAR IMAGEM COM SEGURANÇA
+// FUNÇÃO PARA ADICIONAR IMAGEM
 function adicionarImagemSegura($pdf, $caminho, $x, $y, $largura, $altura) {
     if (empty($caminho)) {
         return false;
@@ -868,13 +788,11 @@ function adicionarImagemSegura($pdf, $caminho, $x, $y, $largura, $altura) {
         return false;
     }
     
-    // Tenta obter informações da imagem
     $info = @getimagesize($caminho);
     if ($info === false) {
         return false;
     }
     
-    // Verifica se é um formato suportado
     $formatos_suportados = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF];
     if (!in_array($info[2], $formatos_suportados)) {
         return false;
@@ -888,32 +806,7 @@ function adicionarImagemSegura($pdf, $caminho, $x, $y, $largura, $altura) {
     }
 }
 
-function adicionarImagemCentralizada($pdf, string $caminho, float $x, float $y, float $larguraMaxima, float $alturaMaxima): bool
-{
-    if (empty($caminho) || !file_exists($caminho) || !is_readable($caminho)) {
-        return false;
-    }
-
-    $info = @getimagesize($caminho);
-    if ($info === false || empty($info[0]) || empty($info[1])) {
-        return false;
-    }
-
-    $proporcao = min($larguraMaxima / $info[0], $alturaMaxima / $info[1]);
-    $largura = $info[0] * $proporcao;
-    $altura = $info[1] * $proporcao;
-    $xCentralizado = $x + (($larguraMaxima - $largura) / 2);
-    $yCentralizado = $y + (($alturaMaxima - $altura) / 2);
-
-    try {
-        $pdf->Image($caminho, $xCentralizado, $yCentralizado, $largura, $altura);
-        return true;
-    } catch (Exception $e) {
-        return false;
-    }
-}
-
-// ADICIONAR IMAGENS COM VERIFICAÇÃO ROBUSTA
+// ADICIONAR IMAGENS PRINCIPAIS
 adicionarImagemSegura($pdf, $frontal, 12, 203, 32, 32);
 adicionarImagemSegura($pdf, $fototraseira, 45, 203, 32, 32);
 adicionarImagemSegura($pdf, $direita, 78, 203, 32, 32);
@@ -923,58 +816,63 @@ adicionarImagemSegura($pdf, $fotocnh, 177, 203, 32, 32);
 
 // Posicionamento das assinaturas
 if ($ftpainel == '') {
-    $yassvist = 238;
+    $yassvist = 242;
     $yimgvist = 265;
-    $yasscond = 232;
+    $yasscond = 242;
     $yimgcond = 265;
     $ln = 40;
 } else {
-    $yassvist = 8;
+    $yassvist = 10;
     $yimgvist = 32;
-    $yasscond = 4;
+    $yasscond = 10;
     $yimgcond = 32;
     $ln = 90;
 }
 
 $pdf->Ln($ln);
+
+// ============================================
+// ASSINATURA DO VISTORIADOR
+// ============================================
 $pdf->Cell(12);
 $pdf->MultiCell(80, 5, utf8_decode("\n_________________________________________________\nAssinatura do Vistoriador \n $vistoriador"), 0, 'L', false);
 
-// Assinatura do vistoriador
-if ($matrvistoriador != $matricula) {
-    if ($assinadovist == 1) {
-        $local1 = resolverArquivoAssinatura('/var/www/html/assinaturas/docs/colass', $assinaturaVistoriadorArquivoUrl, (string) $matrvistoriador);
-        
-        if (file_exists($local1) && is_readable($local1)) {
-            adicionarImagemSegura($pdf, $local1, 30, $yassvist, 50, 22);
-        }
-        
-        // Adiciona assinatura vistoriador
-        if (!empty($imgassinaturavist)) {
-            adicionarImagemSegura($pdf, $imgassinaturavist, 25, $yimgvist, 25, 25);
+// Só adiciona a imagem da assinatura do vistoriador se assinadovist for igual a 1
+if ($assinadovist == 1) {
+    // Tenta carregar a imagem da assinatura do vistoriador
+    if (!empty($imgassinaturavist) && file_exists($imgassinaturavist) && is_readable($imgassinaturavist)) {
+        adicionarImagemSegura($pdf, $imgassinaturavist, 25, $yimgvist, 25, 25);
+    } elseif (!empty($matrvistoriador)) {
+        // Tenta encontrar a assinatura pela matrícula
+        $caminho_ass_vist = "../../../assinaturas/docs/colass/" . $matrvistoriador . ".png";
+        if (file_exists($caminho_ass_vist) && is_readable($caminho_ass_vist)) {
+            adicionarImagemSegura($pdf, $caminho_ass_vist, 25, $yimgvist, 25, 25);
         }
     }
 }
 
+// ============================================
+// ASSINATURA DO CONDUTOR
+// ============================================
 $pdf->Ln(-20);
 $pdf->Cell(95);
 $pdf->MultiCell(95, 5, utf8_decode("\n_________________________________________________\nAssinatura do Condutor \n $nome"), 0, 'R', false);
 
-// Assinatura do condutor
+// Só adiciona a imagem da assinatura do condutor se assinado for igual a 1
 if ($assinado == 1) {
-    $localAssinatura = resolverArquivoAssinatura('/var/www/html/assinaturas/docs/colass', $assinaturaCondutorArquivoUrl, (string) $matricula);
-    
-    if (file_exists($localAssinatura) && is_readable($localAssinatura)) {
-        adicionarImagemSegura($pdf, $localAssinatura, 120, $yasscond, 50, 22);
-    }
-    
-    // Adiciona assinatura condutor
-    if (!empty($imgassinaturacond)) {
+    // Tenta carregar a imagem da assinatura do condutor
+    if (!empty($imgassinaturacond) && file_exists($imgassinaturacond) && is_readable($imgassinaturacond)) {
         adicionarImagemSegura($pdf, $imgassinaturacond, 175, $yimgcond, 25, 25);
+    } elseif (!empty($matricula)) {
+        // Tenta encontrar a assinatura pela matrícula
+        $caminho_ass_cond = "../../../assinaturas/docs/colass/" . $matricula . ".png";
+        if (file_exists($caminho_ass_cond) && is_readable($caminho_ass_cond)) {
+            adicionarImagemSegura($pdf, $caminho_ass_cond, 175, $yimgcond, 25, 25);
+        }
     }
 }
 
-// Adiciona fotos extras com verificação
+// Adiciona fotos extras
 adicionarImagemSegura($pdf, $ftpainel, 12, 236, 32, 32);
 adicionarImagemSegura($pdf, $extra1, 45, 236, 32, 32);
 adicionarImagemSegura($pdf, $extra2, 78, 236, 32, 32);

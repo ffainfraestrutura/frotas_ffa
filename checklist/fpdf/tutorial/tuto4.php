@@ -3,10 +3,15 @@ require('../fpdf.php');
 
 class PDF extends FPDF
 {
+<<<<<<< HEAD
 // Current column
 var $col = 0;
 // Ordinate of column start
 var $y0;
+=======
+protected $col = 0; // Current column
+protected $y0;      // Ordinate of column start
+>>>>>>> origin/servidor-b
 
 function Header()
 {

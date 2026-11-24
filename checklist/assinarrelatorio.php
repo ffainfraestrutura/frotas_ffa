@@ -1,14 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-// Defina o tempo de vida da sessão para 1 hora
-$lifetime = 3600; // 1 hora em segundos
-
-// Configurar os parâmetros do cookie da sessão
-session_set_cookie_params($lifetime);
-
-// Iniciar a sessão
 session_start();
-
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -16,9 +8,9 @@ $perfil = $_SESSION['perfil'];
 
 if ($perfil == null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
-} elseif ($perfil <> '0' && $perfil <>'1' && $perfil<>'2' && $perfil<>'3'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
-}
+} /*elseif ($perfil <> '0' && $perfil <>'1' && $perfil<>'2' && $perfil<>'3'){
+  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão $perfil');window.location=\"../index.php\"</script>";
+}*/
 
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula1;
@@ -37,10 +29,26 @@ include"conecta.php";
 header("Content-type: text/html; charset=utf-8");
 
 //control de assinatura
-if(!file_exists("/../../../assinaturas/docs/colass/$matricula1.png")){
-  print "<script> window.ale.rt('Necessário cadastrar assinatura.'); window.location='../assinaturas/assinatura.php' </script>";
-};
+/*if(!file_exists("../../assinaturas/docs/colass/$matricula1.png")){
+  print "<script> window.alert('Necessário cadastrar assinatura.'); window.location='../assinaturas/assinatura.php' </script>";
+} ;*/
+
+$filename= "http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula1.png";
+$file_headers = @get_headers($filename);
+
+if($file_headers[0] == 'HTTP/1.0 404 Not Found'){
+  //echo "The file $filename does not exist";
+  
+  print "<script> window.alert('Necessário cadastrar assinatura. Procure o DP.'); window.location='http://ffasip.ddns.net:4242/assinaturas/assinatura.php' </script>";
+} else if ($file_headers[0] == 'HTTP/1.0 302 Found' && $file_headers[7] == 'HTTP/1.0 404 Not Found'){
+  //echo "The file $filename does not exist, and I got redirected to a custom 404 page..";
+
+  print "<script> window.alert('Necessário cadastrar assinatura. Procure o DP.'); window.location='http://ffasip.ddns.net:4242/assinaturas/assinatura.php' </script>";
+} else {
+  //echo "The file $filename exists";
+}
 ?>
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>

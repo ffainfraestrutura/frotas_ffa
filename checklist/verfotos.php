@@ -25,33 +25,17 @@ $_SESSION['matricula'] = $matricula1;
 $_SESSION['nome'] = $nome1;
 $_SESSION['usuario'] = $usuariof;
 
-// Remove parâmetros sensíveis da URL para não expor dados de sessão.
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
-  $paramsSensveis = ['nome', 'usuario', 'matriculausuario', 'perfil', 'tipo'];
-  $queryLimpa = $_GET;
-  $precisaRedirecionar = false;
+$idtbvistoria = $_POST['idtbvistoria'];
+$placa = $_POST['placa'];
+$datavistoria = $_POST['datavistoria'];
 
-  foreach ($paramsSensveis as $param) {
-    if (array_key_exists($param, $queryLimpa)) {
-      unset($queryLimpa[$param]);
-      $precisaRedirecionar = true;
-    }
-  }
-
-  if ($precisaRedirecionar) {
-    $destino = $_SERVER['PHP_SELF'];
-    if (!empty($queryLimpa)) {
-      $destino .= '?' . http_build_query($queryLimpa);
-    }
-    header('Location: ' . $destino);
-    exit;
+if (!empty($placaveic)) {
+  if (strpos($placaveic, "-") !== false) {
+    $placacorreta = str_replace("-", "", $placaveic);
+  } else {
+    $placacorreta = str_replace(" ", "", $placaveic);
   }
 }
-
-$idtbvistoria = $_POST['idtbvistoria'] ?? $_GET['idtbvistoria'] ?? $_GET['vistoria'] ?? '';
-$placa = $_POST['placa'] ?? $_GET['placa'] ?? '';
-$datavistoria = $_POST['datavistoria'] ?? $_GET['datavistoria'] ?? '';
-$placacorreta = strtoupper(str_replace(['-', ' '], '', (string)$placa));
 
 
 
@@ -123,32 +107,6 @@ header("Content-type: text/html; charset=utf-8");
     .form-select {
       font-size: 12px;
     }
-    
-    /* Loading spinner */
-    .loading-spinner {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 9999;
-    }
-    
-    .spinner-border {
-      width: 3rem;
-      height: 3rem;
-    }
-    
-    /* Lazy load placeholder */
-    img[loading="lazy"] {
-      background: #f0f0f0;
-      min-height: 290px;
-      min-width: 290px;
-    }
-
-    .link-imagem-nao-encontrada {
-      word-break: break-all;
-      font-size: 11px;
-    }
   </style>
 
 
@@ -156,13 +114,6 @@ header("Content-type: text/html; charset=utf-8");
 </head>
 
 <body class="sb-nav-fixed">
-
-  <!-- Loading Spinner -->
-  <div id="loadingSpinner" class="loading-spinner">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Carregando...</span>
-    </div>
-  </div>
 
   <!--nav-->
   <?php //include "./menu.php";  ?>
@@ -187,68 +138,56 @@ header("Content-type: text/html; charset=utf-8");
           $row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC);
           $tipofinal = $row2['tipo'];
 
-          $sql1 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria='$idtbvistoria' AND idtbvistfotos NOT IN (40,41,42,43,44,45,47, 2639,2640,2641,2642,2643,2644,2645,2646,2647, 3198,3199,3201,4175) LIMIT 1;";
+          $sql1 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria='$idtbvistoria' AND idtbvistfotos NOT IN (40,41,42,43,44,45,47, 2639,2640,2641,2642,2643,2644,2645,2646,2647, 3198,3199,3201,4175) ;";
 
           $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
 
           $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
-          if (!$row1) {
-            die('Fotos da vistoria não encontradas');
-          }
-
           $idtbvistoria = $row1['idtbvistoria'];
           $placa = $row1['placa'];
           $datavistoria = $row1['datavistoriaf'];
-          $placacorreta = strtoupper(str_replace(['-', ' '], '', (string)$placa));
-          
-          // Função para processar caminho de imagem (similar ao PDF mas com URLs HTTP)
-          function getFilePathHTTP($file, $url_atual, $url_antiga, $pasta_atual, $pasta_antiga) {
-            if (empty($file)) {
-              return '';
-            }
-            
-            // Usa apenas o nome do arquivo para evitar caminhos inválidos.
-            $filename = basename($file);
-            if ($filename === '') {
-              return '';
-            }
-            
-            // Monta o caminho local para verificar existência
-            $file_path_antiga = $pasta_antiga . $filename;
-            $file_path_atual = $pasta_atual . $filename;
-            
-            // Verifica se o arquivo existe na pasta antiga ou na atual
-            if (file_exists($file_path_antiga)) {
-              return $url_antiga . $filename;
-            } elseif (file_exists($file_path_atual)) {
-              return $url_atual . $filename;
-            } else {
-              // Se não encontrar em nenhuma, tenta pela URL atual como fallback
-              return $url_atual . $filename;
-            }
+          // Variáveis originais
+          $frontal = $row1['frontal'];
+          $traseira = $row1['traseira'];
+          $direita = $row1['direita'];
+          $esquerda = $row1['esquerda'];
+          $selfie = $row1['selfie'];
+          $cnh = $row1['cnh'];
+          $extra1 = $row1['extra1'];
+          $extra2 = $row1['extra2'];
+          $extra3 = $row1['extra3'];
+          $extra4 = $row1['extra4'];
+          $extra5 = $row1['extra5'];
+          $painel = $row1['painel'];
+
+          // Lista de variáveis
+          $imagens = ['frontal', 'traseira', 'direita', 'esquerda', 'selfie', 'cnh', 'extra1', 'extra2', 'extra3', 'extra4', 'extra5', 'painel'];
+
+          // Caminhos base para os arquivos no servidor remoto
+          $pasta_atual = 'http://ffasip.ddns.net:4242/frotas/checklist/docs/';
+          $pasta_antiga = 'http://ffasip.ddns.net:4242/frotas/checklist/docs_old/';
+
+          // Função para verificar a existência de um arquivo remoto
+          function remote_file_exists($url)
+          {
+            $headers = @get_headers($url);
+            return $headers && strpos($headers[0], '200') !== false;
           }
 
-          // URLs web locais para evitar bloqueio de mixed content (http x https).
-          $url_atual = '/frotas/checklist/docs/';
-          $url_antiga = '/frotas/checklist/docs_old/';
-          
-          // Caminhos locais para verificar existência dos arquivos
-          $pasta_atual = '/var/www/html/frotas/checklist/docs/';
-          $pasta_antiga = '/var/www/html/frotas/checklist/docs_old/';
+          // Processa cada variável
+          foreach ($imagens as $imagem) {
+            // Remove o prefixo '/docs/' ou '/docs_old/' da variável
+            $$imagem = preg_replace('~^(/docs/|/docs_old/)~', '', $$imagem);
 
-          // Processa todas as imagens
-          $frontal = getFilePathHTTP($row1['frontal'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $traseira = getFilePathHTTP($row1['traseira'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $direita = getFilePathHTTP($row1['direita'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $esquerda = getFilePathHTTP($row1['esquerda'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $selfie = getFilePathHTTP($row1['selfie'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $cnh = getFilePathHTTP($row1['cnh'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $extra1 = getFilePathHTTP($row1['extra1'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $extra2 = getFilePathHTTP($row1['extra2'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $extra3 = getFilePathHTTP($row1['extra3'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $extra4 = getFilePathHTTP($row1['extra4'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $extra5 = getFilePathHTTP($row1['extra5'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
-          $painel = getFilePathHTTP($row1['painel'], $url_atual, $url_antiga, $pasta_atual, $pasta_antiga);
+            // Verifica se o arquivo existe no servidor remoto
+            if (remote_file_exists($pasta_atual . $$imagem)) {
+              $$imagem = $pasta_atual . $$imagem;
+            } elseif (remote_file_exists($pasta_antiga . $$imagem)) {
+              $$imagem = $pasta_antiga . $$imagem;
+            } else {
+              $$imagem = null; // Define como null se não existir em nenhuma das pastas
+            }
+          }
 
           $datavistoria1 = explode(" ", $datavistoria);
           $datavistoria2 = explode("-", $datavistoria1[0]);
@@ -270,17 +209,13 @@ header("Content-type: text/html; charset=utf-8");
 
           $hrefp =  $painel;
 
-          $link = 'fpdf/relatoriocomfotos.php';
-
-          $idtbvistoriaForm = htmlspecialchars((string)$idtbvistoria, ENT_QUOTES, 'UTF-8');
-          $datavistoriaForm = htmlspecialchars((string)$datavistoria, ENT_QUOTES, 'UTF-8');
-          $placacorretaForm = htmlspecialchars((string)$placacorreta, ENT_QUOTES, 'UTF-8');
+          $link = 'http://ffasip.ddns.net:4242/frotas/checklist/fpdf/relatoriocomfotos.php';
 
           $relatoriopdf = "
               <form method='post' action='$link' target='_blank'>
-                <input type='hidden' name='idtbvistoria' value='$idtbvistoriaForm'/>                      
-                <input type='hidden' name='datavistoria' value='$datavistoriaForm'/>
-                <input type='hidden' name='placa' value='$placacorretaForm'/>
+                <input type='hidden' name='idtbvistoria' value='$idtbvistoria'/>                      
+                <input type='hidden' name='datavistoria' value='$datavistoria'/>
+                <input type='hidden' name='placa' value='$placacorreta'/>
                 <button class='btn btn-success' type='submit'> Relatório PDF</button>
               </form>";
 
@@ -309,25 +244,25 @@ header("Content-type: text/html; charset=utf-8");
             <!--div frontal-->
             <div class='mt-3 justify-content-start align-items-center'>
               <p> Foto Frontal:</p>            
-              <img width='290px' height='290px' src='$hreff' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$hreff'>           
             </div>
 
             <!--div traseira-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Traseira:</p>            
-              <img width='290px' height='290px' src='$hreft' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$hreft'>           
             </div>
 
             <!--div lateral direita-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Lateral Direita:</p>            
-              <img width='290px' height='290px' src='$hrefd' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$hrefd'>           
             </div>
 
             <!--div lateral esquerda-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Lateral Esquerda:</p>            
-              <img width='290px' height='290px' src='$hrefe' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$hrefe'>           
             </div>
           </div>
 
@@ -335,13 +270,13 @@ header("Content-type: text/html; charset=utf-8");
             <!--div selfie-->
             <div class='mt-3 justify-content-start align-items-center'>
               <p> Foto Selfie:</p>            
-              <img width='290px' height='290px' src='$hrefs' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$hrefs'>           
             </div>
 
             <!--div cnh-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto CNH:</p>            
-              <img width='290px' height='290px' src='$hrefc' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$hrefc'>           
             </div>";
 
         if (!empty($extra1)) {
@@ -349,7 +284,7 @@ header("Content-type: text/html; charset=utf-8");
             <!--div extra1 -->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Extra1:</p>            
-              <img width='290px' height='290px' src='$href1' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$href1'>           
             </div>";
         }
 
@@ -358,7 +293,7 @@ header("Content-type: text/html; charset=utf-8");
             <!--div extra2-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Extra 2:</p>            
-              <img width='290px' height='290px' src='$href2' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$href2'>           
             </div>";
         }
         print "
@@ -371,7 +306,7 @@ header("Content-type: text/html; charset=utf-8");
             <!--div extra3-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Extra 3:</p>            
-              <img width='290px' height='290px' src='$href3' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$href3'>           
             </div>";
         }
 
@@ -381,7 +316,7 @@ header("Content-type: text/html; charset=utf-8");
             <!--div extra4-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Extra 4:</p>            
-              <img width='290px' height='290px' src='$href4' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$href4'>           
             </div>";
         }
 
@@ -391,7 +326,7 @@ header("Content-type: text/html; charset=utf-8");
             <!--div extra5-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Foto Extra 5:</p>            
-              <img width='290px' height='290px' src='$href5' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$href5'>           
             </div>";
         }
 
@@ -401,7 +336,7 @@ header("Content-type: text/html; charset=utf-8");
             <!--div extra5-->
             <div class='ms-1 mt-3 justify-content-start align-items-center'>
               <p> Painel</p>            
-              <img width='290px' height='290px' src='$hrefp' loading='lazy' onerror=\"this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';\">           
+              <img width='290px' height='290px' src='$hrefp'>           
             </div>";
         }
 
@@ -457,51 +392,6 @@ header("Content-type: text/html; charset=utf-8");
   <script>window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')</script>
 
   <script type="text/javascript">
-    function fallbackSemImagemComLink(imgElement) {
-      if (!imgElement) {
-        return;
-      }
-
-      if (imgElement.dataset.errorHandled === '1') {
-        return;
-      }
-
-      imgElement.dataset.errorHandled = '1';
-      const origem = imgElement.dataset.originalSrc || imgElement.getAttribute('src') || '';
-      imgElement.src = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22290%22 height=%22290%22%3E%3Crect fill=%22%23ddd%22 width=%22290%22 height=%22290%22/%3E%3Ctext fill=%22%23999%22 x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22%3ESem imagem%3C/text%3E%3C/svg%3E';
-
-      if (!origem) {
-        return;
-      }
-
-      const container = imgElement.parentElement;
-      if (!container || container.querySelector('.link-imagem-nao-encontrada')) {
-        return;
-      }
-
-      const link = document.createElement('a');
-      link.className = 'link-imagem-nao-encontrada d-block mt-1';
-      link.href = origem;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = 'Imagem não encontrada. Abrir origem';
-      container.appendChild(link);
-    }
-
-    window.addEventListener('DOMContentLoaded', function () {
-      document.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
-        img.dataset.originalSrc = img.getAttribute('src') || '';
-        img.onerror = function () {
-          fallbackSemImagemComLink(this);
-        };
-      });
-    });
-
-    // Ocultar loading spinner quando a página carregar
-    window.addEventListener('load', function() {
-      document.getElementById('loadingSpinner').style.display = 'none';
-    });
-    
     $(document).ready(function () {
       //$('#tabela1').DataTable();
 

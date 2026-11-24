@@ -37,10 +37,26 @@ include"conecta.php";
 header("Content-type: text/html; charset=utf-8");
 
 /*control de assinatura*/
-if(!file_exists("../../assinaturas/docs/colass/$matricula1.png")){
+/*if(!file_exists("../../assinaturas/docs/colass/$matricula1.png")){
   print "<script> window.alert('Necessário cadastrar assinatura. Procure o DP.'); window.location='./checklistinicio.php' </script>";
-} ;
+} ;*/
 //window.location='../../assinaturas/assinatura.php'
+
+$filename= "http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula1.png";
+$file_headers = @get_headers($filename);
+
+if($file_headers[0] == 'HTTP/1.0 404 Not Found'){
+  //echo "The file $filename does not exist";
+  
+  print "<script> window.alert('Necessário cadastrar assinatura. Procure o DP.'); window.location='http://ffasip.ddns.net:4242/frotas/checklist/checklistinicio.php' </script>";
+} else if ($file_headers[0] == 'HTTP/1.0 302 Found' && $file_headers[7] == 'HTTP/1.0 404 Not Found'){
+  //echo "The file $filename does not exist, and I got redirected to a custom 404 page..";
+
+  print "<script> window.alert('Necessário cadastrar assinatura. Procure o DP.'); window.location='http://ffasip.ddns.net:4242/frotas/checklist/checklistinicio.php' </script>";
+} else {
+  //echo "The file $filename exists";
+}
+
 ?>
 
 <!DOCTYPE html>

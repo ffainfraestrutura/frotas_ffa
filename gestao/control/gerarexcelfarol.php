@@ -98,7 +98,6 @@ while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
     $status="2-EM INTERVALO";
     $style = "style='background-color: green;' ";
   }
-
   $html .="
   <tr $style>
     <td> $placa </td>                  

@@ -1,15 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-
-// Defina o tempo de vida da sessão para 1 hora
-$lifetime = 3600; // 1 hora em segundos
-
-// Configurar os parâmetros do cookie da sessão
-session_set_cookie_params($lifetime);
-
-// Iniciar a sessão
 session_start();
-
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -34,7 +25,7 @@ $matricula = $_GET['matricula'];
 
 $idtbvistoria = $_GET['idtbvistoria'];
 
-include"conecta.php";
+include"../conecta03.php";
 //include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 ?>
@@ -151,18 +142,7 @@ header("Content-type: text/html; charset=utf-8");
         <!-- div tabela informações do condutor-->
         <div>
         <?php
-        //PRINTS DE TESTE
-        //print $placaveic;
-        //print $placacorreta;
-        //print $datavistoria;
-
-        //PEGANDO INFORMAÇÕES EM OUTRAS TABELAS
-        //$sql1 = "SELECT a.nome, a.matricula, b.id_colaborador, a.cpf, c.numcnh, c.categoria, max(c.validade) as validade FROM bdaniel.tbfuncionario a, bdfrota.tbcarrosxcolaborador b, bdfrota.tbcnh c WHERE b.ds_placa= '$placacorreta' AND a.matricula = b.id_colaborador;";
-
-        //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA
-        //$sql1 = "SELECT nome, matricula, cpf, cnh, categoriacnh, validadecnh FROM bdfrota.tbvistoria WHERE placa= '$placacorreta';";
-
-        //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA - matricula= '$matricula1' AND datavistoria='$datavistoria';
+        //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA - matricula= '$matricula1' AND datavistoria='$datavistoria';
         $sql1 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria'";
         
         $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
@@ -234,7 +214,7 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES EM OUTRAS TABELAS
         //$sql2 = "SELECT ds_placa, ds_modelo, nu_ano_fabricacao, cd_centro_custo FROM bdfrota.tbcarrosxcolaborador WHERE ds_placa='$placacorreta';";
 
-        //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
+        //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
         $sql2 = "SELECT placa, modelo, anofabricacao, unidade, centrocusto FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
         
         $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
@@ -290,7 +270,7 @@ header("Content-type: text/html; charset=utf-8");
         ?>
 
         <?php
-        //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATA VISTORIA
+        //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATA VISTORIA
         $sql2 = "SELECT tipo, vistoriador, matrvistoriador, datavistoria, estado, avaria, hodometro, niveltanque, observacao FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
         
         $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
@@ -372,7 +352,7 @@ header("Content-type: text/html; charset=utf-8");
             ?>
 
             <?php
-        //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
+        //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
         $sql3 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria'";
         
         $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
@@ -728,7 +708,7 @@ header("Content-type: text/html; charset=utf-8");
           <!-- div fotos -->
           <div class="mt-4 pt-2 col-12 border-top border-dark" id='fotos'>
           <?php
-          //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIAFOTOS PELA PLACA
+          //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIAFOTOS PELA PLACA
           $sql4 = "SELECT placa, frontal, traseira, direita, esquerda, bateria, selfie, extra1, extra2, extra3 FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria'";
 
           $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
@@ -858,16 +838,16 @@ header("Content-type: text/html; charset=utf-8");
             $imgassinatura = $row['dir'];
           }
 
-          if(file_exists("../../assinaturas/docs/colass/$matricula.png") && file_exists(".$imgassinatura")){
+          /*if(file_exists("../../assinaturas/docs/colass/$matricula.png") && file_exists(".$imgassinatura")){*/
             print"
             <div>
               <img style='width: 30%; height: 80%;' src='.$imgassinatura'>
             <div>
 
             <div class='mt-1 d-flex justify-content-center'>
-              <img style='width: 60%; height: 60%;' class='text-center' src='../../assinaturas/docs/colass/$matricula.png'>
+              <img style='width: 60%; height: 60%;' class='text-center' src='http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula.png'>
             </div>";
-          }
+          //}
           print"
             <p class='col-12 border-top border-dark m-auto text-center mb-3' id='assinatura'> Assinatura condutor - $nome </p>
             <p class='mb-0'> Atendido por: </p>
@@ -906,7 +886,8 @@ header("Content-type: text/html; charset=utf-8");
 
             <!-- div botão voltar -->
             <div class="col-12 col-md-6 mt-1 text-center">
-              <a href="./condutorinicial.php" class="btn btn-danger"> Voltar para página inicial </a>
+              <!--<a href="http://ffasip.ddns.net:4242/frotas/checklist/condutorinicial.php" class="btn btn-danger"> Voltar para página inicial </a>-->
+              <button class="btn btn-danger" onclick="window.close()">Voltar para página inicial</button>
             </div>
           </div>
         

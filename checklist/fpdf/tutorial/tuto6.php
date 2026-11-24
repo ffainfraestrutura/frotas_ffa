@@ -3,6 +3,7 @@ require('../fpdf.php');
 
 class PDF extends FPDF
 {
+<<<<<<< HEAD
 var $B;
 var $I;
 var $U;
@@ -18,6 +19,12 @@ function PDF($orientation='P', $unit='mm', $size='A4')
 	$this->U = 0;
 	$this->HREF = '';
 }
+=======
+protected $B = 0;
+protected $I = 0;
+protected $U = 0;
+protected $HREF = '';
+>>>>>>> origin/servidor-b
 
 function WriteHTML($html)
 {

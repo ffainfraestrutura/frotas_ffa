@@ -28,6 +28,10 @@ config/secrets.php
 /docs/
 /pdf/
 /docsrtto/
+/checklist/nextfleetfotos/
+/gestao/vendor/
+/multas/docs/
+/gestao/docs/
 
 # Sistema operacional
 .DS_Store

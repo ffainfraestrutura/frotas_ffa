@@ -12,7 +12,6 @@ $h2 = str_replace(":","",$h1);
 $matcond = $_POST['matcond'];
 $mat_autor = $_POST['mat_autor'];
 
-
 $_UP['pasta'] = '../docs/condutor/';
 $dir1 = '/docs/condutor/';
  

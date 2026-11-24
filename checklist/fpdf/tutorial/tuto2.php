@@ -13,7 +13,11 @@ function Header()
 	// Move to the right
 	$this->Cell(80);
 	// Title
+<<<<<<< HEAD
 	$this->Cell(30,10,'Title',1,0,'C');
+=======
+	$this->Cell(30,10,'Title',1,1,'C','true');
+>>>>>>> origin/servidor-b
 	// Line break
 	$this->Ln(20);
 }

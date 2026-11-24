@@ -75,7 +75,6 @@ $orcsematu = $_POST["orcsematu"];
 
 
                             
-
 header("Content-type: text/html; charset=utf-8");
 ?>
 
@@ -264,7 +263,6 @@ Existe deslocamento fora do horário para esse funcionário <input type='submit'
         <script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
         <script src="src/js/datatables-simple-demo.js"></script>
 <script>window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')</script>
-
     </body>
 
 </html>

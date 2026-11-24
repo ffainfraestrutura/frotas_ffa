@@ -15,7 +15,7 @@ $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+/*if ($perfil == null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -30,7 +30,7 @@ $data = date('d/m/Y h:i:s');
 
 $idtbvistoria = $_GET['id'];
 
-include"conecta.php";
+include"../conecta03.php";
 //include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 ?>
@@ -48,7 +48,6 @@ header("Content-type: text/html; charset=utf-8");
 
   <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
   <link href="../src/css/styles.css" rel="stylesheet" />
-  <link href="src/css/mediaqueries.css" rel="stylesheet" />
   <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
   <!-- Vendor CSS
@@ -143,7 +142,8 @@ header("Content-type: text/html; charset=utf-8");
 
         <h2 class="h2 pb-2 col-12 text-center"> Checklist do Veículo </h2>
 
-        <form action="./assinarrelatoriovist.php" method="post">
+        <!--http://ffasip.ddns.net:4242/frotas-teste/checklist/-->
+        <form action="assinarrelatoriovist.php" method="post">
         <!-- div tabela informações do condutor-->
         <div>
         <?php        
@@ -151,30 +151,30 @@ header("Content-type: text/html; charset=utf-8");
         $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
 
         while($row = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
-          $nome = $row['nome'];
+          $nome = utf8_encode($row['nome']);
           $matricula = $row['matricula'];
           $cpf = $row['cpf'];
           $cnh = $row['cnh'];
-          $categoriacnh = $row['categoriacnh'];
+          $categoriacnh = utf8_encode($row['categoriacnh']);
           $validadecnh = $row['validadecnh'];
-          $statusveic= $row['statusveic'];
+          $statusveic= utf8_encode($row['statusveic']);
 
           $placa = $row['placa'];
-          $modelo = $row['modelo'];
+          $modelo = utf8_encode($row['modelo']);
           $anofabricacao = $row['anofabricacao'];
-          $unidade = $row['unidade'];
-          //$centrocusto = $row['centrocusto'];
-          $centrocusto = $row['centrocusto'];
+          $unidade = utf8_encode($row['unidade']);
+          //$centrocusto = utf8_encode($row['centrocusto']);
+          $centrocusto = utf8_encode($row['centrocusto']);
 
-          $tipo = $row['tipo'];
-          $vistoriador = $row['vistoriador'];
+          $tipo = utf8_encode($row['tipo']);
+          $vistoriador = utf8_encode($row['vistoriador']);
           $matrvistoriador = $row['matrvistoriador'];
           $datavistoria = $row['datavistoria'];
-          $estado = strtoupper($row['estado']);
+          $estado = strtoupper(utf8_encode($row['estado']));
           $avaria = $row['avaria'];
           $hodometro = $row['hodometro'];
           $niveltanque = $row['niveltanque'];
-          $observacao = $row['observacao'];
+          $observacao = utf8_encode($row['observacao']);
 
           $teto= strtoupper($row['teto']);
           $tetoesp= strtoupper($row['tetoesp']);
@@ -235,7 +235,7 @@ header("Content-type: text/html; charset=utf-8");
           $sql5="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusveic';";
           $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
           $row5=mysqli_fetch_array($resultado5, MYSQLI_BOTH);
-            $statusveic = $row5[0];
+            $statusveic = utf8_encode($row5[0]);
 
           //tratando NAOOK
           if($frente == 'NAOOK'){
@@ -297,7 +297,9 @@ header("Content-type: text/html; charset=utf-8");
         print "
           <input type='hidden' name='matricula' value='$matricula'>
           <input type='hidden' name='idtbvistoria' value='$idtbvistoria'>
-            <!--div informações do condutor-->
+          <input type='hidden' name='vistoriador' value='$matricula1'>
+            
+          <!--div informações do condutor-->
             <div class='border-top border-dark pt-2 pb-3'>
               <h6> Informações do condutor </h6>
 
@@ -388,7 +390,7 @@ header("Content-type: text/html; charset=utf-8");
         $sql6="SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist='$tipo' ";
         $resultado6= mysqli_query($con, $sql6) or die(mysqli_error($con));
         $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-          $tipo= $row6[0];
+          $tipo= utf8_encode($row6[0]);
 
 
         print "
@@ -687,7 +689,7 @@ header("Content-type: text/html; charset=utf-8");
           <!-- div fotos -->
           <div class="mt-4 pt-2 col-12 border-top border-dark" id='fotos'>
           <?php
-          //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIAFOTOS PELA PLACA
+          //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIAFOTOS PELA PLACA
           $sql4 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria'";
 
           $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
@@ -700,7 +702,7 @@ header("Content-type: text/html; charset=utf-8");
             $esquerda = $row['esquerda'];
             $bateria = $row['bateria'];
             $selfie = $row['selfie'];
-            $painel = $row['painel'];
+            //$gps = $row['gps'];
             $extra1 = $row['extra1'];
             $extra2 = $row['extra2'];
             $extra3 = $row['extra3'];
@@ -737,13 +739,13 @@ header("Content-type: text/html; charset=utf-8");
             }
           }
 
-          if($painel != ''){
+          /*if($bateria != ''){
 
-          if(strpos($painel, "_") === false){
-            $painel1=explode("/", $painel);
-            $painel = "/docs_old/".$painel1[2];
+          if(strpos($bateria, "_") === false){
+            $bateria1=explode("/", $bateria);
+            $bateria = "/docs_old/".$bateria1[2];
           }
-          }
+          }*/
 
           if(!empty($selfie)){
             if(strpos($selfie, "_") === false){
@@ -792,50 +794,43 @@ header("Content-type: text/html; charset=utf-8");
             <!-- div foto frontal-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> FRONTAL </p>
-              <img style='width: 90%;' src='.$frontal' alt='foto frontal'>
+              <img style='width: 90%;' src='" . $frontal . "' alt='foto frontal'>
             </div>
 
             <!-- div foto traseira-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> TRASEIRA </p>
-              <img style='width: 90%;' src='.$traseira' alt='foto traseira'>
+              <img style='width: 90%;' src='" . $traseira . "' alt='foto traseira'>
             </div>
 
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> LATERAL DIREITA </p>
-              <img style='width: 90%;' src='.$direita' alt='foto lateral direita'>
+              <img style='width: 90%;' src='" . $direita . "' alt='foto lateral direita'>
             </div>
 
             <!-- div foto lateral esquerda-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> LATERAL ESQUERDA </p>
-              <img style='width: 90%;' src='.$esquerda' alt='foto lateral esuerda'>
+              <img style='width: 90%;' src='" . $esquerda . "' alt='foto lateral esuerda'>
             </div>
 
             <!-- div foto bateria
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> BATERIA </p>
-              <img style='width: 90%;' src='.$bateria' alt='foto da bateria'>
+              <img style='width: 90%;' src='" . $bateria . "' alt='foto da bateria'>
             </div>-->
 
             <!-- div foto selfie-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> SELFIE VISTORIADOR </p>
-              <img style='width: 90%;' src='.$selfie' alt='selfie do vistoriador'>
-            </div>
-
-            <!-- div foto 
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> GPS </p>
-              <img style='width: 90%;' src='.$gps' alt='foto do gps'>
-            </div>gps-->";
+              <img style='width: 90%;' src='" . $selfie . "' alt='selfie do vistoriador'>
 
             if($extra1 <> null){
               print"
               <!-- div foto extra1 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 1 </p>
-                  <img style='width: 90%;' src='.$extra1' alt='foto extra1'>
+                  <img style='width: 90%;' src='" . $extra1 . "' alt='foto extra1'>
                 </div>";
             }
 
@@ -844,7 +839,7 @@ header("Content-type: text/html; charset=utf-8");
               <!-- div foto extra2 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 2 </p>
-                  <img style='width: 90%;' src='.$extra2' alt='foto extra2'>
+                  <img style='width: 90%;' src='" . $extra2 . "' alt='foto extra2'>
                 </div>";
             }
             
@@ -853,7 +848,7 @@ header("Content-type: text/html; charset=utf-8");
               <!-- div foto extra3 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 3 </p>
-                  <img style='width: 90%;' src='.$extra3' alt='selfie extra3'>
+                  <img style='width: 90%;' src='" . $extra3 . "' alt='selfie extra3'>
                 </div>";
             }
 
@@ -862,7 +857,7 @@ header("Content-type: text/html; charset=utf-8");
               <!-- div foto extra4-->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 4 </p>
-                  <img style='width: 90%;' src='.$extra4' alt='foto extra4'>
+                  <img style='width: 90%;' src='" . $extra4 . "' alt='foto extra4'>
                 </div>";
             }
 
@@ -871,7 +866,7 @@ header("Content-type: text/html; charset=utf-8");
               <!-- div foto extra5 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 5 </p>
-                  <img style='width: 90%;' src='.$extra5' alt='foto extra5'>
+                  <img style='width: 90%;' src='" . $extra5 . "' alt='foto extra5'>
                 </div>";
             }
           ?>
@@ -902,21 +897,19 @@ header("Content-type: text/html; charset=utf-8");
 
           <!-- div botão assinar -->
           <div class='mt-3 pt-3 row col-12 text-center border-top border-dark d-flex justify-content-evenly' id='noprint'>
-            <div class="col-12 col-md-4 mt-1">
+            <div class="col-12 col-md-6 mt-1">
               <button class='btn btn-success'>  Assinar relatório </button>
             </div>
 
             <!-- div botão voltar -->
-            <div class="col-12 col-md-4 mt-1 text-center">
+            <div class="col-12 col-md-6 mt-1 text-center">
               <?php if($perfil =='4'){
-                print "<a href='./checklistinicio.php' class='btn btn-danger'> Voltar para página inicial </a>";
-              }else{print"<a href='./condutorinicial.php' class='btn btn-danger'> Voltar para página inicial </a>";
+                print "<a href='http://ffasip.ddns.net:4242/frotas/checklist/checklistinicio.php' class='btn btn-danger'> Voltar para página inicial </a>";
+              }else{
+                print"<a href='http://ffasip.ddns.net:4242/frotas/condutorinicial.php' class='btn btn-danger'> Voltar para página inicial </a>";
 
               }
               ?>
-            </div>
-            <div class="col-12 col-md-4 mt-1">
-              <button class='btn btn-primary' onclick="window.print()">  Imprimir </button>
             </div>
           </div>
         </form>
@@ -943,11 +936,8 @@ header("Content-type: text/html; charset=utf-8");
 
 <!--<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" crossorigin="anonymous"></script>-->
-  
 
-  <script type='text/javascript' src='/var/www/html/presenca/src/vendor/bootstrap/js/bootstrap.min.js'></script>
-
-  <script>window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')</script>
+<script>window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')</script>
 
   <script type="text/javascript">
     $(document).ready(function () {
@@ -988,3 +978,4 @@ header("Content-type: text/html; charset=utf-8");
 
 </body>
 </html>
+<!--  -->

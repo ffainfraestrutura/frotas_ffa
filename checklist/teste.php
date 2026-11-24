@@ -1,87 +1,89 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil <> '0'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
-}*/
-$_SESSION['perfil'] = $perfil;
-$_SESSION['matricula'] = $matricula;
-$_SESSION['nome'] = $nome;
-$_SESSION['usuario'] = $usuariof;
 
-include"conecta.php";
-include_once"./func/log.php";
+//include"../conecta.php";
+include"../conecta03.php";
+
+//include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-?>
 
-<!DOCTYPE html>
-<html lang="pt-br">
-    <head>
-        <meta charset="utf-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="description" content="FFA" />
-        <meta name="author" content="FFA" />
-        <link rel="icon" type="image/png" href="src/images/favicon.png"/>
-        <title>Portal FFA</title>
-        <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
-        <link href="src/css/styles.css" rel="stylesheet" />
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-        <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
-                
-    </head>
+$sql1 = "SELECT DISTINCT * FROM bdfrota.tbvistoria WHERE idtbvistoria='4728';";
 
-    <body class="sb-nav-fixed vsc-initialized">
-    	<!--nav-->
-    	<?php include"menu.php"; ?>
+/*datavistoria>='2023-08-31 00:00:00' AND datavistoria<='2023-12-01 23:59:59' AND nome<>'' AND (idtbvistoria<2995 or  idtbvistoria>3015) AND idtbvistoria NOT IN (3028, 3031, 3032, 4719, 4718) AND placa<>'ABC1234';*/
 
-<div id="layoutSidenav_content">
-    <main>
+$resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
 
-        <div class="container-fluid px-4">
+while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+  $idtbvistoria = $row1['idtbvistoria'];
+  $placacorreta = $row1['placa'];
+  $datavistoria = $row1['datavistoria'];
+  $assinado = $row1['assinadocond'];
+  $idnextfleet = $row1['idnextfleet'];
+  $tipo = $row1['tipo'];
+  $nome = utf8_encode($row1['nome']);
 
-    	
-    		<h1 class="h1 pt-1"> Solicitação de combustível </h1>
 
-    		<p class="fs-5 fw-bold">Técnico: <?php echo"$nome"; ?></p>
+  $datavistoria1 = explode(" ",$datavistoria);
+  $datavistoria2 = explode("-", $datavistoria1[0]);
+  $datavistoriareal = $datavistoria2[2] . "/" .$datavistoria2[1] . "/" .$datavistoria2[0];
 
-    		<img src='./docs/print.PNG'>
+  //$sql5 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE placa = '$placacorreta' AND datavistoriaf='$datavistoria1[0]';";
+  $sql5 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria ='$idtbvistoria' and idtbvistfotos not in (40,41,42,43,44,45,47) ;";
+  $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
+  $linhas = mysqli_num_rows($resultado5);
 
-            <img src='./print.PNG'>
-    </main>
+  if($linhas <= 0){
+    //$link = '././fpdf/relatorio.php';
+    $link = 'http://ffasip.ddns.net:4242/frotas/checklist/fpdf/relatorio.php';                
+  } else {
+    $row5 = mysqli_fetch_array($resultado5, MYSQLI_ASSOC);
+      $extra1 = $row5['extra1'];
+      $frontal = $row5['frontal'];
 
-                
-    <footer class="py-4 bg-light mt-auto">
-        <div class="container-fluid px-4">
-            <div class="d-flex align-items-center justify-content-between small">
-                <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                <!--<div>
-                    <a href="#">Privacy Policy</a>
-                    &middot;
-                    <a href="#">Terms &amp; Conditions</a>
-                </div>!-->
-            </div>
-        </div>
-    </footer>
-</div>
+    //print "$extra1, $frontal";
+    if(strpos($extra1, "pdf") !== false){
+      $link = 'https://ffa.painel-telecom.com:4545/frotas/checklist/fpdf/relatorio.php';
+    }else{
+      $achou = 'f';     
+      
+      // Nome do diretório inicial
+      $dirin = 'docs_old/';
+      $buscar = substr($frontal, 10);
+
+      $diretorio = dir($dirin);     
+      
+      while(($arquivo = $diretorio -> read()) && ($achou=='f')){
+      //while($arquivo = $diretorio -> read()){
+        
+        if ($arquivo != '.' && $arquivo != '..' && $arquivo != 'ass'){
+          //print "- $arquivo $buscar<hr>";
+          
+          if(strpos($arquivo, $buscar) !== false){
+            $link = 'https://ffa.painel-telecom.com:4545/frotas/checklist/fpdf/relatoriocomfotos.php';
+            print "- achou $arquivo, $buscar";
+            //break;
+            $achou = 'true';
+          
+          }else{
+            $link = 'http://ffasip.ddns.net:4242/frotas/checklist/fpdf/relatoriocomfotos.php';
+             print "- não achou $arquivo, $buscar";
             
+            //break;
+          }
+          
+          
+        }
+         
+      }
+      
+      $diretorio -> close();
+      print $link;
+    }
+  }               
 
-    	
 
-    	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-        <script src="src/js/scripts.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-        <script src="assets/demo/chart-area-demo.js"></script>
-        <script src="assets/demo/chart-bar-demo.js"></script>
-        <script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
-        <script src="src/js/datatables-simple-demo.js"></script>
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
-    </body>
+}
 
-</html>
+              
+?>            

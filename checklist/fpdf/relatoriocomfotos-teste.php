@@ -1,19 +1,14 @@
 <?php
-require'./fpdf.php';
-//require'./rotation.php';
-//require('../../conecta.php');
-require('../conecta.php');
+//require('fpdf/fpdf.php');
+require('./fpdf.php');
+require('../../conecta03.php');
+
 header("Content-type: text/html; charset=utf-8");
 
-$placacorreta = $_POST['placa'];
-$datavistoria = $_POST['datavistoria'];
-$idtbvistoria = $_POST['idtbvistoria'];
+//$placacorreta = "RNN5G07"; // $_POST['placa'];
+//$datavistoria = "2024-05-02 08:46:29"; // $_POST['datavistoria'];
+$idtbvistoria = 6400; // $_POST['idtbvistoria'];
 
-$idtbvistoria = 10778; //6055 6836 6923;
-
-
-//print $placacorreta;
-//print $datavistoria;
 
 $sql = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
 
@@ -33,26 +28,25 @@ while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
   $placa = $row['placa'];
   $modelo = $row['modelo'];
   $anofabricacao = $row['anofabricacao'];
-  $unidade = utf8_encode($row['unidade']);
-  $centrocusto = utf8_encode($row['centrocusto']);
+  $unidade = $row['unidade'];
+  $centrocusto = $row['centrocusto'];
 
-  $tipo = utf8_encode($row['tipo']);
-  $vistoriador = utf8_encode($row['vistoriador']);
+  $tipo = $row['tipo'];
+  $vistoriador = $row['vistoriador'];
   $datavistoria = $row['datavistoria'];
-  $estado = strtoupper(utf8_encode($row['estado']));
+  $estado = strtoupper($row['estado']);
   $avaria = $row['avaria'];
   $hodometro = $row['hodometro'];
   $niveltanque = $row['niveltanque'];
-  $observacao = utf8_encode($row['observacao']);
+  $observacao = $row['observacao'];
 
   if(strpos($observacao,"\n") !==false){    
     $observacao = str_replace("\n", " ", $observacao);
   }
 
-  /*$datavistoria1 = explode(" ",$datavistoria);
+  $datavistoria1 = explode(" ",$datavistoria);
   $datavistoria2 = explode("-", $datavistoria1[0]);
-  $datavistoriareal = $datavistoria2[2] . "/" .$datavistoria2[1] . "/" .$datavistoria2[0];*/
-  $datavistoriareal= DateTime::createFromFormat('Y-m-d H:i:s', $datavistoria)->format('d/m/Y H:i:s');
+  $datavistoriareal = $datavistoria2[2] . "/" .$datavistoria2[1] . "/" .$datavistoria2[0];
 
   $teto= strtoupper($row['teto']);
   $tetoesp= strtoupper($row['tetoesp']);
@@ -119,9 +113,9 @@ while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
 
 //echo $nome, $matricula, $cpf, $cnh, $categoriacnh, $validadecnhreal;
 if($avaria == 0){
-	$avaria = 'NÃO';
+  $avaria = 'NÃO';
 } elseif($avaria == 1){
-	$avaria = 'SIM';
+  $avaria = 'SIM';
 }
 
 //tratando NAOOK
@@ -185,60 +179,62 @@ if($calotas == 'NAOOK'){
 $sql6="SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist='$tipo' ";
 $resultado6= mysqli_query($con, $sql6) or die(mysqli_error($con));
 $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-  $tipo= utf8_encode($row6[0]);
+  $tipo= $row6[0];
 
-$sql5 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria' AND idtbvistfotos not in (40,41,42,43,44,45,47, 2639,2640,2641,2642,2643,2644,2645,2646,2647, 3198,3199,3201) ;";
+$sql5 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria' AND idtbvistfotos not in (40,41,42,43,44,45,47,1265, 1268, 2639,2640,2641,2642,2643,2644,2645,2646,2647, 3198,3199,3201) ;";
 
-//print $sql5;
-//placateste
 //$sql5 = "SELECT placa, frontal, traseira, direita, esquerda, bateria, selfie, gps, extra1, extra2, extra3, extra4, extra5 FROM bdfrota.tbvistoriafotos WHERE placa = 'KPB1973';";
 
 $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
 
 while($row = mysqli_fetch_array($resultado5, MYSQLI_ASSOC)){
-	$placa = $row['placa'];
-	$frontal = $row['frontal'];
-	$fototraseira = $row['traseira'];
-	$direita = $row['direita'];
-	$esquerda = $row['esquerda'];
-	$bateriaf = $row['bateria'];
-	$selfie = $row['selfie'];
-	$fotocnh = $row['cnh'];
-	$extra1 = $row['extra1'];
-	$extra2 = $row['extra2'];
-	$extra3 = $row['extra3'];
-	$extra4 = $row['extra4'];
-	$extra5 = $row['extra5'];
-	$ftpainel = $row['painel'];
+  $placa = $row['placa'];
+  $frontal = $row['frontal'];
+  $fototraseira = $row['traseira'];
+  $direita = $row['direita'];
+  $esquerda = $row['esquerda'];
+  $bateriaf = $row['bateria'];
+  $selfie = $row['selfie'];
+  $fotocnh = $row['cnh'];
+  $extra1 = $row['extra1'];
+  $extra2 = $row['extra2'];
+  $extra3 = $row['extra3'];
 }
 
 if($frontal != ''){
-  if(strpos($frontal, "_") === false){
-    $frontal1=explode("/", $frontal);
-    $frontal = "/docs_old/".$frontal1[2];
-  }
+
+if(strpos($frontal, "_") === false){
+  $frontal1=explode("/", $frontal);
+  $frontal = "/docs_old/".$frontal1[2];
+}
+
+
 }
 
 if($fototraseira != ''){
-  if(strpos($fototraseira, "_") === false){
-    $fototraseira1=explode("/", $fototraseira);
-    $fototraseira = "/docs_old/".$fototraseira1[2];
-  }
+
+if(strpos($fototraseira, "_") === false){
+  $fototraseira1=explode("/", $fototraseira);
+  $fototraseira = "/docs_old/".$fototraseira1[2];
+}
+
 }
 
 
 if($direita != ''){
-  if(strpos($direita, "_") === false){
-    $direita1=explode("/", $direita);
-    $direita = "/docs_old/".$direita1[2];
-  }
+if(strpos($direita, "_") === false){
+  $direita1=explode("/", $direita);
+  $direita = "/docs_old/".$direita1[2];
+}
+
 }
 
 if($esquerda != ''){
-  if(strpos($esquerda, "_") === false){
-    $esquerda1=explode("/", $esquerda);
-    $esquerda = "/docs_old/".$esquerda1[2];
-  }
+if(strpos($esquerda, "_") === false){
+  $esquerda1=explode("/", $esquerda);
+  $esquerda = "/docs_old/".$esquerda1[2];
+}
+
 }
 
 /*if($bateriaf !== '' || $bateriaf !== ' '){
@@ -254,6 +250,9 @@ if(!empty($selfie)){
     $selfie1=explode("/", $selfie);
     $selfie = "/docs_old/".$selfie1[2];
   }
+
+  //print "$selfie";
+  
 }
 
 if(!empty($fotocnh)){
@@ -271,9 +270,9 @@ if(!empty($fotocnh)){
 if($extra1 != ''){
   if($extra1 != ' '){
     if(strpos($extra1, "_") === false){
-      $extra1a=explode("/", $extra1);
-      $extra1 = "/docs_old/".$extra1a[2];
-    }
+    $extra1a=explode("/", $extra1);
+    $extra1 = "/docs_old/".$extra1a[2];
+  }
   }
   
 }
@@ -283,9 +282,9 @@ if($extra1 != ''){
 if($extra2 != ''){
   if($extra2 != ' '){
     if(strpos($extra2, "_") === false){
-      $extra2a=explode("/", $extra2);
-      $extra2 = "/docs_old/".$extra2a[2];
-    }
+    $extra2a=explode("/", $extra2);
+    $extra2 = "/docs_old/".$extra2a[2];
+  }
   }
   
 }
@@ -295,29 +294,12 @@ if($extra2 != ''){
 if($extra3 != ''){
   if($extra3 != ' '){
     if(strpos($extra3, "_") === false){
-      $extra3a=explode("/", $extra3);
-      $extra3 = "/docs_old/".$extra3a[2];
-    }
-  }
+  $extra3a=explode("/", $extra3);
+  $extra3 = "/docs_old/".$extra3a[2];
 }
-
-if($extra4 != ''){
-  if($extra4 != ' '){
-    if(strpos($extra4, "_") === false){
-      $extra4a=explode("/", $extra4);
-      $extra4 = "/docs_old/".$extra4a[2];
-    }
   }
+
 }
-
-
-  if(!empty($ftpainel)){
-    if(strpos($ftpainel, "_") === false){
-      $ftpainel=explode("/", $ftpainel);
-      $ftpainel = "/docs_old/".$ftpainel[2];
-    }
-  }
-
 
 if(!empty($imgassinaturavist)){
   if($imgassinaturavist != ' '){
@@ -339,48 +321,33 @@ if(!empty($imgassinaturacond)){
 
 }
 
-//print "ok $frontal $fototraseira $direita $esquerda $bateria $selfie $fotocnh $extra1 $extra2 $extra3";
 
-//print $largurafrontal." x".$alturafrontal; //1366 x768
+class PDF extends FPDF {
+  /*function Header() {
+      $this->SetFont('Arial', 'B', 12);
+      $this->Cell(0, 10, utf8_decode('RELATÓRIO DE VISTORIA DE VEÍCULO'), 0, 1, 'C');
+      $this->Ln(10);
+  }
 
-class PDF extends FPDF
-{
-	// Page header
-	/*function Header()
-	{
-		// Logo
-		//$this->Image('../../src/images/logoredonda.png',10,10,15);
-    $this->Image('../../src/images/logoredonda.png',10,8,10);
-		// Arial bold 15
-		$this->SetFont('Arial','B',11);
-		// Cor de fundo
-		$this->SetFillColor(255);
-		// Line break
-		//$this->Ln(3);
-		// Move to the right
-		$this->Cell(12);
-		// Title
-		$this->Cell(170,6,utf8_decode('RELATÓRIO DE VISTORIA DE VEÍCULO'),1,1,'C','true');
-		// Line break
-		$this->Ln(2);
-	}*/
+    function ChapterTitle($num, $label) {
+        $this->SetFont('Arial', 'B', 12);
+        $this->Cell(0, 10, 'Pergunta ' . $num . ': ' . $label, 0, 1);
+        $this->Ln(4);
+    }
+
+    function ChapterBody($body) {
+        $this->SetFont('Arial', '', 12);
+        $this->Write(10, $this->UTF8ToISO8859($body)); // Corrige a codificação
+        $this->Ln();
+    }
+
+    function UTF8ToISO8859($text) {
+        return utf8_decode($text);
+    }*/
 }
 
-/*class PDF extends PDF_Rotate{
-	//Função para rotacionar a imagem
-	function RotatedImage($file,$x,$y,$w,$h,$angle)	{
-    //Image rotated around its upper-left corner
-    $this->Rotate($angle,$x,$y);
-    $this->Image($file,$x,$y,$w,$h);
-    $this->Rotate(0);
-	}
-}*/
-
-// Instanciation of inherited class
 $pdf = new PDF();
-$pdf->AliasNbPages();
 $pdf->AddPage();
-
 
 $pdf->Image('../../src/images/logoredonda.png',10,8,10);
 // Arial bold 15
@@ -997,7 +964,8 @@ $pdf->MultiCell(122,4,utf8_decode("$marcapneus"),1,1);
 
 $pdf->Ln(1);
 $pdf->Cell(2);
-$pdf->MultiCell(181,3,utf8_decode("CIENTE QUE:$extra1\n    No exercício da função ao qual fui contratado, estou ciente de que necessitarei de deslocamento em via pública e que, para tanto, a empresa disponibilizará veículo próprio para esse fim. Declaro-me possuidor de Carteira Nacional de Habilitação (CNH), a qual se encontra em pleno vigor, e conhecedor do atual Código Nacional de Trânsito, estando ciente que as penalidades advindas de eventuais transgressões (Multas e/ou Avarias) são de minha responsabilidade, podendo a empresa efetuar descontos.\n    Comprometo-me neste ato a zelar pelo mesmo, e responsabilizando-me por qualquer avaria ou dano causado, inclusive a terceiro, desde que devidamente comprovada a minha responsabilidade. Obrigo-me também, na hipótese de ocorrer qualquer acidente, a providenciar o Registro de Ocorrência (R.O.) junto a delegacia e prestar o auxílio necessário e pronto atendimento no caso de possível (eis) vítima (s), eximindo a empresa de problemas jurídicos que possam ocorrer, tanto criminalmente, como civilmente. Declaro estar recebendo/devolvendo (vide tipo checklist) o veículo anteriormente identificado com documento e chave nas condições descritas.\n"),0,J);
+//$pdf->MultiCell(181, 3, "oi", 0, 'J', false);
+$pdf->MultiCell(181, 3,utf8_decode("CIENTE QUE:\n    No exercício da função ao qual fui contratado, estou ciente de que necessitarei de deslocamento em via pública e que, para tanto, a empresa disponibilizará veículo próprio para esse fim. Declaro-me possuidor de Carteira Nacional de Habilitação (CNH), a qual se encontra em pleno vigor, e conhecedor do atual Código Nacional de Trânsito, estando ciente que as penalidades advindas de eventuais transgressões (Multas e/ou Avarias) são de minha responsabilidade, podendo a empresa efetuar descontos.\n    Comprometo-me neste ato a zelar pelo mesmo, e responsabilizando-me por qualquer avaria ou dano causado, inclusive a terceiro, desde que devidamente comprovada a minha responsabilidade. Obrigo-me também, na hipótese de ocorrer qualquer acidente, a providenciar o Registro de Ocorrência (R.O.) junto a delegacia e prestar o auxílio necessário e pronto atendimento no caso de possível (eis) vítima (s), eximindo a empresa de problemas jurídicos que possam ocorrer, tanto criminalmente, como civilmente. Declaro estar recebendo/devolvendo (vide tipo checklist) o veículo anteriormente identificado com documento e chave nas condições descritas.\n"),0, 'J', false);
 
 if(!empty($frontal)){
 
@@ -1007,13 +975,11 @@ if(!empty($frontal)){
   $pdf->Image("..$frontal",12,203,32,32);
 }
 
-
 if(!empty($fototraseira)){
   //$pdf->Ln(-5);
   //$pdf->Cell(75);
   //$pdf->MultiCell(50,5,utf8_decode("FOTO TRASEIRA"),1,1);
-  if(file_exists($fototraseira))
-    $pdf->Image("..$fototraseira",45,203,32,32);
+  $pdf->Image("..$fototraseira",45,203,32,32);
 }
 
 if(!empty($direita)){
@@ -1031,63 +997,43 @@ if(!empty($esquerda)){
   $pdf->Image("..$esquerda",111,203,32,32);
 }
 
-
 if(!empty($selfie)){
-  //if(file_exists($selfie)){
-    //$pdf->Ln(-5);
-    //$pdf->Cell(75);
-    //$pdf->MultiCell(50,5,utf8_decode("FOTO SELFIE VISTORIADOR"),1,1);
-    $pdf->Image("..$selfie",144,203,32,32);
-  //}
+  //$pdf->Ln(-5);
+  //$pdf->Cell(75);
+  //$pdf->MultiCell(50,5,utf8_decode("FOTO SELFIE VISTORIADOR"),1,1);
+  $pdf->Image("..$selfie",144,203,32,32);
 }
 
 
 if(!empty($fotocnh)){
-  //if(file_exists($fotocnh)){
-    //$pdf->Ln(-5);
-    //$pdf->Cell(130);
-    //$pdf->MultiCell(50,5,utf8_decode("FOTO CNH"),1,1);
-    $pdf->Image("..$fotocnh",176,203,32,32);
-  //}
-}
-
-if($ftpainel != null){
   //$pdf->Ln(-5);
   //$pdf->Cell(130);
-  //$pdf->MultiCell(50,5,utf8_decode("FOTO EXTRA 03"),1,1);
-  $pdf->Image("..$ftpainel",12,236,32,32);
+  //$pdf->MultiCell(50,5,utf8_decode("FOTO CNH"),1,1);
+  $pdf->Image("..$fotocnh",176,203,32,32);
 }
 
+//
 
 if($extra1 != null){
   //$pdf->Ln(55);
   //$pdf->Cell(20);
   //$pdf->MultiCell(50,5,utf8_decode("FOTO EXTRA 01"),1,1);
-  $pdf->Image("..$extra1",45,236,32,32);
+  $pdf->Image("..$extra1",12,236,32,32);
 }
 
 if($extra2 != null){
   //$pdf->Ln(-5);
   //$pdf->Cell(75);
   //$pdf->MultiCell(50,5,utf8_decode("FOTO EXTRA 02"),1,1);
-  $pdf->Image("..$extra2",78,236,32,32);       
+  $pdf->Image("..$extra2",45,236,32,32);       
 }
 
 if($extra3 != null){
   //$pdf->Ln(-5);
   //$pdf->Cell(130);
   //$pdf->MultiCell(50,5,utf8_decode("FOTO EXTRA 03"),1,1);
-  $pdf->Image("..$extra3",111,236,32,32);
+  $pdf->Image("..$extra3",78,236,32,32);
 }
-
-if($extra4 != null){
-  //$pdf->Ln(-5);
-  //$pdf->Cell(130);
-  //$pdf->MultiCell(50,5,utf8_decode("FOTO EXTRA 03"),1,1);
-  $pdf->Image("..$extra4",176,236,32,32);
-}
-
-
 
 
 if($extra1 == ''){
@@ -1107,52 +1053,90 @@ if($extra1 == ''){
   $yimgcond = 32;
 }
 
-	$pdf->Ln(100);//$ln
-	$pdf->Cell(12);
-	$pdf->MultiCell(80,5,utf8_decode("\n_________________________________________________\nAssinatura do Vistoriador \n $vistoriador"),0,'L',false);
+$pdf->Ln($ln);
+$pdf->Cell(12);
+$pdf->MultiCell(80,5,utf8_decode("\n_________________________________________________\nAssinatura do Vistoriador \n $vistoriador"),0,'L',false);
 
-  if($matrvistoriador != $matricula){//vistoriador diferente do condutor
-  	if($assinadovist==1){
-  		if(file_exists("../../../assinaturas/docs/colass/$matrvistoriador.png") && file_exists("..$imgassinaturavist")){
-  			
-  			$pdf->Image("../../../assinaturas/docs/colass/$matrvistoriador.png",30, 10,50);//$yassvist no lugar do 10
-  			
-        $pdf->Image("..$imgassinaturavist",25, 30,25,25);//$yimgvist no lugar do 30
+if($matrvistoriador){// != $matricula vistoriador diferente do condutor
+  if($assinadovist==1){
+    $filename= "http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matrvistoriador.png";
+    $file_headers = @get_headers($filename);
 
-  		}
-  	}
-  } else {//condutor fez a vistoria
-    if(file_exists("../../../assinaturas/docs/colass/$matricula.png") && file_exists("..$imgassinaturacond")){
+    if($file_headers[0] == 'HTTP/1.0 200 OK' || $file_headers[0] == 'HTTP/1.1 200 OK'){
+      $pdf->Image("http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matrvistoriador.png",30, $yassvist,50);
+
+      if(file_exists("..$imgassinaturavist")){
+        $pdf->Image("..$imgassinaturavist",25, $yimgvist,25,25);
+      }else{
         
-      if(!empty($imgassinaturacond)){
+        $filename2= "http://ffasip.ddns.net:4242/frotas/checklist$imgassinaturavist";
+        $file_headers2 = @get_headers($filename2);
 
-      $pdf->Image("../../../assinaturas/docs/colass/$matricula.png",30, $yimgvist,50);
-      $pdf->Image("..$imgassinaturacond",25, $yimgvist,25,25);
-
-      }  
-            
+        if($file_headers2[0] == 'HTTP/1.0 200 OK' || $file_headers2[0] == 'HTTP/1.1 200 OK'){
+          
+          $pdf->Image("http://ffasip.ddns.net:4242/frotas/checklist$imgassinaturavist",25, $yimgvist,25,25);
+        }
+      }
     }
-}
+  }
+} /*else {//condutor fez a vistoria
+  if(file_exists("../../../assinaturas/docs/colass/$matricula.png") && file_exists("..$imgassinaturacond")){
+      
+    if(!empty($imgassinaturacond)){
 
+    $pdf->Image("http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula.png",30, $yimgvist,50);
+    $pdf->Image("..$imgassinaturacond",25, $yimgvist,25,25);
+
+    }  
+          
+  }
+}*/
 
 $pdf->Ln(-20);
-  $pdf->Cell(95);
-  $pdf->MultiCell(95,5,utf8_decode("\n_________________________________________________\nAssinatura do Condutor \n $nome"),0,'R',false);
+$pdf->Cell(95);
+$pdf->MultiCell(95,5,utf8_decode("\n_________________________________________________\nAssinatura do Condutor \n $nome"),0,'R',false);
 
 
-if($assinado==1 && !empty($imgassinaturacond)){
-	if(file_exists("../../../assinaturas/docs/colass/$matricula.png") && file_exists("..$imgassinaturacond")){
-		
+if($assinado==1){
+  /*if(file_exists("../../../assinaturas/docs/colass/$matricula.png") && file_exists("..$imgassinaturacond")){
+    
     $pdf->Image("../../../assinaturas/docs/colass/$matricula.png",120, $yasscond,50);
 
-    $pdf->MultiCell(95,5,utf8_decode("$imgassinaturacond"),0,'R',false);
-		$pdf->Image("..$imgassinaturacond",175, $yimgcond,25,25);	
-	
-	}
+    $pdf->Image("..$imgassinaturacond",175, $yimgcond,25,25); 
+  
+  }*/
+
+  $filename3 = "http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula.png";
+  $file_headers3 = @get_headers($filename3);
+
+  if($file_headers3[0] == 'HTTP/1.0 200 OK' || $file_headers3[0] == 'HTTP/1.1 200 OK'){
+    
+
+    $pdf->Image("http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula.png",120, $yasscond,50);
+
+    if(!empty($imgassinaturacond) && file_exists("..$imgassinaturacond")){
+      
+      $pdf->Image("..$imgassinaturacond",175, $yimgcond,25,25);
+
+    }else{
+      
+      $filename4= "http://ffasip.ddns.net:4242/frotas/checklist$imgassinaturacond";
+      $file_headers4 = @get_headers($filename4);
+      $pdf->MultiCell(80,5,utf8_decode("\n$file_headers4[0] $imgassinaturacond"),0,'L',false);
+      
+      if($file_headers4[0] == 'HTTP/1.0 200 OK' || $file_headers4[0] == 'HTTP/1.1 200 OK'){
+      //$pdf->MultiCell(80,5,utf8_decode("\n$file_headers4[0] $imgassinaturacond"),0,'L',false);
+        
+        $pdf->Image("http://ffasip.ddns.net:4242/frotas/checklist$imgassinaturacond",175, $yimgcond,25,25);
+      }
+    }
+  }
 }
 
-	
-	
+  //img teste   $pdf->Image("../../../assinaturas/docs/colass/003535.png",85, 36,50);
+//}
+
+
 $pdf->Output();
 
 ?>

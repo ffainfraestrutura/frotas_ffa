@@ -14,6 +14,13 @@ $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
+if(empty($perfil)){
+  $nome1 = $_POST['nome1'];
+  $usuariof = $_POST['matricula1'];
+  $matricula1 = $_POST['matricula1'];
+  $perfil = $_POST['perfil'];
+}
+
 if ($perfil == null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'4'){
@@ -26,7 +33,6 @@ $_SESSION['nome'] = $nome1;
 $_SESSION['usuario'] = $usuariof;
 
 $placaveic = $_POST['placa'];
-//$placaveic = 'PZL5I97';
 
 if(strpos($placaveic, "-") !== false){
   $placacorreta = str_replace("-", "", $placaveic);
@@ -40,17 +46,17 @@ $cpf1 = $_POST['cpf1'];
 
 $data = date('Y-m-d');
 
-include"conecta.php";
+include"../conecta03.php";
 //include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-if(file_exists("../../assinaturas/docs/colass/$matricula1.png") == false){
+/*if(file_exists("../../assinaturas/docs/colass/$matricula1.png") == false){
   print "
   <script language='javascript' type='text/javascript'> 
     window.alert('Você não possui assinatura cadastrada. Por favor, procure o DP.');
     window.location=\"./checklistinicio.php\";    
   </script>";
-}
+}*/
 
 //$sqla="SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador WHERE ds_placa ='".$placacorreta."'; ";
 $sqla= "SELECT placa FROM bdfrota.tbveiculo WHERE placa ='".$placacorreta."'; ";
@@ -76,7 +82,7 @@ if($linhasa1>0){
   $rowa3=mysqli_fetch_array($resultadoa3, MYSQLI_BOTH);
     $statusman = utf8_encode($rowa3[0]);
 
-  if($statusman == 'ABERTO'){
+  if($statusman <> 'CONCLUIDO'){
     $r = 'diferente';
     echo"<script language='javascript' type='text/javascript'>alert('Veículo em manutenção. Vistoria não autorizada. Status da Manutenção: $statusman');window.location=\"./checklistinicio.php\"</script>";
   }
@@ -218,7 +224,7 @@ if($linhasa1>0){
               $idnextfleet = $row2['idnextfleet'];
               //$idnextfleet = '1505';
 
-              $pdf = 'http://ffasip.ddns.net:4545/frotas/checklist/nextfleet/checklist_ID_'.$idnextfleet.'_'.$placacorreta.'.pdf';
+              $pdf = 'https://ffa.painel-telecom.com:4545/frotas/checklist/nextfleet/checklist_ID_'.$idnextfleet.'_'.$placacorreta.'.pdf';
 
 
               if($avaria=='1'){
@@ -229,17 +235,18 @@ if($linhasa1>0){
           
 
         //informações do condutor
-        $sql3 = "SELECT matcond FROM bdfrota.tbveiculo WHERE placa='$placacorreta';";
+        $sql3 = "SELECT matcond, basegestao FROM bdfrota.tbveiculo WHERE placa='$placacorreta';";
         $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
         $row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC);
           $matrcond = $row3['matcond'];
+          $unidade = $row3['basegestao'];
 
         $sql4="SELECT nome, cpf, ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matrcond'; ";
         $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
         $row4 = mysqli_fetch_array($resultado4, MYSQLI_ASSOC);
           $condutor = $row4['nome'];
           $cpf2 = $row4['cpf'];
-          $ccusto = utf8_encode($row4['ccusto']);
+          $ccusto = $row4['ccusto'];
 
         $sql5="SELECT numcnh, validade, categoria FROM bdfrota.tbcnh WHERE matricula='$matrcond'; ";
         $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
@@ -327,7 +334,7 @@ if($linhasa1>0){
       }
 
       if(!empty($cpf1)){
-        $sql5="SELECT nome, matricula, codempresa, codfilial, ccusto FROM bdaniel.tbfuncionario WHERE cpf='$cpf1' AND status<>'Demitido' ";
+        $sql5="SELECT nome, matricula, codempresa, codfilial, ccusto FROM bdaniel.tbfuncionario WHERE cpf='$cpf1' AND status='Ativo' ";
         $resultado5=mysqli_query($con, $sql5) or die(mysqli_error($con));
         $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
           $condutor2=utf8_encode($row5['nome']);
@@ -347,7 +354,7 @@ if($linhasa1>0){
           $validade2b = explode("-", $validade2a[0]);
           $validade2f = $validade2b[2]."/".$validade2b[1]."/".$validade2b[0];
 
-          //print $validade2f;
+//print $validade2f;
           
           /*$validadecnh1= explode(" ",$validadecnh);
           $validadecnh2 = explode("-", $validadecnh1[0]);
@@ -359,14 +366,7 @@ if($linhasa1>0){
           $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
             $filial2=$row7['nome'];
 
-          $sql8="SELECT placa FROM bdfrota.tbveiculo WHERE matcond='$matrcond2' ";
-          $resultado8=mysqli_query($con, $sql8) or die(mysqli_error($con));
-          $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
-            $placaassoc=$row8['placa'];
-
-          if($placaassoc != ''){
-            echo"<script language='javascript' type='text/javascript'>alert('Condutor já está associado a outra placa. Por favor, realize a vistoria de devolução da placa atual antes de realizar uma vistoria de recebimento.');window.location=\"./checklistinicio.php\"</script>";
-          }         
+          
 
         }
 
@@ -466,13 +466,15 @@ if($linhasa1>0){
                       <option value=''> Selecione a opção </option>
                     <?php
                       //$sql3="SELECT * FROM bdaniel.tbfilial";
-                      $sql="SELECT DISTINCT (unidade) FROM bdfrota.tbveiculo ORDER BY unidade;";
+                      $sql="SELECT DISTINCT (basegestao) FROM bdfrota.tbveiculo ORDER BY basegestao;";
                       $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
                         
                       while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $basegestao = $row['unidade'];
+                        $basegestao = $row['basegestao'];
+                        $selected = ($unidade == $basegestao) ? "selected=\"selected\"" : null;
+
                         if($basegestao!=''){
-                          print "<option value='$basegestao'> $basegestao </option>";
+                          print "<option value='$basegestao' $selected> $basegestao </option>";
                         }                    
                       }
 
@@ -558,13 +560,7 @@ if($linhasa1>0){
                   <select name="tipo" id='tipo' class="form-select" required>
                       <option value=''> Selecione a opção </option>
                   <?php
-                    //$sql="SELECT * FROM bdfrota.tbatipovist /*WHERE idtbatipovist<>'1'*/;";
-                    if($matrcond!='' || $placaassoc != ''){
-                      $sql="SELECT * FROM bdfrota.tbatipovist WHERE idtbatipovist<>'2';";
-                    }else{
-                      $sql="SELECT * FROM bdfrota.tbatipovist /*WHERE idtbatipovist<>'2';*/";
-                    }
-                    
+                    $sql="SELECT * FROM bdfrota.tbatipovist WHERE idtbatipovist<>'1';";
                     $resultado=mysqli_query($con, $sql) or die(mysqli_error($con));
                     while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
                       $idtbatipovist=$row['idtbatipovist'];
@@ -1402,14 +1398,8 @@ if($linhasa1>0){
   </div>
   </div><!--div para fechar a div que fica aberta no menu.php-->
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-<script src="../src/js/scripts.js"></script>
-
-<!--<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" crossorigin="anonymous"></script>-->
-  
-
-  <script type='text/javascript' src='/var/www/html/presenca/src/vendor/bootstrap/js/bootstrap.min.js'></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="../src/js/scripts.js"></script>
 
   <script>window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')</script>
 
@@ -1474,15 +1464,15 @@ if($linhasa1>0){
         console.log('certo');
       });*/
 
-  // quando for alterado
-  /*$("#cpf").change(function() {      
-    $("#nome").val()="";
-    $("#cnh").val()="";
-    $("#matricula").val()="";
-    $("#categoriacnh").val()="";
-    $("#validadecnh").val()="";
-    $("#centrocusto").val()="";        
-    });*/
+    // quando for alterado
+    /*$("#cpf").change(function() {      
+      $("#nome").val()="";
+      $("#cnh").val()="";
+      $("#matricula").val()="";
+      $("#categoriacnh").val()="";
+      $("#validadecnh").val()="";
+      $("#centrocusto").val()="";        
+      });*/
 
     $('input:radio[name="teto"]').change(function() {
       if ($(this).val() == 'ok') {        
@@ -1721,14 +1711,14 @@ if($linhasa1>0){
       } else if($("#tipo").val() == '3'){
         
         $("#statusveic").val('2');
-        $("#statusveic option[value!='1']").show();
-        $("#statusveic option[value='1']").hide();
-        /*$("#statusveic option[value='2']").show();        
-        $("#statusveic option[value!='2']").hide();*/
+        /*$("#statusveic option[value!='1']").show();
+        $("#statusveic option[value='1']").hide();*/
+        $("#statusveic option[value='2']").show();        
+        $("#statusveic option[value!='2']").hide();
       }       
     });
 
-  });
+    });
   </script>
 
 </body>

@@ -2,8 +2,13 @@
 /*******************************************************************************
 * Utility to generate font definition files                                    *
 *                                                                              *
+<<<<<<< HEAD
 * Version: 1.2                                                                 *
 * Date:    2011-06-18                                                          *
+=======
+* Version: 1.31                                                                *
+* Date:    2019-12-07                                                          *
+>>>>>>> origin/servidor-b
 * Author:  Olivier PLATHEY                                                     *
 *******************************************************************************/
 
@@ -59,6 +64,7 @@ function LoadMap($enc)
 	return $map;
 }
 
+<<<<<<< HEAD
 function GetInfoFromTrueType($file, $embed, $map)
 {
 	// Return informations from a TrueType font
@@ -74,6 +80,42 @@ function GetInfoFromTrueType($file, $embed, $map)
 	$k = 1000/$ttf->unitsPerEm;
 	$info['FontName'] = $ttf->postScriptName;
 	$info['Bold'] = $ttf->Bold;
+=======
+function GetInfoFromTrueType($file, $embed, $subset, $map)
+{
+	// Return information from a TrueType font
+	try
+	{
+		$ttf = new TTFParser($file);
+		$ttf->Parse();
+	}
+	catch(Exception $e)
+	{
+		Error($e->getMessage());
+	}
+	if($embed)
+	{
+		if(!$ttf->embeddable)
+			Error('Font license does not allow embedding');
+		if($subset)
+		{
+			$chars = array();
+			foreach($map as $v)
+			{
+				if($v['name']!='.notdef')
+					$chars[] = $v['uv'];
+			}
+			$ttf->Subset($chars);
+			$info['Data'] = $ttf->Build();
+		}
+		else
+			$info['Data'] = file_get_contents($file);
+		$info['OriginalSize'] = strlen($info['Data']);
+	}
+	$k = 1000/$ttf->unitsPerEm;
+	$info['FontName'] = $ttf->postScriptName;
+	$info['Bold'] = $ttf->bold;
+>>>>>>> origin/servidor-b
 	$info['ItalicAngle'] = $ttf->italicAngle;
 	$info['IsFixedPitch'] = $ttf->isFixedPitch;
 	$info['Ascender'] = round($k*$ttf->typoAscender);
@@ -82,6 +124,7 @@ function GetInfoFromTrueType($file, $embed, $map)
 	$info['UnderlinePosition'] = round($k*$ttf->underlinePosition);
 	$info['FontBBox'] = array(round($k*$ttf->xMin), round($k*$ttf->yMin), round($k*$ttf->xMax), round($k*$ttf->yMax));
 	$info['CapHeight'] = round($k*$ttf->capHeight);
+<<<<<<< HEAD
 	$info['MissingWidth'] = round($k*$ttf->widths[0]);
 	$widths = array_fill(0, 256, $info['MissingWidth']);
 	for($c=0;$c<=255;$c++)
@@ -96,6 +139,22 @@ function GetInfoFromTrueType($file, $embed, $map)
 			}
 			else
 				Warning('Character '.$map[$c]['name'].' is missing');
+=======
+	$info['MissingWidth'] = round($k*$ttf->glyphs[0]['w']);
+	$widths = array_fill(0, 256, $info['MissingWidth']);
+	foreach($map as $c=>$v)
+	{
+		if($v['name']!='.notdef')
+		{
+			if(isset($ttf->chars[$v['uv']]))
+			{
+				$id = $ttf->chars[$v['uv']];
+				$w = $ttf->glyphs[$id]['w'];
+				$widths[$c] = round($k*$w);
+			}
+			else
+				Warning('Character '.$v['name'].' is missing');
+>>>>>>> origin/servidor-b
 		}
 	}
 	$info['Widths'] = $widths;
@@ -104,7 +163,11 @@ function GetInfoFromTrueType($file, $embed, $map)
 
 function GetInfoFromType1($file, $embed, $map)
 {
+<<<<<<< HEAD
 	// Return informations from a Type1 font
+=======
+	// Return information from a Type1 font
+>>>>>>> origin/servidor-b
 	if($embed)
 	{
 		$f = fopen($file, 'rb');
@@ -172,12 +235,20 @@ function GetInfoFromType1($file, $embed, $map)
 
 	if(!isset($info['FontName']))
 		Error('FontName missing in AFM file');
+<<<<<<< HEAD
+=======
+	if(!isset($info['Ascender']))
+		$info['Ascender'] = $info['FontBBox'][3];
+	if(!isset($info['Descender']))
+		$info['Descender'] = $info['FontBBox'][1];
+>>>>>>> origin/servidor-b
 	$info['Bold'] = isset($info['Weight']) && preg_match('/bold|black/i', $info['Weight']);
 	if(isset($cw['.notdef']))
 		$info['MissingWidth'] = $cw['.notdef'];
 	else
 		$info['MissingWidth'] = 0;
 	$widths = array_fill(0, 256, $info['MissingWidth']);
+<<<<<<< HEAD
 	for($c=0;$c<=255;$c++)
 	{
 		$name = $map[$c]['name'];
@@ -187,6 +258,16 @@ function GetInfoFromType1($file, $embed, $map)
 				$widths[$c] = $cw[$name];
 			else
 				Warning('Character '.$name.' is missing');
+=======
+	foreach($map as $c=>$v)
+	{
+		if($v['name']!='.notdef')
+		{
+			if(isset($cw[$v['name']]))
+				$widths[$c] = $cw[$v['name']];
+			else
+				Warning('Character '.$v['name'].' is missing');
+>>>>>>> origin/servidor-b
 		}
 	}
 	$info['Widths'] = $widths;
@@ -272,16 +353,72 @@ function MakeFontEncoding($map)
 	return rtrim($s);
 }
 
+<<<<<<< HEAD
+=======
+function MakeUnicodeArray($map)
+{
+	// Build mapping to Unicode values
+	$ranges = array();
+	foreach($map as $c=>$v)
+	{
+		$uv = $v['uv'];
+		if($uv!=-1)
+		{
+			if(isset($range))
+			{
+				if($c==$range[1]+1 && $uv==$range[3]+1)
+				{
+					$range[1]++;
+					$range[3]++;
+				}
+				else
+				{
+					$ranges[] = $range;
+					$range = array($c, $c, $uv, $uv);
+				}
+			}
+			else
+				$range = array($c, $c, $uv, $uv);
+		}
+	}
+	$ranges[] = $range;
+
+	foreach($ranges as $range)
+	{
+		if(isset($s))
+			$s .= ',';
+		else
+			$s = 'array(';
+		$s .= $range[0].'=>';
+		$nb = $range[1]-$range[0]+1;
+		if($nb>1)
+			$s .= 'array('.$range[2].','.$nb.')';
+		else
+			$s .= $range[2];
+	}
+	$s .= ')';
+	return $s;
+}
+
+>>>>>>> origin/servidor-b
 function SaveToFile($file, $s, $mode)
 {
 	$f = fopen($file, 'w'.$mode);
 	if(!$f)
 		Error('Can\'t write to file '.$file);
+<<<<<<< HEAD
 	fwrite($f, $s, strlen($s));
 	fclose($f);
 }
 
 function MakeDefinitionFile($file, $type, $enc, $embed, $map, $info)
+=======
+	fwrite($f, $s);
+	fclose($f);
+}
+
+function MakeDefinitionFile($file, $type, $enc, $embed, $subset, $map, $info)
+>>>>>>> origin/servidor-b
 {
 	$s = "<?php\n";
 	$s .= '$type = \''.$type."';\n";
@@ -294,6 +431,10 @@ function MakeDefinitionFile($file, $type, $enc, $embed, $map, $info)
 	$diff = MakeFontEncoding($map);
 	if($diff)
 		$s .= '$diff = \''.$diff."';\n";
+<<<<<<< HEAD
+=======
+	$s .= '$uv = '.MakeUnicodeArray($map).";\n";
+>>>>>>> origin/servidor-b
 	if($embed)
 	{
 		$s .= '$file = \''.$info['File']."';\n";
@@ -303,12 +444,21 @@ function MakeDefinitionFile($file, $type, $enc, $embed, $map, $info)
 			$s .= '$size2 = '.$info['Size2'].";\n";
 		}
 		else
+<<<<<<< HEAD
 			$s .= '$originalsize = '.$info['OriginalSize'].";\n";
+=======
+		{
+			$s .= '$originalsize = '.$info['OriginalSize'].";\n";
+			if($subset)
+				$s .= "\$subsetted = true;\n";
+		}
+>>>>>>> origin/servidor-b
 	}
 	$s .= "?>\n";
 	SaveToFile($file, $s, 't');
 }
 
+<<<<<<< HEAD
 function MakeFont($fontfile, $enc='cp1252', $embed=true)
 {
 	// Generate a font definition file
@@ -316,6 +466,11 @@ function MakeFont($fontfile, $enc='cp1252', $embed=true)
 		@set_magic_quotes_runtime(0);
 	ini_set('auto_detect_line_endings', '1');
 
+=======
+function MakeFont($fontfile, $enc='cp1252', $embed=true, $subset=true)
+{
+	// Generate a font definition file
+>>>>>>> origin/servidor-b
 	if(!file_exists($fontfile))
 		Error('Font file not found: '.$fontfile);
 	$ext = strtolower(substr($fontfile,-3));
@@ -329,7 +484,11 @@ function MakeFont($fontfile, $enc='cp1252', $embed=true)
 	$map = LoadMap($enc);
 
 	if($type=='TrueType')
+<<<<<<< HEAD
 		$info = GetInfoFromTrueType($fontfile, $embed, $map);
+=======
+		$info = GetInfoFromTrueType($fontfile, $embed, $subset, $map);
+>>>>>>> origin/servidor-b
 	else
 		$info = GetInfoFromType1($fontfile, $embed, $map);
 
@@ -346,19 +505,33 @@ function MakeFont($fontfile, $enc='cp1252', $embed=true)
 		else
 		{
 			$info['File'] = basename($fontfile);
+<<<<<<< HEAD
+=======
+			$subset = false;
+>>>>>>> origin/servidor-b
 			Notice('Font file could not be compressed (zlib extension not available)');
 		}
 	}
 
+<<<<<<< HEAD
 	MakeDefinitionFile($basename.'.php', $type, $enc, $embed, $map, $info);
+=======
+	MakeDefinitionFile($basename.'.php', $type, $enc, $embed, $subset, $map, $info);
+>>>>>>> origin/servidor-b
 	Message('Font definition file generated: '.$basename.'.php');
 }
 
 if(PHP_SAPI=='cli')
 {
 	// Command-line interface
+<<<<<<< HEAD
 	if($argc==1)
 		die("Usage: php makefont.php fontfile [enc] [embed]\n");
+=======
+	ini_set('log_errors', '0');
+	if($argc==1)
+		die("Usage: php makefont.php fontfile [encoding] [embed] [subset]\n");
+>>>>>>> origin/servidor-b
 	$fontfile = $argv[1];
 	if($argc>=3)
 		$enc = $argv[2];
@@ -368,6 +541,14 @@ if(PHP_SAPI=='cli')
 		$embed = ($argv[3]=='true' || $argv[3]=='1');
 	else
 		$embed = true;
+<<<<<<< HEAD
 	MakeFont($fontfile, $enc, $embed);
+=======
+	if($argc>=5)
+		$subset = ($argv[4]=='true' || $argv[4]=='1');
+	else
+		$subset = true;
+	MakeFont($fontfile, $enc, $embed, $subset);
+>>>>>>> origin/servidor-b
 }
 ?>

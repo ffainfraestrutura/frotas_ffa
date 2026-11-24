@@ -30,7 +30,7 @@ $data = date('d/m/Y h:i:s');
 
 $idtbvistoria = $_GET['id'];
 
-include"conecta.php";
+include"../conecta03.php";
 //include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 ?>
@@ -228,6 +228,8 @@ header("Content-type: text/html; charset=utf-8");
           $assinadocond = $row['assinadocond']; 
           $assinadovist = $row['assinadovist'];
 
+          
+
           $datavistoria1 = explode(" ",$datavistoria);
           $datavistoria2 = explode("-",$datavistoria1[0]);
           $datavistoriareal = $datavistoria2[2] . "/" .$datavistoria2[1] . "/" .$datavistoria2[0];
@@ -301,7 +303,7 @@ header("Content-type: text/html; charset=utf-8");
           }
 
         }
-
+        
         print "
           <input type='hidden' name='matricula' value='$matricula'>
           <input type='hidden' name='idtbvistoria' value='$idtbvistoria'>
@@ -700,7 +702,7 @@ header("Content-type: text/html; charset=utf-8");
           <!-- div fotos -->
           <div class="mt-4 pt-2 col-12 border-top border-dark" id='fotos'>
           <?php
-          //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIAFOTOS PELA PLACA
+          //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIAFOTOS PELA PLACA
           $sql4 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria' AND idtbvistfotos not in (1775,1777)";
 
           $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
@@ -898,16 +900,16 @@ header("Content-type: text/html; charset=utf-8");
             <p> Nome: <span class='border-bottom border-dark'> $vistoriador</span>.  Matrícula: <span class='border-bottom border-dark'> $matrvistoriador</span>. </p>";
 
           if($assinadovist == '1'){
-          if(file_exists("../../assinaturas/docs/colass/$matrvistoriador.png") && file_exists(".$imgassinaturavist")){
+          /*if(file_exists("../../assinaturas/docs/colass/$matrvistoriador.png") && file_exists(".$imgassinaturavist")){*/
             print"
             <div>
               <img style='width: 30%; height: 80%;' src='.$imgassinaturavist'>
             <div>
 
             <div class='mt-1 d-flex justify-content-center'>
-              <img style='width: 60%; height: 60%;' class='text-center' src='../../assinaturas/docs/colass/$matrvistoriador.png'>
+              <img style='width: 60%; height: 60%;' class='text-center' src='http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matrvistoriador.png'>
             </div>";
-          }
+          //}
         }
           ?>
         </div>
@@ -919,16 +921,16 @@ header("Content-type: text/html; charset=utf-8");
           <p class='col-12 border-top border-dark m-auto text-center mb-3' id='assinatura'> Assinatura vistoriador - $vistoriador  </p>";
           
           if($assinadocond == 1){
-            if(file_exists("../../assinaturas/docs/colass/$matricula.png") && file_exists(".$imgassinaturacond")){
+            /*if(file_exists("../../assinaturas/docs/colass/$matricula.png") && file_exists(".$imgassinaturacond")){*/
               print"
               <div>
                 <img style='width: 30%; height: 80%;' src='.$imgassinaturacond'>
               <div>
 
               <div class='mt-1 d-flex justify-content-center'>
-                <img style='width: 60%; height: 60%;' class='text-center' src='../../assinaturas/docs/colass/$matricula.png'>
+                <img style='width: 60%; height: 60%;' class='text-center' src='http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula.png'>
               </div>";
-            }
+            //}
           }
           print "<p class='mt-1 col-12 border-top border-dark m-auto text-center mb-3' id='assinatura'> Assinatura condutor - $nome  </p>";
           ?>            
@@ -965,7 +967,7 @@ header("Content-type: text/html; charset=utf-8");
 
             <!-- div botão voltar -->
             <div class="col-12 col-md-6 mt-1 text-center">
-              <a href="./checklistinicio.php" class="btn btn-danger"> Voltar para página inicial </a>
+              <a href="http://ffasip.ddns.net:4242/frotas-teste/checklist/checklistinicio.php" class="btn btn-danger"> Voltar para página inicial </a>
             </div>
           </div>
         

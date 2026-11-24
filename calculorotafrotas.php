@@ -103,7 +103,6 @@ header("Content-type: text/html; charset=utf-8");
             </select>
         </div>
 
-
         <!-- div select supervisor -->
         <div class="col-4 text-center">
             <select class="form-select mb-3" name="supervisor" id="selectsupervisor">
