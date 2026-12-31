@@ -23,7 +23,7 @@ jobs:
             TIMESTAMP=$(date +%Y%m%d_%H%M%S)
             NEW_RELEASE="$RELEASES/$TIMESTAMP"
             mkdir -p "$RELEASES"
-            git clone --depth 1 -b development "git@github.com:ffainfraestrutura/frotas_ffa" "$NEW_RELEASE"
+            git clone --depth 1 -b development "https://github.com/ffainfraestrutura/frotas_ffa.git" "$NEW_RELEASE"
             cd "$NEW_RELEASE"
             chmod -R u+rwX,go+rX "$NEW_RELEASE"
             if [ -f "$SHARED/.env" ]; then cp "$SHARED/.env" .env; fi
