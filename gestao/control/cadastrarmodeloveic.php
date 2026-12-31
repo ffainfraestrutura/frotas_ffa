@@ -14,17 +14,17 @@ $matr_autor = $_POST['matr_autor'];
 //echo $marca, $modelo;
 
 $sql2 = "SELECT * FROM bdfrota.tbmodeloveic WHERE modelo = '$modelo';";
-$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-$row2 = mysqli_num_rows($resultado2);
+$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+$row2 = app_num_rows($resultado2);
 
 $sql3 = "SELECT idtbmarcaveic FROM bdfrota.tbmarcaveic WHERE marca = '$marca';";
-$resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-$row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
-    $idtbmarcaveic= utf8_encode($row3['idtbmarcaveic']);
+$resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+$row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
+    $idtbmarcaveic= ($row3['idtbmarcaveic']);
 
 if($row2== 0){
 	$sql1 = "INSERT INTO bdfrota.tbmodeloveic (modelo, marca) VALUES ('$modelo', '$idtbmarcaveic');";
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 	$acao='Cadastrou modelo de veiculo';
@@ -37,6 +37,6 @@ if($row2== 0){
 	echo "<script language='javascript' type='text/javascript'> alert('Modelo já cadastrado.'); window.location=\"../cadastroveiculo.php\"	</script>";	
 }
 
-/*mysqli_close($conexao);*/
+/*app_db_close($conexao);*/
 
 ?>

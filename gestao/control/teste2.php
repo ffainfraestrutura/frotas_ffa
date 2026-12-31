@@ -1,7 +1,9 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 include("../../conecta2.php");
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -27,14 +29,14 @@ if($_FILES["arquivo"]["name"] != '')
         foreach($data as $row){
             
             if($row[0]<>'Matrícula'){ //print "oi";
-                $matriculaexcel = utf8_decode($row[0]);
+                $matriculaexcel = app_utf8_to_latin1($row[0]);
                 
                 $matriculaexcel=substr($matriculaexcel, 1);
 
-                $sql="SELECT * FROM bdaniel.tbfuncionario where matricula='$matriculaexcel' ";
-                $resultado= mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                $sql="SELECT * FROM bdcorp.tbfuncionario where matricula='$matriculaexcel' ";
+                $resultado= app_query($conexao, $sql) or die(app_db_error($conexao));
 
-                if(mysqli_num_rows($resultado)<=0){
+                if(app_num_rows($resultado)<=0){
                     print "opção 1 - não registrado no aniel | $matriculaexcel <hr>";
                 } else{
                      print "opção 2 - registrado no aniel | $matriculaexcel <hr>";

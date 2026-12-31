@@ -8,7 +8,7 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
 
   $hoje=('Y-m-d H:i:s');
 
@@ -18,7 +18,7 @@
   $perfil = $_SESSION['perfil'];
   $tipo = $_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil <> '4' && $perfil <> '5' && $perfil <> '11'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";  
@@ -67,13 +67,13 @@
   }
 
   $sqlb = "SELECT max(idtblog) as idtblog FROM bdfrota.tblog WHERE acao='Importou excel de veiculos' AND mat_autor<>'003535' /*AND matricula<>''*/;";
-  $resultadob = mysqli_query($conexao, $sqlb) or die(mysqli_error($conexao));
-  $rowb = mysqli_fetch_array($resultadob, MYSQLI_BOTH);
+  $resultadob = app_query($conexao, $sqlb) or die(app_db_error($conexao));
+  $rowb = app_fetch_array($resultadob, PDO::FETCH_BOTH);
     $maxidb = $rowb['idtblog'];
 
   $sql8="SELECT mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$maxidb' ";
-  $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-  $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+  $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+  $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
     $autor1=$row8['mat_autor'];
     $datahr=$row8['data_e_hora'];
 
@@ -223,11 +223,11 @@
                       //$sql="SELECT DISTINCT(basegestao) FROM bdfrota.tbveiculo WHERE status=1 AND basegestao IS NOT NULL AND basegestao<>'' ORDER BY basegestao;";
 
                       $sql="SELECT basegestao, unidade FROM bdfrota.tbveiculo WHERE basegestao IS NOT NULL AND basegestao<>'' GROUP BY basegestao ORDER BY basegestao;";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                      $totalbase = mysqli_num_rows($resultado);
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                      $totalbase = app_num_rows($resultado);
 
                       $j=1;
-                      while($row = mysqli_fetch_array($resultado, MYSQL_BOTH)) {
+                      while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                         $basegestaof = $row['basegestao'];
                         $unid = $row['unidade'];
                         
@@ -385,9 +385,9 @@
                     }
                   }
 
-                  $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                  $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                   print $sql;
-                  while($row = mysqli_fetch_array($resultado, MYSQL_BOTH)) {
+                  while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                     $statusvel = $row['statusvel'];
                     $aplicacao = $row['aplicacao'];
                     $tipoposse = $row['tipoposse'];
@@ -412,11 +412,11 @@
 
                     //definindo se está em manutenção
                     $sql1 = "SELECT * FROM bdfrota.tbmanprev WHERE placa='$placa' AND status='ABERTO'; ";
-                    $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                    $linhas = mysqli_num_rows($resultado1);
+                    $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                    $linhas = app_num_rows($resultado1);
 
                     if($linhas > 0){
-                      $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+                      $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                       
                       $dataentrada = $row1['dataentrada'];
                       $dataretirada = $row1['dataretirada'];
@@ -447,13 +447,13 @@
 
                     //seleciona ult movimentação
                     $sql7="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE placa='$placa' AND (tipo='cadastro' OR tipo='edição' OR tipo='checklist') ";
-                    $resultado7 = mysqli_query($conexao, $sql7) or die(mysqli_error($conexao));
-                    $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
+                    $resultado7 = app_query($conexao, $sql7) or die(app_db_error($conexao));
+                    $row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
                       $idtblog=$row7['idtblog'];
                     
                     $sql8="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog' ";
-                    $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-                    $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+                    $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+                    $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
                       $acao=$row8['acao'];
                       $autor =$row8['mat_autor'];
                       $datamov =$row8['data_e_hora'];
@@ -602,8 +602,8 @@
                               </form> 
                             </td>";
                         } else {
-                          $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                          $row1 = mysqli_fetch_array($resultado1, MYSQL_BOTH);
+                          $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                          $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                             $idtbmanprev = $row1['idtbmanprev'];
 
                           $cadmanutencao = "

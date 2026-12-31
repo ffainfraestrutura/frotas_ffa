@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 
 
@@ -57,14 +57,14 @@ if ($matsup == 'ss') {
 
 } else {
 
-    $sqls = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matsup'";
-    $resultados = mysql_query($sqls) or die (mysql_error());
-    $rows = mysql_fetch_array($resultados);
+    $sqls = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matsup'";
+    $resultados = app_query($sqls) or die (app_db_error());
+    $rows = app_fetch_array($resultados);
     $idtbsupervisor = $rows[0];
 
     $sql = "
   SELECT a.matricula, a.placa, ROUND(MAX(a.kmtotal) - MIN(a.kmtotal), 2) as kmtotal, DATE(a.data) as dia
-  FROM bdfrota.tbrelatoriogpsfalta a, bdfrota.tbusuario b
+  FROM bdfrota.tbrelatoriogpsfalta a, bdcorp.tbusuario b
   WHERE a.matricula = b.matricula
     AND b.idtbsupervisor = '$idtbsupervisor'
     AND a.data > '$diai 00:00:00'
@@ -77,8 +77,8 @@ if ($matsup == 'ss') {
 
 }
 
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while ($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while ($row = app_fetch_array($resultado)){
 
         $matriculaf = $row[0];
         $placa = $row[1];
@@ -88,16 +88,16 @@ if ($matsup == 'ss') {
         if ($kmtotal <> '0.00' and $kmtotal < ($diferencaDias * 500.00)) {
         
 
-        $sql2 = "SELECT nome, codempresa, ccusto FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome, codempresa, ccusto FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nome = $row2[0];
         if ($row2[1] == '2') {
             $filial = 'SP';
         } else {
             $filial = 'RJ';
         }
-        $ccusto = utf8_encode($row2[2]);
+        $ccusto = ($row2[2]);
   
                   $html .="<tr>
                 <td>'$matriculaf</td>

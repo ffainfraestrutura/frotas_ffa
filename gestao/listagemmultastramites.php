@@ -7,7 +7,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $hoje=date('Y-m-d H:i:s');
 
@@ -17,7 +17,7 @@ $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo=$_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -124,12 +124,12 @@ header("Content-type: text/html; charset=utf-8");
             <?php  //WHERE idtbmulta<>'2112'
               $sql = "SELECT idtbmulta, placa, gravidade, autoinfracao,datalimiteloc, datainfracao, vencimento, valtotal FROM bdfrota.tbmulta ;";
               //$sql="SELECT idtbmovidatramite, placa, gravidade, autoinfra, apCondDV, dtinfra, dtvenc, valor FROM bdfrota.tbmovidatramite WHERE placa <> ''";
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-              while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+              while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
                 $id = $row[0];
                 $placa = $row[1];
-                $gravidade= utf8_encode($row[2]);
+                $gravidade= ($row[2]);
                 $autoinfracao= $row[3];
                 $datalimiteloc = $row[4];
                 $datainfracao= $row[5];
@@ -159,8 +159,8 @@ header("Content-type: text/html; charset=utf-8");
                 $intervalo = $dateInterval->format('%a dia(s)');
 
                 $sql2="SELECT * FROM bdfrota.tbmovidatramite WHERE idmulta='$id'";
-                $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                   $tramite=$row2['tramite'];
                   $tdp = $row2['tdp'];
                   $tfin = $row2['tfin'];

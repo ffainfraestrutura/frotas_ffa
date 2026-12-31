@@ -58,6 +58,22 @@ $dataReferencia = $dataReferencia->format('Y-m-d');
             margin-bottom: 25px;
         }
 
+        /* NOVO: agrupamento logo + título */
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* NOVO: logotipo da empresa */
+        .logo {
+            height: 56px;
+            width: auto;
+            max-width: 220px;
+            object-fit: contain;
+            display: block;
+        }
+
         .page-header h1 {
             margin: 0;
             font-size: 25px;
@@ -429,6 +445,16 @@ $dataReferencia = $dataReferencia->format('Y-m-d');
                 padding: 12px;
             }
 
+            /* NOVO: reduz o logo em telas pequenas */
+            .logo {
+                height: 40px;
+                max-width: 140px;
+            }
+
+            .header-brand {
+                gap: 10px;
+            }
+
             .metrics {
                 grid-template-columns: 1fr 1fr;
                 gap: 8px;
@@ -468,9 +494,15 @@ $dataReferencia = $dataReferencia->format('Y-m-d');
 
         <!-- Cabeçalho -->
         <header class="page-header">
-            <div>
-                <h1>Gestão de Saldo de Combustível</h1>
-                <p>Controle de cálculo e inserção dos saldos semanais dos colaboradores.</p>
+            <div class="header-brand">
+                <img
+                    src="/src/images/logoffa.png"
+                    alt="Logo Hallen"
+                    class="logo">
+                <div>
+                    <h1>Gestão de Saldo de Combustível</h1>
+                    <p>Controle de cálculo e inserção dos saldos semanais dos colaboradores.</p>
+                </div>
             </div>
         </header>
 

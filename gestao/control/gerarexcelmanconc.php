@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 
 include("../../conecta2.php");
 
@@ -62,41 +64,41 @@ if(!empty($datainicial) && !empty($datafinal)){
     $sql = "SELECT * FROM bdfrota.tbmanprev WHERE tipo <> 'Desativada' AND placa<>'ABC1234'  AND placa<>'' AND status<>'ABERTO' ;";
 }
 
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
 $idtbmanprev = $row['idtbmanprev'];
 $placa = $row['placa'];
 $data = $row['data'];//datacadastro
 $tipo = $row['tipo'];
-$dataagendamento = utf8_encode($row['dataagendamento']);
+$dataagendamento = ($row['dataagendamento']);
 $status = $row['status'];
-$hodometro = utf8_encode($row['hodometro']);
-$statusveic = utf8_encode($row['statusveic']);
+$hodometro = ($row['hodometro']);
+$statusveic = ($row['statusveic']);
 
-$atualizadoem = utf8_encode($row['atualizadoem']);
-$solicitante = utf8_encode($row['solicitante']);
-$etapa = utf8_encode($row['etapa']);
+$atualizadoem = ($row['atualizadoem']);
+$solicitante = ($row['solicitante']);
+$etapa = ($row['etapa']);
 $dataocorrencia = $row['dataocorrencia'];
 $modelo = $row['modelo'];
 $Km = $row['Km'];
 $fornman = $row['fornman'];
-$descricao = utf8_encode($row['descricao']);
+$descricao = ($row['descricao']);
 $ccusto = $row['ccusto'];
 $condutor = $row['condutor'];
 
 $oficina = $row['oficina'];
-$dataagendamento = utf8_encode($row['dataagendamento']);
-$prevsaida = utf8_encode($row['prevsaida']);
-$dataentrada = utf8_encode($row['dataentrada']);
+$dataagendamento = ($row['dataagendamento']);
+$prevsaida = ($row['prevsaida']);
+$dataentrada = ($row['dataentrada']);
 $dataretirada = $row['dataretirada'];
 $tipopagamento = $row['tipopagamento'];
 $reembolsoaprov = $row['reembolsoaprov'];
 $valorreembolso = $row['valorreembolso'];
-$valoroficina = utf8_encode($row['valoroficina']);
+$valoroficina = ($row['valoroficina']);
 $valordesconto = $row['valordesconto'];
 $valormaoobra = $row['valormaoobra'];
 $valormaterial = $row['valormaterial'];
-$valortransp = utf8_encode($row['valortransp']);
+$valortransp = ($row['valortransp']);
 $outrosvalor = $row['outrosvalor'];
 $descontarcond = $row['descontarcond'];
 $datavencimento = $row['datavencimento'];
@@ -112,16 +114,16 @@ $placaanterior = $row['placaanterior'];
 $observacao = $row['observacao'];
 
  $sql1="SELECT status FROM bdfrota.tbastatusvel WHERE  idtbastatusvel ='$statusveic' ";
-     $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-    $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-        $statusveic= utf8_encode($row1['status']);
+     $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+    $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
+        $statusveic= ($row1['status']);
 
     //nomecol
-    $sql4="SELECT nome, cargo, codfilial, codempresa FROM bdaniel.tbfuncionario WHERE  matricula ='$amatcond' ";
-    $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-    $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
-        $enome=utf8_encode($row4['nome']);
-        $ecargo= utf8_encode($row4['cargo']);
+    $sql4="SELECT nome, cargo, codfilial, codempresa FROM bdcorp.tbfuncionario WHERE  matricula ='$amatcond' ";
+    $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+    $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
+        $enome=($row4['nome']);
+        $ecargo= ($row4['cargo']);
         $codfilial = $row4['codfilial'];
         $codempresa  = $row4['codempresa'];
 

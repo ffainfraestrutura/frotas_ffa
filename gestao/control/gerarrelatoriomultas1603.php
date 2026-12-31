@@ -172,12 +172,12 @@ flush();
                   GROUP BY a.autoinfracao;";
         }
 
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+$resultado = app_query($con, $sql) or die(app_db_error($con));
 
 $contador = 0;
 
 // Loop - IMPRIME CADA LINHA DIRETAMENTE (streaming)
-while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
             // Variáveis exatamente como na tela multasfrota.php
             $idtbmulta = $row['idtbmulta'];
             $etapa1 = $row['etapa'];
@@ -210,29 +210,29 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
             // Condutor na época da multa - LÓGICA EXATA DA TELA
             if ($nomecond == '') {
                 $sqla1 = "SELECT matricula, nome, dataassoc, datadissoc FROM bdfrota.tbcondutor WHERE placaassoc = '$placa' AND dataassoc<='$datainfra' AND datadissoc>='$datainfra' AND datadissoc<>'0000-00-00 00:00:00' ";
-                $resultadoa = mysqli_query($con, $sqla1) or die(mysqli_error($con));
-                $rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+                $resultadoa = app_query($con, $sqla1) or die(app_db_error($con));
+                $rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
                 $nomecond = $rowa['nome'];
                 $matriculacond = $rowa['matricula'];
             }
 
             // Buscar informações do funcionário
-            $sqla2 = "SELECT MAX(dtadmissao) AS max_dtadmissao FROM bdaniel.tbfuncionario WHERE nome='$nomecond' ";
-            $resultadoa2 = mysqli_query($con, $sqla2) or die(mysqli_error($con));
-            $rowa2 = mysqli_fetch_array($resultadoa2, MYSQLI_BOTH);
+            $sqla2 = "SELECT MAX(dtadmissao) AS max_dtadmissao FROM bdcorp.tbfuncionario WHERE nome='$nomecond' ";
+            $resultadoa2 = app_query($con, $sqla2) or die(app_db_error($con));
+            $rowa2 = app_fetch_array($resultadoa2, PDO::FETCH_BOTH);
             $max_dtadmissao = $rowa2['max_dtadmissao'];
 
-            $sqla3 = "SELECT ccusto, status FROM bdaniel.tbfuncionario WHERE dtadmissao='$max_dtadmissao' AND nome='$nomecond'; ";
-            $resultadoa3 = mysqli_query($con, $sqla3) or die(mysqli_error($con));
-            $rowa3 = mysqli_fetch_array($resultadoa3, MYSQLI_BOTH);
+            $sqla3 = "SELECT ccusto, status FROM bdcorp.tbfuncionario WHERE dtadmissao='$max_dtadmissao' AND nome='$nomecond'; ";
+            $resultadoa3 = app_query($con, $sqla3) or die(app_db_error($con));
+            $rowa3 = app_fetch_array($resultadoa3, PDO::FETCH_BOTH);
             $ccusto = $rowa3['ccusto'];
             $statuscond = $rowa3['status'];
 
             // Se não encontrar locadora no resultado, buscar do veículo
             if ($locador == '') {
                 $sql5 = "SELECT idlocador FROM bdfrota.tbveiculo WHERE placa='$placa'; ";
-                $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-                $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+                $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                 $locador = $row5['idlocador'];
             }
 
@@ -241,27 +241,27 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
                 $fantasia = 'PRÓPRIO';
             } else {
                 $sql3 = "SELECT fantasia FROM bdfrota.tbfornecedor WHERE idtbfornecedor = '$locador'";
-                $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-                $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+                $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                 $fantasia = $row3['fantasia'];
             }
 
             // Selecionando unidade
             $sql4 = "SELECT unidade, aplicacao FROM bdfrota.tbveiculo WHERE placa='$placa';";
-            $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-            $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+            $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+            $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
             $unidade = $row4['unidade'];
             $aplicacao = $row4['aplicacao'];
 
             // Selecionando autor do parecer1
-            $sql5 = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$parecerpor';";
-            $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-            $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+            $sql5 = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$parecerpor';";
+            $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+            $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
             $parecerpor1 = $row5['nome'];
 
             $sql10 = "SELECT aplicacao FROM bdfrota.tbaplicacaoveic WHERE idtbaplicacaoveic='$aplicacao'; ";
-            $resultado10 = mysqli_query($con, $sql10) or die(mysqli_error($con));
-            $row10 = mysqli_fetch_array($resultado10, MYSQLI_BOTH);
+            $resultado10 = app_query($con, $sql10) or die(app_db_error($con));
+            $row10 = app_fetch_array($resultado10, PDO::FETCH_BOTH);
             $aplicacao = $row10['aplicacao'];
 
             // Formatar data de consulta - EXATAMENTE COMO NA TELA
@@ -355,7 +355,7 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
 echo "</table>";
 
 // Libera recursos
-mysqli_free_result($resultado);
-mysqli_close($con);
+app_db_free_result($resultado);
+app_db_close($con);
 exit();
 ?>

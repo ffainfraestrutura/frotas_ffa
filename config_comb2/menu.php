@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 if (!isset($_SESSION['matricula']) || empty($_SESSION['matricula'])) {
     header('Location: /frotas/index.php');
     exit;
@@ -300,18 +300,18 @@ $menuConfig = [
         'title' => 'Sist Frotas',
         'icon' => 'fas fa-car',
         'profiles' => ['4'],
-        'sub_items' => [['title' => 'Sist Frotas', 'href' => 'http://ffasip.ddns.net:4242/frotas/telainicio.php']]
+        'sub_items' => [['title' => 'Sist Frotas', 'href' => './telainicio.php']]
     ],
     'painel_p4' => [
         'title' => 'Painel',
         'icon' => 'fas fa-tachometer-alt',
         'profiles' => ['4'],
         'sub_items' => [
-            ['title' => 'Aprovar Cota Coordenador', 'href' => 'http://ffasip.ddns.net:4242/frotas/aprovacaocotafrotas.php'],
-            ['title' => 'Aprovar Orçamento Coordenador', 'href' => 'http://ffasip.ddns.net:4242/frotas/frotaorccoord.php'],
-            ['title' => 'Orçamento Coordenadores', 'href' => 'http://ffasip.ddns.net:4242/frotas/orcamento.php'],
-            ['title' => 'Visão Força SUP', 'href' => 'http://ffasip.ddns.net:4242/frotas/visaoforcafrotas.php'],
-            ['title' => 'Aprovar Cota Técnico', 'href' => 'http://ffasip.ddns.net:4242/frotas/aprovacaocotatecfrota.php'],
+            ['title' => 'Aprovar Cota Coordenador', 'href' => './aprovacaocotafrotas.php'],
+            ['title' => 'Aprovar Orçamento Coordenador', 'href' => './frotaorccoord.php'],
+            ['title' => 'Orçamento Coordenadores', 'href' => './orcamento.php'],
+            ['title' => 'Visão Força SUP', 'href' => './visaoforcafrotas.php'],
+            ['title' => 'Aprovar Cota Técnico', 'href' => './aprovacaocotatecfrota.php'],
         ]
     ],
     'relatorios_p4' => [
@@ -319,39 +319,39 @@ $menuConfig = [
         'icon' => 'fas fa-chart-line',
         'profiles' => ['4'],
         'sub_items' => [
-            ['title' => 'Relatório Deslocamento por OS', 'href' => 'http://ffasip.ddns.net:4242/frotas/detalhes-kmoscotaind-rel.php'],
-            ['title' => 'Relatório Saldo Veiculos', 'href' => 'http://ffasip.ddns.net:4242/frotas/relsaldoveiculos.php'],
-            ['title' => 'Rel. Orc. Semanal Sup.', 'href' => 'http://ffasip.ddns.net:4242/frotas/relorcsemanalsup.php'],
-            ['title' => 'Rel. Saldo Semanal', 'href' => 'http://ffasip.ddns.net:4242/frotas/relsaldoatual.php'],
-            ['title' => 'Rel. Saldo do Sup por Período', 'href' => 'http://ffasip.ddns.net:4242/frotas/detalhes-saldo-supxcoord.php'],
-            ['title' => 'Rel. Deslocamento Fora de Escala', 'href' => 'http://ffasip.ddns.net:4242/frotas/gpsxfolga.php'],
-            ['title' => 'Rel. Deslocamento Fora do Horário', 'href' => 'http://ffasip.ddns.net:4242/frotas/gpsxhora.php'],
-            ['title' => 'Rel. Cotas Extras Aprovadas', 'href' => 'http://ffasip.ddns.net:4242/frotas/detalhes-cota-extra-aprovadas.php'],
-            ['title' => 'Rel. Cotas Extras Indevidas', 'href' => 'http://ffasip.ddns.net:4242/frotas/detalhes-cota-extra-indevidas.php'],
-            ['title' => 'Endereços Casa Aniel', 'href' => 'http://ffasip.ddns.net:4242/frotas/detalhes-endaniel.php'],
-            ['title' => 'Relatório Cotas Extra Indevidas Aceitas', 'href' => 'http://ffasip.ddns.net:4242/frotas/detalhes-cota-extra-descontadaac.php'],
-            ['title' => 'Rel Tô Aqui!', 'href' => 'http://ffasip.ddns.net:4242/frotas/reltoaqui.php'],
-            ['title' => 'Rel Tô Aqui! Sup', 'href' => 'http://ffasip.ddns.net:4242/frotas/reltoaquisup.php'],
-            ['title' => 'Relatório de Log', 'href' => 'http://ffasip.ddns.net:4242/frotas/rel-log.php'],
-            ['title' => 'Relatório Memorando Aceitas', 'href' => 'http://ffasip.ddns.net:4242/frotas/detalhes-memorando.php'],
-            ['title' => 'Relatório Desconto por Uso Indevido', 'href' => 'http://ffasip.ddns.net:4242/frotas/relatoriodescontousoindevidofrota.php', 'target' => '_blank'],
+            ['title' => 'Relatório Deslocamento por OS', 'href' => './detalhes-kmoscotaind-rel.php'],
+            ['title' => 'Relatório Saldo Veiculos', 'href' => './relsaldoveiculos.php'],
+            ['title' => 'Rel. Orc. Semanal Sup.', 'href' => './relorcsemanalsup.php'],
+            ['title' => 'Rel. Saldo Semanal', 'href' => './relsaldoatual.php'],
+            ['title' => 'Rel. Saldo do Sup por Período', 'href' => './detalhes-saldo-supxcoord.php'],
+            ['title' => 'Rel. Deslocamento Fora de Escala', 'href' => './gpsxfolga.php'],
+            ['title' => 'Rel. Deslocamento Fora do Horário', 'href' => './gpsxhora.php'],
+            ['title' => 'Rel. Cotas Extras Aprovadas', 'href' => './detalhes-cota-extra-aprovadas.php'],
+            ['title' => 'Rel. Cotas Extras Indevidas', 'href' => './detalhes-cota-extra-indevidas.php'],
+            ['title' => 'Endereços Casa Aniel', 'href' => './detalhes-endaniel.php'],
+            ['title' => 'Relatório Cotas Extra Indevidas Aceitas', 'href' => './detalhes-cota-extra-descontadaac.php'],
+            ['title' => 'Rel Tô Aqui!', 'href' => './reltoaqui.php'],
+            ['title' => 'Rel Tô Aqui! Sup', 'href' => './reltoaquisup.php'],
+            ['title' => 'Relatório de Log', 'href' => './rel-log.php'],
+            ['title' => 'Relatório Memorando Aceitas', 'href' => './detalhes-memorando.php'],
+            ['title' => 'Relatório Desconto por Uso Indevido', 'href' => './relatoriodescontousoindevidofrota.php', 'target' => '_blank'],
         ]
     ],
     'importar_p4' => [
         'title' => 'Importar',
         'icon' => 'fas fa-file-import',
         'profiles' => ['4'],
-        'sub_items' => [['title' => 'Atividades Complementar em Massa', 'href' => 'http://ffasip.ddns.net:4242/frotas/importoperadora.php']]
+        'sub_items' => [['title' => 'Atividades Complementar em Massa', 'href' => './importoperadora.php']]
     ],
     'chamados_p4' => [
         'title' => 'Chamados',
         'icon' => 'fas fa-headset',
         'profiles' => ['4'],
         'sub_items' => [
-            ['title' => 'Abrir Chamado', 'href' => 'http://ffasip.ddns.net:4242/frotas/chamados/abrirchamado.php'],
-            ['title' => 'Meus Chamados', 'href' => 'http://ffasip.ddns.net:4242/frotas/chamados/listagemchamadoscliente.php'],
-            ['title' => 'Chamados', 'href' => 'http://ffasip.ddns.net:4242/frotas/chamados/listagemchamados.php'],
-            ['title' => 'Relatório de Chamados', 'href' => 'http://ffasip.ddns.net:4242/frotas/chamados/relatoriochamados.php'],
+            ['title' => 'Abrir Chamado', 'href' => './chamados/abrirchamado.php'],
+            ['title' => 'Meus Chamados', 'href' => './chamados/listagemchamadoscliente.php'],
+            ['title' => 'Chamados', 'href' => './chamados/listagemchamados.php'],
+            ['title' => 'Relatório de Chamados', 'href' => './chamados/relatoriochamados.php'],
         ]
     ],
     'vistoria_p4' => [
@@ -359,13 +359,13 @@ $menuConfig = [
         'icon' => 'fas fa-clipboard-check',
         'profiles' => ['4'],
         'sub_items' => [
-            ['title' => 'Iniciar vistoria', 'href' => 'http://ffasip.ddns.net:4242/frotas/checklist/checklistinicio.php'],
-            ['title' => 'Iniciar vistoria frota', 'href' => 'http://ffasip.ddns.net:4242/frotas/checklist/checklistmc.php'],
-            ['title' => 'Iniciar vistoria manual', 'href' => 'http://ffasip.ddns.net:4242/frotas/checklist/checklistinicio-manual.php'],
-            ['title' => 'Relatório de Vistoria por Placa', 'href' => 'https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php', 'target' => '_blank'],
-            ['title' => 'Relatório de Vistoria por Período', 'href' => 'https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php', 'target' => '_blank'],
-            ['title' => 'Relatórios Pendentes de Assinatura', 'href' => 'http://ffasip.ddns.net:4242/frotas/checklist/vistoriadorpendentes.php'],
-            ['title' => 'Relatórios Condutores Pendentes de Assinatura', 'href' => 'http://ffasip.ddns.net:4242/frotas/checklist/assinaturaspendentes.php'],
+            ['title' => 'Iniciar vistoria', 'href' => './checklist/checklistinicio.php'],
+            ['title' => 'Iniciar vistoria frota', 'href' => './checklist/checklistmc.php'],
+            ['title' => 'Iniciar vistoria manual', 'href' => './checklist/checklistinicio-manual.php'],
+            ['title' => 'Relatório de Vistoria por Placa', 'href' => 'https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php', 'target' => '_blank'],
+            ['title' => 'Relatório de Vistoria por Período', 'href' => 'https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php', 'target' => '_blank'],
+            ['title' => 'Relatórios Pendentes de Assinatura', 'href' => './checklist/vistoriadorpendentes.php'],
+            ['title' => 'Relatórios Condutores Pendentes de Assinatura', 'href' => './checklist/assinaturaspendentes.php'],
         ]
     ],
     'multas_p4' => [ 
@@ -374,12 +374,12 @@ $menuConfig = [
         'profiles' => ['4'],
         'sub_items_logic' => function ($current_perfil_param, $user_matricula_param) { 
             return [
-                ['title' => 'Listar Multas', 'href' => 'http://ffasip.ddns.net:4242/multas/multasfrota.php'],
-                ['title' => 'Acompanhar Assinaturas', 'href' => 'http://ffasip.ddns.net:4242/frotas/multas/multasfrota.php'],
-                ['title' => 'Cadastrar Multa', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/cadastromulta.php'],
-                ['title' => 'Importar Multas Novas', 'href' => "https://ffa.painel-telecom.com:4545/frotas/gestao/importmultasnovas.php?mat={$user_matricula_param}&perfil={$current_perfil_param}", 'target' => '_blank'],
-                ['title' => 'Códigos de Multa', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemcodmulta.php'],
-                ['title' => 'Relatório Multa por Etapa', 'href' => 'http://ffasip.ddns.net:4242/multas/relatoriomultasetapa.php'],
+                ['title' => 'Listar Multas', 'href' => './multas/multasfrota.php'],
+                ['title' => 'Acompanhar Assinaturas', 'href' => './multas/multasfrota.php'],
+                ['title' => 'Cadastrar Multa', 'href' => './gestao/cadastromulta.php'],
+                ['title' => 'Importar Multas Novas', 'href' => "https://ffa.frotas.painel-telecom.com/gestao/importmultasnovas.php?mat={$user_matricula_param}&perfil={$current_perfil_param}", 'target' => '_blank'],
+                ['title' => 'Códigos de Multa', 'href' => './gestao/listagemcodmulta.php'],
+                ['title' => 'Relatório Multa por Etapa', 'href' => './multas/relatoriomultasetapa.php'],
             ];
         }
     ],
@@ -388,15 +388,15 @@ $menuConfig = [
         'icon' => 'fas fa-cogs',
         'profiles' => ['4'],
         'sub_items' => [
-            ['title' => 'Fornecedores', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemfornecedores.php'],
-            ['title' => 'Filiais', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemfiliais.php'],
-            ['title' => 'Condutores Ativos', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemcondutores.php'],
-            ['title' => 'Listagem Geral de Condutores', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemgeralcondutores.php'],
-            ['title' => 'Veículos', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemveiculos.php'],
-            ['title' => 'Manutenções em Aberto', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemmanutencaoaberta.php'],
-            ['title' => 'Manutenções Concluídas', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemmanutencaoconc.php'],
-            ['title' => 'Todas Manutenções', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/listagemmanutencao.php'],
-            ['title' => 'Farol Manutenção', 'href' => 'http://ffasip.ddns.net:4242/frotas/gestao/farolmanutencaopreventiva.php'],
+            ['title' => 'Fornecedores', 'href' => './gestao/listagemfornecedores.php'],
+            ['title' => 'Filiais', 'href' => './gestao/listagemfiliais.php'],
+            ['title' => 'Condutores Ativos', 'href' => './gestao/listagemcondutores.php'],
+            ['title' => 'Listagem Geral de Condutores', 'href' => './gestao/listagemgeralcondutores.php'],
+            ['title' => 'Veículos', 'href' => './gestao/listagemveiculos.php'],
+            ['title' => 'Manutenções em Aberto', 'href' => './gestao/listagemmanutencaoaberta.php'],
+            ['title' => 'Manutenções Concluídas', 'href' => './gestao/listagemmanutencaoconc.php'],
+            ['title' => 'Todas Manutenções', 'href' => './gestao/listagemmanutencao.php'],
+            ['title' => 'Farol Manutenção', 'href' => './gestao/farolmanutencaopreventiva.php'],
         ]
     ],
     'config_comb' => [
@@ -404,9 +404,9 @@ $menuConfig = [
         'icom' => 'fa-solid fa-gas-pump',
         'profiles' => ['4'],
         'sub_items' => [
-            ['title' => 'Controle de Combustivel', 'href' => 'http://ffasip.ddns.net:4242/frotas/config_comb/controle_combustivel/index.php'],
-            ['title' => 'Limite de Cota Indevida e Repasse', 'href' => 'http://ffasip.ddns.net:4242/frotas/config_comb/limite_cota_indevida/index.php'],
-            ['title' => 'Controle de Cota Fixa', 'href' => 'http://ffasip.ddns.net:4242/frotas/config_comb/cota_fixa/index.php'],
+            ['title' => 'Controle de Combustivel', 'href' => './config_comb/controle_combustivel/index.php'],
+            ['title' => 'Limite de Cota Indevida e Repasse', 'href' => './config_comb/limite_cota_indevida/index.php'],
+            ['title' => 'Controle de Cota Fixa', 'href' => './config_comb/cota_fixa/index.php'],
         ]
     ],
 
@@ -459,8 +459,8 @@ $menuConfig = [
         'icon' => 'fas fa-clipboard-check',
         'profiles' => ['5'],
         'sub_items' => [
-            ['title' => 'Relatório de Vistoria por Placa', 'href' => 'https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php', 'target' => '_blank'],
-            ['title' => 'Relatório de Vistoria por Período', 'href' => 'https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php', 'target' => '_blank'],
+            ['title' => 'Relatório de Vistoria por Placa', 'href' => 'https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php', 'target' => '_blank'],
+            ['title' => 'Relatório de Vistoria por Período', 'href' => 'https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php', 'target' => '_blank'],
         ]
     ],
     'multas_p5' => [ 

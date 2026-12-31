@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -22,10 +22,10 @@ $mattecfi = isset($_POST["mattec"]) ? $_POST["mattec"] : '';
 $placatecfi = isset($_POST["placatec"]) ? $_POST["placatec"] : '';
 $cartaotecfi = isset($_POST["cartaotec"]) ? $_POST["cartaotec"] : '';
 
-if (strftime('%A') == "domingo") {
+if (app_strftime('%A') == "domingo") {
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -75,12 +75,12 @@ header("Content-type: text/html; charset=utf-8");
                                 <option value="td" <?= ($ccustofi == 'td') ? 'selected' : '' ?>> Todos </option>
                                 <?php
                                 $sql = "SELECT DISTINCT COALESCE(ccusto, 'Sem centro de custo') AS ccusto
-                                            FROM bdaniel.tbfuncionario 
+                                            FROM bdcorp.tbfuncionario 
                                             where status = 'Ativo' 
                                             and (ccusto like '%IHS%' or ccusto like '%CLARO%' or ccusto is null)
                                             ORDER BY ccusto;";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $ccusto = $row[0];
                                     $selected = ($ccusto == $ccustofi) ? 'selected' : '';
                                     print "<option value='$ccusto' $selected>$ccusto</option>";
@@ -97,8 +97,8 @@ header("Content-type: text/html; charset=utf-8");
                                 <option value="td" <?= ($filialfi == 'td') ? 'selected' : '' ?>> Todos </option>
                                 <?php
                                 $sql = "SELECT DISTINCT unidade FROM bdfrota.tbveiculo where unidade <> '' order by unidade";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $uf_trabalho = $row[0];
                                     $selected = ($uf_trabalho == $filialfi) ? 'selected' : '';
                                     print "<option value='$uf_trabalho' $selected>$uf_trabalho</option>";
@@ -212,14 +212,14 @@ header("Content-type: text/html; charset=utf-8");
                                                             SELECT MAX(data) 
                                                             FROM bdfrota.tbsaldo
                                                             )
-                                        LEFT JOIN bdaniel.tbfuncionario f 
+                                        LEFT JOIN bdcorp.tbfuncionario f 
                                             ON v.matcond = f.matricula
-                                        LEFT JOIN bdfrota.tbusuario u
+                                        LEFT JOIN bdcorp.tbusuario u
                                             ON f.matricula = u.matricula 
                                             AND (u.idtbsupervisor IS NOT NULL AND u.idtbsupervisor <> 0)
-                                        LEFT JOIN bdfrota.tbsupervisor s
+                                        LEFT JOIN bdcorp.tbsupervisor s
                                             ON u.idtbsupervisor = s.idtbsupervisor
-                                        LEFT JOIN bdaniel.tbfuncionario sf
+                                        LEFT JOIN bdcorp.tbfuncionario sf
                                             ON s.matricula = sf.matricula
                                         WHERE a.statusgeral = 1 
                                         AND f.status = 'Ativo' 
@@ -233,9 +233,9 @@ header("Content-type: text/html; charset=utf-8");
                                     ";
 
 
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
 
-                                    $totalRegistros = mysql_num_rows($resultado);
+                                    $totalRegistros = app_num_rows($resultado);
                                     $cartoes = [];
 
                                     if ($totalRegistros > 3) {
@@ -243,7 +243,7 @@ header("Content-type: text/html; charset=utf-8");
                                         $cartoes = consultarCartoes();
                                     }
 
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
 
                                         $placa = $row[0];
                                         $matriculatec = $row[1];

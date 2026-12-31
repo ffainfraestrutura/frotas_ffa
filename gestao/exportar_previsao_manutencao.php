@@ -3,7 +3,7 @@ setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
+    require_once __DIR__ . '/../config/session.php';
 }
 
 // Executa o mesmo controle de acesso da tela antes de consultar os dados.
@@ -23,7 +23,7 @@ if (!is_string($filtroCoordenador)) {
     exit('Filtro de coordenador inválido.');
 }
 $whereCoordenador = $filtroCoordenador !== ''
-    ? "AND tc.matricula = '" . mysqli_real_escape_string($conn, $filtroCoordenador) . "'"
+    ? "AND tc.matricula = '" . app_escape_string($conn, $filtroCoordenador) . "'"
     : '';
 $sql = "SELECT
     mh.placa,
@@ -52,13 +52,13 @@ FROM
         AND am.placa = mh.placa
     JOIN bdfrota.tbveiculo tv
         ON mh.placa = tv.placa
-    LEFT JOIN bdaniel.tbfuncionario tf
+    LEFT JOIN bdcorp.tbfuncionario tf
         ON tf.matricula = tv.matcond
-    LEFT JOIN bdfrota.tbusuario tu
+    LEFT JOIN bdcorp.tbusuario tu
         ON tu.matricula = tf.matricula
-    LEFT JOIN bdfrota.tbsupervisor ts
+    LEFT JOIN bdcorp.tbsupervisor ts
         ON tu.idtbsupervisor = ts.idtbsupervisor
-    LEFT JOIN bdfrota.tbcoord tc
+    LEFT JOIN bdcorp.tbcoord tc
         ON ts.idtbcoordenador = tc.idtbcoordenador
     LEFT JOIN bdfrota.tbchamados tc_chamado
         ON tc_chamado.placa = mh.placa
@@ -76,7 +76,7 @@ FROM
             WHEN tc_chamado.data_fech IS NOT NULL THEN '9999-12-31'
             ELSE mh.previsao_manutencao
         END ASC";
-$resultado = mysqli_query($conn, $sql);
+$resultado = app_query($conn, $sql);
 if ($resultado === false) {
     http_response_code(500);
     header('Content-Type: text/plain; charset=utf-8');
@@ -89,7 +89,7 @@ $linhasExcel = array(array(
     'Data Gerência', 'Data Frota'
 ));
 $hoje = new DateTime();
-while ($registro = mysqli_fetch_assoc($resultado)) {
+while ($registro = app_fetch_assoc($resultado)) {
     $encerrado = !empty($registro['data_fech']) || $registro['status_manutencao'] === 'Encerrado';
     $dataPrevistaTexto = '-';
     $statusManutencao = 'Sem previsão';
@@ -117,7 +117,7 @@ while ($registro = mysqli_fetch_assoc($resultado)) {
             ? (new DateTime($registro['data_agendada_frota']))->format('d/m/Y') : '-'
     );
 }
-mysqli_free_result($resultado);
+app_db_free_result($resultado);
 $dadosExcel = json_encode($linhasExcel, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 if ($dadosExcel === false) {
     http_response_code(500);

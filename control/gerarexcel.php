@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $usuariof = $_SESSION['usuario'];
 $mesi = $_POST["mesi"];
@@ -36,9 +36,9 @@ header("Content-type: text/html; charset=utf-8");
                 <th>Total TOA</th>
                 <th>Dif TOA x Aniel</th>
             </tr>";
-                $sql = "SELECT * FROM bdaniel.tbtoaxanielclaro where dataaniel >= '2022-".$mesi."-20' and dataaniel <= '2022-".$mesf."-21'";
-                $resultado = mysql_query($sql) or die (mysql_error());
-                while($row = mysql_fetch_array($resultado)){
+                $sql = "SELECT * FROM bdcorp.tbtoaxanielclaro where dataaniel >= '2022-".$mesi."-20' and dataaniel <= '2022-".$mesf."-21'";
+                $resultado = app_query($sql) or die (app_db_error());
+                while($row = app_fetch_array($resultado)){
                   $row = array_map("utf8_decode", $row);
                   $nomeaniel = $row[1];
                   $dataaniel = $row[2];

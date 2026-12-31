@@ -1,17 +1,17 @@
 <?php
-session_start();
-include("../../conecta2.php");
-include_once"../../control/log.php";
+require_once __DIR__ . '/../../config/session.php';
+include __DIR__ . '/../../conecta2.php';
+include_once __DIR__ . '/../../func/log.php';
 
 $comAcentos = array('à', 'á', 'â', 'ã', 'ä', 'å', 'ç', 'è', 'é', 'ê', 'ë', 'ì', 'í', 'î', 'ï', 'ñ', 'ò', 'ó', 'ô', 'õ', 'ö', 'ù', 'ü', 'ú', 'ÿ', 'À', 'Á', 'Â', 'Ã', 'Ä', 'Å', 'Ç', 'È', 'É', 'Ê', 'Ë', 'Ì', 'Í', 'Î', 'Ï', 'Ñ', 'Ò', 'Ó', 'Ô', 'Õ', 'Ö', 'O', 'Ù', 'Ü', 'Ú');
 $semAcentos = array('a', 'a', 'a', 'a', 'a', 'a', 'c', 'e', 'e', 'e', 'e', 'i', 'i', 'i', 'i', 'n', 'o', 'o', 'o', 'o', 'o', 'u', 'u', 'u', 'y', 'A', 'A', 'A', 'A', 'A', 'A', 'C', 'E', 'E', 'E', 'E', 'I', 'I', 'I', 'I', 'N', 'O', 'O', 'O', 'O', 'O', 'O', 'U', 'U', 'U');
 
 $hoje = date("Y-m-d H:i:s");//
-$autor=$_POST['autor1'];
-$ccusto1 = $_POST['ccusto2'];
-$status = $_POST['status2'];
-$dataf = $_POST['dataf1'];
-$datai = $_POST['datai1'];
+$autor=($_POST['autor1'] ?? ' ');
+$ccusto1 = ($_POST['ccusto2'] ?? ' ');
+$status = ($_POST['status2'] ?? '');
+$dataf = ($_POST['dataf1'] ?? '');
+$datai = ($_POST['datai1'] ?? '');
 
 $hojef=explode(" ", $hoje);
 $dia=$hojef[0].$hojef[1];
@@ -23,18 +23,6 @@ if($datai == '' or $dataf==''){
     $dataf = date('Y-m-d');
 }
 
-header("Content-type: text/html; charset=utf-8");
-
-?>
-<!--*** gera excel**-->
- <!DOCTYPE html>
-<html lang="pt-br">
-  <head>
-    <meta charset="utf-8">
-    <title>Relatório Chamados</title>
-  <head>
-  <body>
-    <?php
     // Definimos o nome do arquivo que será exportado
     $arquivo = "Relatorio-Chamados-$dia.xls";
     // Criamos uma tabela HTML com o formato da planilha
@@ -68,35 +56,32 @@ header("Content-type: text/html; charset=utf-8");
     //$sql = "SELECT * FROM bdfrota.tbchamados WHERE nome = '".$autor."' AND data_abert >= '$datai' AND data_abert <= '$dataf'";
      //print $autor."<br>".$ccusto1."<br>$status<br>".$dataf."<br>".$datai; 
     
-    if($ccusto1 !=' ' && $autor !=' '){
-      //print $autor."<br>".$ccusto1."<br>$status<br>".$dataf."<br>".$datai;
-      //print 'opção 1';
-      $sql="SELECT * FROM bdfrota.tbchamados WHERE data_abert >= '".$datai."' AND data_abert<= '".$dataf."' AND status like '%$status%' AND ccusto='".$ccusto2."' AND nome='".$autor."'; ";
+    $conditions = [
+    'data_abert >= :data_inicio',
+    'data_abert <= :data_fim',
+    'status LIKE :status',
+];
+$params = [
+    ':data_inicio' => $datai,
+    ':data_fim' => $dataf,
+    ':status' => '%' . $status . '%',
+];
+if ($ccusto1 !== ' ') {
+    $conditions[] = 'ccusto = :ccusto';
+    $params[':ccusto'] = $ccusto2;
+}
+if ($autor !== ' ') {
+    $conditions[] = 'nome = :nome';
+    $params[':nome'] = $autor;
+}
+$sql = 'SELECT * FROM bdfrota.tbchamados WHERE ' . implode(' AND ', $conditions);
 
-      //print "<br>".$sql;
-    } elseif($ccusto1 != ' ' && $autor==' '){
-      //print $autor."<br>".$ccusto2."<br>%$status%<br>".$dataf."<br>".$datai."<br>";
-      //print 'opção 2';
-      $sql="SELECT * FROM bdfrota.tbchamados WHERE data_abert >= '".$datai."' AND data_abert<= '".$dataf."' AND status like '%$status%' AND ccusto='".$ccusto2."' ;";
-
-      //print "<br>".$sql;
-    } elseif($autor != ' ' && $ccusto1==' '){
-      //print $autor."<br>".$ccusto1."<br>%$status%<br>".$dataf."<br>".$datai;
-      //print 'opção 3';
-      $sql="SELECT * FROM bdfrota.tbchamados WHERE data_abert >= '".$datai."' AND data_abert<= '".$dataf."' AND status like '%$status%' AND nome='".$autor."';";
-
-      //print "<br>".$sql;
-    } else {
-      //print $autor."<br>".$ccusto1."<br>%$status%<br>".$dataf."<br>".$datai;
-      //print 'opção 4';
-      $sql="SELECT * FROM bdfrota.tbchamados WHERE data_abert >= '".$datai."' AND data_abert<= '".$dataf."' AND status like '%$status%'; "; 
-
-      //print "<br>".$sql;
-    }
-
-
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+$stmt = app_prepare_strict(app_db('FROTAS'), $sql);
+foreach ($params as $name => $value) {
+    $stmt->bindValue($name, $value, PDO::PARAM_STR);
+}
+app_stmt_execute($stmt);
+while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     	$idtbchamados=$row['idtbchamados'];
     	$matricula = $row['matricula'];
     	$nome = $row['nome'];
@@ -171,11 +156,8 @@ header("Content-type: text/html; charset=utf-8");
     header ("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
     header ("Cache-Control: no-cache, must-revalidate");
     header ("Pragma: no-cache");
-    header ("Content-type: application/x-msexcel");
+    header ("Content-type: application/vnd.ms-excel; charset=utf-8");
     header ("Content-Disposition: attachment; filename=\"{$arquivo}\"" );
     header ("Content-Description: PHP Generated Data" );
     // Envia o conteúdo do arquivo
     echo $html;
-    ?>
-  </body>
-</html>

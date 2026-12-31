@@ -8,7 +8,7 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
 
   $nome = $_SESSION['nome'];
   $usuariof = $_SESSION['usuario'];
@@ -16,7 +16,7 @@
   $perfil = $_SESSION['perfil'];
   $tipo=$_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil <> '4' && $perfil <> '5' && $perfil <> '11'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";  
@@ -99,10 +99,10 @@
               <tbody>
               <?php
                 $sql = "SELECT idtbfilial, codigo, descricao FROM bdfrota.tbfilial WHERE ativo=1";
-                //$sql="SELECT * FROM bdaniel.tbfilial;";
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                //$sql="SELECT * FROM bdcorp.tbfilial;";
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-                while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+                while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                   $idtbfilial = $row['idtbfilial'];
                   $codigo = $row['codigo'];
                   $descricao = $row['descricao'];

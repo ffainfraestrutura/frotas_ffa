@@ -2,7 +2,8 @@
 
 
 // Inclui o arquivo class.phpmailer.php localizado na pasta phpmailer
-require("phpmailer/class.phpmailer.php");
+require_once dirname(__DIR__, 2) . '/config/dependencies.php';
+app_load_phpmailer_legacy();
 
 $htmlmailcorpo = "<!DOCTYPE html PUBLIC '-//W3C//DTD XHTML 1.0 Transitional//PT>
 <html xmlns='https://www.mailee.me/pt'>
@@ -14,20 +15,20 @@ $htmlmailcorpo = "<!DOCTYPE html PUBLIC '-//W3C//DTD XHTML 1.0 Transitional//PT>
 <p>Mariene, segue o Recibo de multa do Lucas de matricula: 002811 para Desconto</p>
 <br>
 <br>
-<p> Email enviado automáticamente pelo Sistema de Multas FFA </p>
+<p> Email enviado automÃ¡ticamente pelo Sistema de Multas FFA </p>
 </body>
 </html>";
 
 // Inicia a classe PHPMailer
 $mail = new PHPMailer();
 
-// Define os dados do servidor e tipo de conexão
+// Define os dados do servidor e tipo de conexÃ£o
 // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-$mail->IsSMTP(); // Define que a mensagem será SMTP
+$mail->IsSMTP(); // Define que a mensagem serÃ¡ SMTP
 $mail->Port = 587;
-$mail->Host = "smtp.ffainfraestrutura.com.br"; // Endereço do servidor SMTP
-$mail->SMTPAuth = true; // Usa autenticação SMTP? (opcional)
-$mail->Username = 'informatica@ffainfraestrutura.com.br'; // Usuário do servidor SMTP
+$mail->Host = "smtp.ffainfraestrutura.com.br"; // EndereÃ§o do servidor SMTP
+$mail->SMTPAuth = true; // Usa autenticaÃ§Ã£o SMTP? (opcional)
+$mail->Username = 'informatica@ffainfraestrutura.com.br'; // UsuÃ¡rio do servidor SMTP
 $mail->Password = 'Inf424218!'; // Senha do servidor SMTP
 
 // Define o remetente
@@ -35,16 +36,16 @@ $mail->Password = 'Inf424218!'; // Senha do servidor SMTP
 $mail->From = "informatica@ffainfraestrutura.com.br"; // Seu e-mail
 $mail->FromName = "Sistema de Multas"; // Seu nome
 
-// Define os destinatário(s)
+// Define os destinatÃ¡rio(s)
 // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 $mail->AddAddress('lucasabmoreira@gmail.com', 'Lucas');
 //$mail->AddAddress($email_vendedor,  addslashes($_REQUEST['nome_vendedor']));
 //$mail->AddCC('lucasducaster@gmail.com', 'Ciclano'); // Copia
-//$mail->AddBCC('fulano@dominio.com.br', 'Fulano da Silva'); // Cópia Oculta
+//$mail->AddBCC('fulano@dominio.com.br', 'Fulano da Silva'); // CÃ³pia Oculta
 
-// Define os dados técnicos da Mensagem
+// Define os dados tÃ©cnicos da Mensagem
 // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-$mail->IsHTML(true); // Define que o e-mail será enviado como HTML
+$mail->IsHTML(true); // Define que o e-mail serÃ¡ enviado como HTML
 $mail->CharSet = 'UTF-8'; // Charset da mensagem (opcional)
 
 // Define a mensagem (Texto e Assunto)
@@ -55,7 +56,7 @@ $mail->Subject  = $assunto; // Assunto da mensagem
 $mail->Body = $htmlmailcorpo;
 
 
-//$mail->AltBody = 'Este é o corpo da mensagem de teste, em Texto Plano! \r\n <img src="http://blog.thiagobelem.net/wp-includes/images/smilies/icon_smile.gif" alt=":)" class="wp-smiley"> ';
+//$mail->AltBody = 'Este Ã© o corpo da mensagem de teste, em Texto Plano! \r\n <img src="http://blog.thiagobelem.net/wp-includes/images/smilies/icon_smile.gif" alt=":)" class="wp-smiley"> ';
 
 // Define os anexos (opcional)
 // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -64,7 +65,7 @@ $mail->AddAttachment("../docs/$nome_final", "$nome_final");  // Insere um anexo
 // Envia o e-mail
 $enviado = $mail->Send();
 
-// Limpa os destinatários e os anexos
+// Limpa os destinatÃ¡rios e os anexos
 $mail->ClearAllRecipients();
 $mail->ClearAttachments();
 
@@ -74,8 +75,8 @@ echo "<script>alert('E-mail enviado sucesso !!!');</script>";
 echo "<script>window.location=\"google.com\"</script>";
 
 } else {
-echo "Não foi possível enviar o e-mail.<br /><br />";
-echo "<b>Informações do erro:</b> <br />" . $mail->ErrorInfo;
+echo "NÃ£o foi possÃ­vel enviar o e-mail.<br /><br />";
+echo "<b>InformaÃ§Ãµes do erro:</b> <br />" . $mail->ErrorInfo;
 }
 
 ?>

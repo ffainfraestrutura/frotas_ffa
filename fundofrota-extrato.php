@@ -1,14 +1,14 @@
 <?php
     setlocale(LC_ALL, 'pt_BR.utf8');
     date_default_timezone_set('America/Sao_Paulo');
-    session_start();
+    require_once __DIR__ . '/config/session.php';
     
     $nome = $_SESSION['nome'];
     $usuariof = $_SESSION['usuario'];
     $matricula = $_SESSION['matricula'];
     $perfil = $_SESSION['perfil'];
     
-    if ($perfil == null){
+    if ($perfil === null){
         echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
     } elseif ($perfil <> '4' && $perfil<>'5'){
         echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -25,10 +25,10 @@
     include_once"./func/log.php";
     header("Content-type: text/html; charset=utf-8");
     
-    if (strftime('%A') == "domingo" ){
+    if (app_strftime('%A') == "domingo" ){
         $segunda = date('Y-m-d', strtotime('last monday'));
         $domingo = date('Y-m-d');
-    } elseif (strftime('%A') == "segunda") {
+    } elseif (app_strftime('%A') == "segunda") {
         $segunda = date('Y-m-d');
         $domingo = date('Y-m-d', strtotime('next sunday'));
     } else {
@@ -37,9 +37,9 @@
     }
 
     function pesquisaNome($mat){
-        $sql3="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$mat';";
-        $resultado3 = mysql_query($sql3) or die (mysql_error());
-        $row3 =  mysql_fetch_array($resultado3);
+        $sql3="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$mat';";
+        $resultado3 = app_query($sql3) or die (app_db_error());
+        $row3 =  app_fetch_array($resultado3);
             $nome = $row3[0];
         
         return $nome;
@@ -125,8 +125,8 @@
                             //$sql1 = "SELECT ((round(sum(orcsemanal),2)*5)/100) AS saldofrota FROM bdfrota.tbsaldo where data > '$ultdom'";
                             $sql1 = "SELECT saldoatual, idtbsaldofrota, saldoinicial FROM bdfrota.tbsaldofrota WHERE data_e_hora='$domantes';";
                             
-                            $resultado1 = mysql_query($sql1) or die (mysql_error());
-                            $row1 = mysql_fetch_array($resultado1);
+                            $resultado1 = app_query($sql1) or die (app_db_error());
+                            $row1 = app_fetch_array($resultado1);
                             $saldofrota = $row1[0];
                             $idtbsaldofrota = $row1[1];
                             $saldoinicial = $row1[2];
@@ -136,7 +136,7 @@
                             $ultdom1 = new DateTime($domantes);
                             $ultdomv = $ultdom1-> format('d/m/Y');
 
-                            $diasemana = strftime("%A",strtotime($diaf));
+                            $diasemana = app_strftime("%A",strtotime($diaf));
 
                             if($data != $diaf){
                                 if($diasemana!='sexta'){
@@ -191,17 +191,17 @@
                             
                                 <?php
                                     $sql2="SELECT SUM(valor_novo) as saldomov FROM bdfrota.tblog where acao like '%Fundo frota' AND data_e_hora BETWEEN '$domantes 00:00:00' AND '$diaf 23:59:59'; ";
-                                    $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $resultado2 = app_query($sql2) or die (app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
                                     $saldomov = $row2[0];
 
 
                                     //$sql3="SELECT data_e_hora,valor_novo, mat_autor, matricula FROM bdfrota.tblog where acao like '%Fundo frota' AND data_e_hora BETWEEN '$domantes 00:00:00' AND '$diaf 23:59:59'; ";
                                     $sql3="SELECT data_e_hora,valor, matr_autor, matricula FROM bdfrota.tbremanejamento where perfil_autor=4 AND data_e_hora BETWEEN '$domantes 00:00:00' AND '$diaf 23:59:59'; ";
                                     //print $sql2;
-                                    $resultado3 = mysql_query($sql3) or die (mysql_error());
+                                    $resultado3 = app_query($sql3) or die (app_db_error());
                                     
-                                    while($row3 = mysql_fetch_array($resultado3)){
+                                    while($row3 = app_fetch_array($resultado3)){
                                         $datamov = $row3[0];
                                         $valor = $row3[1];
                                         $autor = $row3[2];

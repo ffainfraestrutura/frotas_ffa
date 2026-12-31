@@ -1,13 +1,13 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -72,9 +72,9 @@ print"<input type='hidden' name='matricula' value='$matricula'>";
                    <!--div valores - interação-->
                     <?php
 
-                    $sql2 = "SELECT saldoorc FROM bdfrota.tbgerente where matricula = '$matricula'";
-                    $resultado2 = mysql_query($sql2) or die (mysql_error());
-                    $row2 = mysql_fetch_array($resultado2);
+                    $sql2 = "SELECT saldoorc FROM bdcorp.tbgerente where matricula = '$matricula'";
+                    $resultado2 = app_query($sql2) or die (app_db_error());
+                    $row2 = app_fetch_array($resultado2);
                     $saldo = $row2[0];
                     $orccomp = $row2[1];
                     ?>

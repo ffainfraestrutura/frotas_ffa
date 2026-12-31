@@ -4,7 +4,7 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $hoje = date('Y-m-d H:i:s');
 
@@ -13,7 +13,7 @@ $hoje = date('Y-m-d H:i:s');
 // ============================
 function atualizarSaldoCartao($codemptec, $placa, $valor) {
     // Se for Valecard (código 2)
-    if ($codemptec == '2') {
+    if (false && $codemptec == '2') { // Temporário: sempre TicketLog.
         $curl = curl_init();
         curl_setopt($curl, CURLOPT_URL, 'https://kissapi.valecard.com.br/core/services/frotaCliente/alterarLimiteveiculo');
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
@@ -171,8 +171,8 @@ if (!isset($conexao05) || !$conexao05) {
     die("ERRO CRÍTICO: Conexão com banco de dados não foi estabelecida.");
 }
 
-if (!mysqli_ping($conexao05)) {
-    die("ERRO CRÍTICO: Conexão com banco de dados perdida. Erro: " . mysqli_connect_error());
+if (!app_db_ping($conexao05)) {
+    die("ERRO CRÍTICO: Conexão com banco de dados perdida. Erro: " . app_db_error());
 }
 
 $matriculatec = $_POST['matriculatec'];
@@ -207,17 +207,17 @@ if ($tipoacao == 0) {
     }
 
     // Obter dados do saldo do técnico
-    $stmt = mysqli_prepare($conexao05, "SELECT valoraplicado, kmproj, valrem, orcsemanal FROM bdfrota.tbsaldo WHERE idtbsaldo = ?");
-    mysqli_stmt_bind_param($stmt, "i", $idtbsaldo);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
+    $stmt = app_prepare($conexao05, "SELECT valoraplicado, kmproj, valrem, orcsemanal FROM bdfrota.tbsaldo WHERE idtbsaldo = ?");
+    app_stmt_bind_param($stmt, "i", $idtbsaldo);
+    app_stmt_execute($stmt);
+    $resultado = app_stmt_get_result($stmt);
     
     if (!$resultado) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao buscar saldo do técnico: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao buscar saldo do técnico: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
     }
 
-    $row = mysqli_fetch_array($resultado);
+    $row = app_fetch_array($resultado);
     $valoraplicado = $row[0];
     $kmproj = $row[1];
     $kmproj = round($kmproj, 2);
@@ -237,17 +237,17 @@ if ($tipoacao == 0) {
     }
 
     // Obter saldo do gerente responsável pelo coordenador
-    $stmt = mysqli_prepare($conexao05, "SELECT idtbgerente FROM bdfrota.tbcoord where matricula = ?");
-    mysqli_stmt_bind_param($stmt, "s", $matriculacoord);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
+    $stmt = app_prepare($conexao05, "SELECT idtbgerente FROM bdcorp.tbcoord where matricula = ?");
+    app_stmt_bind_param($stmt, "s", $matriculacoord);
+    app_stmt_execute($stmt);
+    $resultado = app_stmt_get_result($stmt);
     
     if (!$resultado) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao buscar gerente: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao buscar gerente: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
     }
 
-    $row = mysqli_fetch_array($resultado);
+    $row = app_fetch_array($resultado);
     if (!$row) {
         echo "<script language='javascript' type='text/javascript'>alert('Coordenador não encontrado');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
@@ -255,17 +255,17 @@ if ($tipoacao == 0) {
     $idtbgerente = $row[0];
 
     // Obter dados do gerente
-    $stmt = mysqli_prepare($conexao05, "SELECT matricula, valor FROM bdfrota.tbgerente WHERE idtbgerente = ?");
-    mysqli_stmt_bind_param($stmt, "i", $idtbgerente);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
+    $stmt = app_prepare($conexao05, "SELECT matricula, valor FROM bdcorp.tbgerente WHERE idtbgerente = ?");
+    app_stmt_bind_param($stmt, "i", $idtbgerente);
+    app_stmt_execute($stmt);
+    $resultado = app_stmt_get_result($stmt);
     
     if (!$resultado) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao buscar gerente: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao buscar gerente: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
     }
 
-    $row = mysqli_fetch_array($resultado);
+    $row = app_fetch_array($resultado);
     if (!$row) {
         echo "<script language='javascript' type='text/javascript'>alert('Gerente não encontrado');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
@@ -278,32 +278,32 @@ if ($tipoacao == 0) {
     $novosaldogerente = $valorgerente + $valor;
 
     // Atualizar saldo do técnico
-    $stmt = mysqli_prepare($conexao05, "UPDATE bdfrota.tbsaldo SET valoraplicado = ?, kmproj = ?, valrem = ? WHERE idtbsaldo = ?");
-    mysqli_stmt_bind_param($stmt, "dddi", $novovaloraplic, $novokmproj, $novovalrem, $idtbsaldo);
-    $resultado = mysqli_stmt_execute($stmt);
+    $stmt = app_prepare($conexao05, "UPDATE bdfrota.tbsaldo SET valoraplicado = ?, kmproj = ?, valrem = ? WHERE idtbsaldo = ?");
+    app_stmt_bind_param($stmt, "dddi", $novovaloraplic, $novokmproj, $novovalrem, $idtbsaldo);
+    $resultado = app_stmt_execute($stmt);
     
     if (!$resultado) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao atualizar saldo do técnico: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao atualizar saldo do técnico: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
     }
 
     // Atualizar saldo do gerente
-    $stmt = mysqli_prepare($conexao05, "UPDATE bdfrota.tbgerente SET valor = ? WHERE matricula = ?");
-    mysqli_stmt_bind_param($stmt, "ds", $novosaldogerente, $matriculagerente);
-    $resultado = mysqli_stmt_execute($stmt);
+    $stmt = app_prepare($conexao05, "UPDATE bdcorp.tbgerente SET valor = ? WHERE matricula = ?");
+    app_stmt_bind_param($stmt, "ds", $novosaldogerente, $matriculagerente);
+    $resultado = app_stmt_execute($stmt);
     
     if (!$resultado) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao adicionar saldo ao gerente: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao adicionar saldo ao gerente: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
     }
 
     // Registrar remanejamento
-    $stmt = mysqli_prepare($conexao05, "INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES (?, ?, ?, ?, 2, 0, ?)");
-    mysqli_stmt_bind_param($stmt, "sssds", $hoje, $matriculatec, $matricula, $valor, $saldoatual);
-    $resultado = mysqli_stmt_execute($stmt);
+    $stmt = app_prepare($conexao05, "INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES (?, ?, ?, ?, 2, 0, ?)");
+    app_stmt_bind_param($stmt, "sssds", $hoje, $matriculatec, $matricula, $valor, $saldoatual);
+    $resultado = app_stmt_execute($stmt);
     
     if (!$resultado) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao registrar remanejamento: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao registrar remanejamento: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldo.php\"</script>";
         exit;
     }
 

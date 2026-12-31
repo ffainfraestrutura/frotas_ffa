@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -33,9 +33,9 @@ header("Content-type: text/html; charset=utf-8");
                         <th>Nome</th>
                         <th>Estado</th>
             </tr>";
-                $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdindicador.tbusuariobonificacao a, bdaniel.tbfuncionario b where a.matricula = b.matricula and b.status <> 'Demitido' and a.assinatura = 0 and a.matricula in (SELECT distinct(matricula) FROM bdindicador.tbrv)";
-                $resultado = mysql_query($sql) or die (mysql_error());
-                while($row = mysql_fetch_array($resultado)){
+                $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdindicador.tbusuariobonificacao a, bdcorp.tbfuncionario b where a.matricula = b.matricula and b.status <> 'Demitido' and a.assinatura = 0 and a.matricula in (SELECT distinct(matricula) FROM bdindicador.tbrv)";
+                $resultado = app_query($sql) or die (app_db_error());
+                while($row = app_fetch_array($resultado)){
                   
                     $matricula = $row[0];
                     $nome = $row[1];

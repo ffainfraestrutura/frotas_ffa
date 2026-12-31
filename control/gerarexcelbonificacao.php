@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -36,8 +36,8 @@ header("Content-type: text/html; charset=utf-8");
                 <th>Elegível</th>
             </tr>";
                 $sql = "SELECT matricula, gerente, supervisor, nome, valor_total, elegibilidade, tipo, acordo FROM bdindicador.tbrv $filtro group by matricula";
-                $resultado = mysql_query($sql) or die (mysql_error());
-                while($row = mysql_fetch_array($resultado)){
+                $resultado = app_query($sql) or die (app_db_error());
+                while($row = app_fetch_array($resultado)){
                   
                     $matricula = $row[0];
                     $gerente = $row[1];
@@ -46,7 +46,7 @@ header("Content-type: text/html; charset=utf-8");
                     $valor = $row[4];
                     $valor = str_replace(".", ",", $valor );
                     $eleg = $row[5];
-                    $eleg = utf8_encode($eleg);
+                    $eleg = ($eleg);
                     $tipo = $row[6];
                     $ger = explode(" ", $gerente);
                     if ($ger[0] == 'CESAR') {

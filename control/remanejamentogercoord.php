@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -21,9 +21,9 @@ $tipocota = $_POST["tipocota"];
     
 if ($tipocota == 'retirada') {
 
-    $sql = "SELECT valor FROM bdfrota.tbcoord where matricula = '$matriculaf'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT valor FROM bdcorp.tbcoord where matricula = '$matriculaf'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldocoord = $row[0];
 
 
@@ -34,11 +34,11 @@ if ($tipocota == 'retirada') {
             } else {
 
 
-            $sql = "UPDATE bdfrota.tbcoord SET valor = valor - $valor, orcrecebido = orcrecebido - $valor where matricula = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "UPDATE bdcorp.tbcoord SET valor = valor - $valor, orcrecebido = orcrecebido - $valor where matricula = '$matriculaf'";
+            $resultado = app_query($sql) or die (app_db_error());
 
-            $sql = "UPDATE bdfrota.tbgerente SET saldoorc = saldoorc + $valor where matricula = '$matricula'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "UPDATE bdcorp.tbgerente SET saldoorc = saldoorc + $valor where matricula = '$matricula'";
+            $resultado = app_query($sql) or die (app_db_error());
 
             $acao = 'Retirou saldo';
             $flag = '2';
@@ -50,9 +50,9 @@ if ($tipocota == 'retirada') {
 
 if ($tipocota == 'entrada') {
 
-            $sql = "SELECT saldoorc FROM bdfrota.tbgerente where matricula = '$matricula'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $sql = "SELECT saldoorc FROM bdcorp.tbgerente where matricula = '$matricula'";
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $saldogerente = $row[0];
 
             if ($valor > $saldogerente) {
@@ -61,11 +61,11 @@ if ($tipocota == 'entrada') {
 
             } else {
 
-            $sql = "UPDATE bdfrota.tbcoord SET  valor = valor + $valor, orcrecebido = orcrecebido + $valor where matricula = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "UPDATE bdcorp.tbcoord SET  valor = valor + $valor, orcrecebido = orcrecebido + $valor where matricula = '$matriculaf'";
+            $resultado = app_query($sql) or die (app_db_error());
             
-            $sql = "UPDATE bdfrota.tbgerente SET saldoorc = saldoorc - $valor where matricula = '$matricula'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "UPDATE bdcorp.tbgerente SET saldoorc = saldoorc - $valor where matricula = '$matricula'";
+            $resultado = app_query($sql) or die (app_db_error());
             
             $acao = 'Aceitou orçamento extra';
             $flag = '2';

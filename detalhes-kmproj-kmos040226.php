@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -29,10 +29,10 @@ $gerente_filter = $_POST['gerente_filter'] ?? '';
 $filtro_gerente_sql = '';
 if (!empty($gerente_filter)) {
     $filtro_gerente_sql = " AND EXISTS (
-        SELECT 1 FROM bdfrota.tbusuario u2
-        JOIN bdfrota.tbsupervisor s2 ON u2.idtbsupervisor = s2.idtbsupervisor
-        JOIN bdfrota.tbcoord c2 ON s2.idtbcoordenador = c2.idtbcoordenador
-        JOIN bdfrota.tbgerente g2 ON c2.idtbgerente = g2.idtbgerente
+        SELECT 1 FROM bdcorp.tbusuario u2
+        JOIN bdcorp.tbsupervisor s2 ON u2.idtbsupervisor = s2.idtbsupervisor
+        JOIN bdcorp.tbcoord c2 ON s2.idtbcoordenador = c2.idtbcoordenador
+        JOIN bdcorp.tbgerente g2 ON c2.idtbgerente = g2.idtbgerente
         WHERE u2.matricula = bdfrota.tbsaldo.matricula AND g2.matricula = '$gerente_filter'
     )";
 }
@@ -81,9 +81,9 @@ header("Content-type: text/html; charset=utf-8");
                     
                     // Mostrar filtro ativo
                     if (!empty($gerente_filter)) {
-                        $sql_nome_gerente = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula = '$gerente_filter' AND status = 'Ativo'";
-                        $resultado_nome_gerente = mysql_query($sql_nome_gerente) or die(mysql_error());
-                        $row_nome_gerente = mysql_fetch_array($resultado_nome_gerente);
+                        $sql_nome_gerente = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula = '$gerente_filter' AND status = 'Ativo'";
+                        $resultado_nome_gerente = app_query($sql_nome_gerente) or die(app_db_error());
+                        $row_nome_gerente = app_fetch_array($resultado_nome_gerente);
                         $nome_gerente_filtro = $row_nome_gerente[0] ?? '';
                         if ($nome_gerente_filtro) {
                             echo ' - <span class="badge bg-primary">Gerente: ' . htmlspecialchars($nome_gerente_filtro, ENT_QUOTES, 'UTF-8') . '</span>';
@@ -100,9 +100,9 @@ header("Content-type: text/html; charset=utf-8");
                                 <select class="form-select" id="inputGroupSelect04" name="useg">
                                     <?php
                                     $sql = "SELECT distinct(data) from bdfrota.tbsaldo order by data desc";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
 
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
                                         $dataa = $row[0];
                                         $usega = explode(" ", $dataa);
                                         $usegf = $usega[0];
@@ -127,15 +127,15 @@ header("Content-type: text/html; charset=utf-8");
                                     <?php
                                     // Buscar todos os gerentes ativos
                                     $sql_gerentes = "SELECT DISTINCT g.matricula, f.nome 
-                                                   FROM bdfrota.tbgerente g
-                                                   JOIN bdaniel.tbfuncionario f ON g.matricula = f.matricula
+                                                   FROM bdcorp.tbgerente g
+                                                   JOIN bdcorp.tbfuncionario f ON g.matricula = f.matricula
                                                    WHERE f.status = 'Ativo'
                                                    ORDER BY f.nome";
-                                    $resultado_gerentes = mysql_query($sql_gerentes) or die(mysql_error());
+                                    $resultado_gerentes = app_query($sql_gerentes) or die(app_db_error());
                                     
                                     $gerente_selecionado = $_POST['gerente_filter'] ?? '';
                                     
-                                    while ($row_gerente = mysql_fetch_array($resultado_gerentes)) {
+                                    while ($row_gerente = app_fetch_array($resultado_gerentes)) {
                                         $matricula_gerente = $row_gerente[0];
                                         $nome_gerente = $row_gerente[1];
                                         $selected = ($matricula_gerente == $gerente_selecionado) ? 'selected' : '';
@@ -185,7 +185,7 @@ header("Content-type: text/html; charset=utf-8");
                                 <?php
 
 
-                                if (strftime('t') >= 21) {
+                                if (date('t') >= 21) {
 
                                     $mesini = date('m');
                                     $anoini = date('y');
@@ -212,19 +212,19 @@ header("Content-type: text/html; charset=utf-8");
 
                                 }
 
-                                $diah = strftime('t');
+                                $diah = date('t');
                                 $ontem = $diah - 1;
 
                                 $dataini = "$anoini-$mesini-21";
                                 $datafim = "$anofim-$mesfim-$ontem";
 
 
-                                if (strftime('%A') == "segunda") {
+                                if (app_strftime('%A') == "segunda") {
 
                                     $sql = "SELECT matricula, kmproj, kmosatual, orcsemanal, totalextra, kmproj-kmosatual as diferenca, valoraplicado, kmorcsem, slddscnt FROM bdfrota.tbsaldo where data >= '$useg' and data <= '$datam1' $filtro_gerente_sql group by matricula order by diferenca desc";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
 
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
 
                                         $mattec = $row[0];
                                         $kmproj = $row[1];
@@ -240,58 +240,58 @@ header("Content-type: text/html; charset=utf-8");
 
 
                                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $placa = $row2[0];
 
                                         $servidor5 = "10.17.0.5";
                                         $usuario5 = "blvp";
                                         $senha5 = "@F3r7n6c2";
                                         $db5 = "bdfrota";
-                                        $conexao5 = mysqli_connect("$servidor5", "$usuario5", "$senha5", "$db5") or die(mysqli_connect_error());
+                                        $conexao5 = app_db('FROTAS');
 
                                         $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$useg' and datagps <= '$datam1' group by placa";
-                                        $resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-                                        $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                                        $resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+                                        $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                                         $kmgps = $row5[0];
 
-                                        $sql2 = "SELECT nome FROM bdfrota.tbusuario where matricula = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $sql2 = "SELECT nome FROM bdcorp.tbusuario where matricula = '$mattec'";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $nometec = $row2[0];
 
-                                        $sql2 = "SELECT idtbsupervisor FROM bdfrota.tbusuario where matricula = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $sql2 = "SELECT idtbsupervisor FROM bdcorp.tbusuario where matricula = '$mattec'";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $idsup = $row2[0];
 
                                         
-                                        $sql2 = "SELECT b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $sql2 = "SELECT b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $nomesup = $row2[0];
 
                                         // Buscar o coordenador baseado na hierarquia
                                         $sql_coordenador = "SELECT fc.nome 
-                                                           FROM bdfrota.tbusuario u
-                                                           JOIN bdfrota.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
-                                                           JOIN bdfrota.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
-                                                           JOIN bdaniel.tbfuncionario fc ON c.matricula = fc.matricula
+                                                           FROM bdcorp.tbusuario u
+                                                           JOIN bdcorp.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
+                                                           JOIN bdcorp.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
+                                                           JOIN bdcorp.tbfuncionario fc ON c.matricula = fc.matricula
                                                            WHERE u.matricula = '$mattec' AND fc.status = 'Ativo'";
-                                        $resultado_coordenador = mysql_query($sql_coordenador) or die(mysql_error());
-                                        $row_coordenador = mysql_fetch_array($resultado_coordenador);
+                                        $resultado_coordenador = app_query($sql_coordenador) or die(app_db_error());
+                                        $row_coordenador = app_fetch_array($resultado_coordenador);
                                         $nomecoordenador = $row_coordenador[0] ?? 'N/A';
 
                                         // Buscar o gerente baseado na hierarquia
                                         $sql_gerente = "SELECT fg.nome 
-                                                       FROM bdfrota.tbusuario u
-                                                       JOIN bdfrota.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
-                                                       JOIN bdfrota.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
-                                                       JOIN bdfrota.tbgerente g ON c.idtbgerente = g.idtbgerente
-                                                       JOIN bdaniel.tbfuncionario fg ON g.matricula = fg.matricula
+                                                       FROM bdcorp.tbusuario u
+                                                       JOIN bdcorp.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
+                                                       JOIN bdcorp.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
+                                                       JOIN bdcorp.tbgerente g ON c.idtbgerente = g.idtbgerente
+                                                       JOIN bdcorp.tbfuncionario fg ON g.matricula = fg.matricula
                                                        WHERE u.matricula = '$mattec' AND fg.status = 'Ativo'";
-                                        $resultado_gerente = mysql_query($sql_gerente) or die(mysql_error());
-                                        $row_gerente = mysql_fetch_array($resultado_gerente);
+                                        $resultado_gerente = app_query($sql_gerente) or die(app_db_error());
+                                        $row_gerente = app_fetch_array($resultado_gerente);
                                         $nomegerente = $row_gerente[0] ?? 'N/A';
 
                                         if ($nomesup <> '') {
@@ -324,9 +324,9 @@ header("Content-type: text/html; charset=utf-8");
 
 
                                     $sql = "SELECT matricula, kmproj, kmosatual, orcsemanal, totalextra, kmproj-kmosatual as diferenca, valoraplicado, kmorcsem, slddscnt FROM bdfrota.tbsaldo where data >= '$useg' and data <= '$datam1' $filtro_gerente_sql group by matricula order by diferenca desc";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
 
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
 
                                         $mattec = $row[0];
                                         $kmproj = $row[1];
@@ -342,57 +342,57 @@ header("Content-type: text/html; charset=utf-8");
 
 
                                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $placa = $row2[0];
 
                                         $servidor5 = "10.17.0.5";
                                         $usuario5 = "blvp";
                                         $senha5 = "@F3r7n6c2";
                                         $db5 = "bdfrota";
-                                        $conexao5 = mysqli_connect("$servidor5", "$usuario5", "$senha5", "$db5") or die(mysqli_connect_error());
+                                        $conexao5 = app_db('FROTAS');
 
                                         $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$domingo' and datagps <= '$hoje' group by placa";
-                                        $resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-                                        $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                                        $resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+                                        $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                                         $kmgps = $row5[0];
 
-                                        $sql2 = "SELECT nome FROM bdfrota.tbusuario where matricula = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $sql2 = "SELECT nome FROM bdcorp.tbusuario where matricula = '$mattec'";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $nometec = $row2[0];
 
-                                        $sql2 = "SELECT idtbsupervisor FROM bdfrota.tbusuario where matricula = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $sql2 = "SELECT idtbsupervisor FROM bdcorp.tbusuario where matricula = '$mattec'";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $idsup = $row2[0];
 
-                                        $sql2 = "SELECT b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $sql2 = "SELECT b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $nomesup = $row2[0];
 
                                         // Buscar o coordenador baseado na hierarquia
                                         $sql_coordenador = "SELECT fc.nome 
-                                                           FROM bdfrota.tbusuario u
-                                                           JOIN bdfrota.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
-                                                           JOIN bdfrota.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
-                                                           JOIN bdaniel.tbfuncionario fc ON c.matricula = fc.matricula
+                                                           FROM bdcorp.tbusuario u
+                                                           JOIN bdcorp.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
+                                                           JOIN bdcorp.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
+                                                           JOIN bdcorp.tbfuncionario fc ON c.matricula = fc.matricula
                                                            WHERE u.matricula = '$mattec' AND fc.status = 'Ativo'";
-                                        $resultado_coordenador = mysql_query($sql_coordenador) or die(mysql_error());
-                                        $row_coordenador = mysql_fetch_array($resultado_coordenador);
+                                        $resultado_coordenador = app_query($sql_coordenador) or die(app_db_error());
+                                        $row_coordenador = app_fetch_array($resultado_coordenador);
                                         $nomecoordenador = $row_coordenador[0] ?? 'N/A';
 
                                         // Buscar o gerente baseado na hierarquia
                                         $sql_gerente = "SELECT fg.nome 
-                                                       FROM bdfrota.tbusuario u
-                                                       JOIN bdfrota.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
-                                                       JOIN bdfrota.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
-                                                       JOIN bdfrota.tbgerente g ON c.idtbgerente = g.idtbgerente
-                                                       JOIN bdaniel.tbfuncionario fg ON g.matricula = fg.matricula
+                                                       FROM bdcorp.tbusuario u
+                                                       JOIN bdcorp.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
+                                                       JOIN bdcorp.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
+                                                       JOIN bdcorp.tbgerente g ON c.idtbgerente = g.idtbgerente
+                                                       JOIN bdcorp.tbfuncionario fg ON g.matricula = fg.matricula
                                                        WHERE u.matricula = '$mattec' AND fg.status = 'Ativo'";
-                                        $resultado_gerente = mysql_query($sql_gerente) or die(mysql_error());
-                                        $row_gerente = mysql_fetch_array($resultado_gerente);
+                                        $resultado_gerente = app_query($sql_gerente) or die(app_db_error());
+                                        $row_gerente = app_fetch_array($resultado_gerente);
                                         $nomegerente = $row_gerente[0] ?? 'N/A';
 
                                         if ($nomesup <> '') {

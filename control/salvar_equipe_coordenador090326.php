@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 // Configurar header para JSON
 header('Content-Type: application/json; charset=utf-8');
@@ -80,10 +80,10 @@ if (empty($tecnicos) || !is_array($tecnicos)) {
 
 // Verificar se o coordenador logado é o mesmo do POST
 $matricula_logada = $_SESSION['matricula'];
-$sql_verifica = "SELECT idtbcoordenador FROM bdfrota.tbcoord WHERE matricula = '$matricula_logada' AND idtbcoordenador = '$coordenador_id'";
-$resultado_verifica = mysql_query($sql_verifica);
+$sql_verifica = "SELECT idtbcoordenador FROM bdcorp.tbcoord WHERE matricula = '$matricula_logada' AND idtbcoordenador = '$coordenador_id'";
+$resultado_verifica = app_query($sql_verifica);
 
-if (mysql_num_rows($resultado_verifica) == 0) {
+if (app_num_rows($resultado_verifica) == 0) {
     echo json_encode([
         'success' => false,
         'message' => 'Você não tem permissão para gerenciar esta equipe.'
@@ -97,12 +97,12 @@ try {
     $sucessos = 0;
     
     // 1. Atualizar o supervisor para vincular ao coordenador
-    $sql_update_supervisor = "UPDATE bdfrota.tbsupervisor 
+    $sql_update_supervisor = "UPDATE bdcorp.tbsupervisor 
                               SET idtbcoordenador = '$coordenador_id' 
                               WHERE idtbsupervisor = '$supervisor_id'";
     
-    if (!mysql_query($sql_update_supervisor)) {
-        $erros[] = "Erro ao atualizar supervisor: " . mysql_error();
+    if (!app_query($sql_update_supervisor)) {
+        $erros[] = "Erro ao atualizar supervisor: " . app_db_error();
     } else {
         // Log da ação
         $hoje = date('Y-m-d H:i:s');
@@ -113,14 +113,14 @@ try {
     
     // 2. Atualizar cada técnico para vincular ao supervisor
     foreach ($tecnicos as $matricula_tecnico) {
-        $matricula_tecnico = mysql_real_escape_string($matricula_tecnico);
+        $matricula_tecnico = app_escape_string($matricula_tecnico);
         
         // Atualizar na tabela tbusuario
-        $sql_update_tecnico = "UPDATE bdfrota.tbusuario 
+        $sql_update_tecnico = "UPDATE bdcorp.tbusuario 
                                SET idtbsupervisor = '$supervisor_id' 
                                WHERE matricula = '$matricula_tecnico' AND perfil = 0";
         
-        if (mysql_query($sql_update_tecnico)) {
+        if (app_query($sql_update_tecnico)) {
             $sucessos++;
             
             // Log da ação
@@ -129,7 +129,7 @@ try {
             $flag = '2';
             enviarlog($hoje, $acao, $flag, $matricula_tecnico, $matricula_logada, '', '');
         } else {
-            $erros[] = "Erro ao atualizar técnico $matricula_tecnico: " . mysql_error();
+            $erros[] = "Erro ao atualizar técnico $matricula_tecnico: " . app_db_error();
         }
     }
     
@@ -141,10 +141,10 @@ try {
         ]);
     } else {
         // Buscar nomes para a mensagem
-        $sql_nome_sup = "SELECT f.nome FROM bdfrota.tbsupervisor s, bdaniel.tbfuncionario f 
+        $sql_nome_sup = "SELECT f.nome FROM bdcorp.tbsupervisor s, bdcorp.tbfuncionario f 
                          WHERE s.matricula = f.matricula AND s.idtbsupervisor = '$supervisor_id'";
-        $resultado_nome_sup = mysql_query($sql_nome_sup);
-        $row_nome_sup = mysql_fetch_array($resultado_nome_sup);
+        $resultado_nome_sup = app_query($sql_nome_sup);
+        $row_nome_sup = app_fetch_array($resultado_nome_sup);
         $nome_supervisor = $row_nome_sup[0];
         
         echo json_encode([
@@ -164,5 +164,5 @@ try {
 }
 
 // Fechar conexão
-mysql_close($conexao);
+app_db_close($conexao);
 ?>

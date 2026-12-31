@@ -1,297 +1,267 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil <> '1'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+require_once __DIR__ . '/config/session.php';
+
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = $_SESSION['matricula'] ?? '';
+$perfil = $_SESSION['perfil'] ?? null;
+
+if ($perfil === null || $perfil === '') {
+    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
+    exit;
+} elseif ((string)$perfil !== '1') {
+    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+    exit;
 }
+
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
 
-$inicio = $_POST['inicio'];
-$fim = $_POST['fim'];
-$empresa = $_POST['empresa'];
+$inicio = $_POST['inicio'] ?? null;
+$fim = $_POST['fim'] ?? null;
+$empresa = $_POST['empresa'] ?? null;
+$idosforatoa = isset($_GET['ID']) ? trim((string)$_GET['ID']) : '';
 
-$idosforatoa = $_GET['ID'];
-
-include"conecta.php";
-include"conecta2.php";
-include_once"./func/log.php";
+include "conecta.php";
+include "conecta2.php";
+include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
+
+function normalizarTextoAtividadeInserida($valor)
+{
+ return $valor;
+}
+
+function formatarDataAtividade($dataBruta)
+{
+    $valor = trim((string)$dataBruta);
+    if ($valor === '') {
+        return '';
+    }
+
+    $parteData = explode(' ', $valor)[0];
+    $dt = DateTime::createFromFormat('Y-m-d', $parteData);
+    if ($dt instanceof DateTime) {
+        return $dt->format('d/m/Y');
+    }
+
+    $ts = strtotime($valor);
+    return $ts !== false ? date('d/m/Y', $ts) : $valor;
+}
+
+$registrosAtividade = [];
+
+if ($idosforatoa !== '') {
+    $idEsc = addslashes($idosforatoa);
+    $sql = "SELECT data, provedor, endereco, eta, motivo
+            FROM bdfrota.tbosrotalatlong
+            WHERE idtbosrotalatlong = '$idEsc'";
+
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    while ($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $registrosAtividade[] = [
+            'data'     => formatarDataAtividade(normalizarTextoAtividadeInserida($row['data'] ?? '')),
+            'provedor' => normalizarTextoAtividadeInserida($row['provedor'] ?? ''),
+            'endereco' => normalizarTextoAtividadeInserida($row['endereco'] ?? ''),
+            'eta'      => normalizarTextoAtividadeInserida($row['eta'] ?? ''),
+            'motivo'   => normalizarTextoAtividadeInserida($row['motivo'] ?? ''),
+        ];
+    }
+}
+
+if (isset($conexao)) {
+    app_db_close($conexao);
+}
+if (isset($conexao2)) {
+    app_db_close($conexao2);
+}
+
+$nomeSupSafe = htmlspecialchars(normalizarTextoAtividadeInserida($nome), ENT_QUOTES, 'UTF-8');
 ?>
 
 <!DOCTYPE html>
 <html lang="pt-br">
-    <head>
-        <meta charset="utf-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="description" content="FFA" />
-        <meta name="author" content="FFA" />
-        <link rel="icon" type="image/png" href="src/images/favicon.png"/>
-        <title>Portal FFA</title>
-        <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
-        <link href="src/css/styles.css" rel="stylesheet" />
-        <!--link Material Symbols - simbolos do input-->
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@48,400,0,0" />
-        <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-        <!-- vendor jquery js -->
-        <!--<script type='text/javascript' src='src/vendor/jquery/jquery-3.2.1.min.js'></script>
-        <script type='text/javascript' src='src/vendor/jquery/jquery.min.js'></script>-->
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Atividade Inserida" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
+  <title>Atividade Inserida | Portal FFA</title>
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-        <!--data tables - css e js-->
-        <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.1/css/jquery.dataTables.css">
-        <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.js"></script>
-
-        <script language="javascript">   
-function moeda(a, e, r, t) {
-    let n = ""
-      , h = j = 0
-      , u = tamanho2 = 0
-      , l = ajd2 = ""
-      , o = window.Event ? t.which : t.keyCode;
-    if (13 == o || 8 == o)
-        return !0;
-    if (n = String.fromCharCode(o),
-    -1 == "0123456789".indexOf(n))
-        return !1;
-    for (u = a.value.length,
-    h = 0; h < u && ("0" == a.value.charAt(h) || a.value.charAt(h) == r); h++)
-        ;
-    for (l = ""; h < u; h++)
-        -1 != "0123456789".indexOf(a.value.charAt(h)) && (l += a.value.charAt(h));
-    if (l += n,
-    0 == (u = l.length) && (a.value = ""),
-    1 == u && (a.value = "0" + r + "0" + l),
-    2 == u && (a.value = "0" + r + l),
-    u > 2) {
-        for (ajd2 = "",
-        j = 0,
-        h = u - 3; h >= 0; h--)
-            3 == j && (ajd2 += e,
-            j = 0),
-            ajd2 += l.charAt(h),
-            j++;
-        for (a.value = "",
-        tamanho2 = ajd2.length,
-        h = tamanho2 - 1; h >= 0; h--)
-            a.value += ajd2.charAt(h);
-        a.value += r + l.substr(u - 2, u)
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      overflow-x: hidden;
     }
-    return !1
-}
- </script>  
-        
-    </head>
 
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
 
-    <body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
+    .page-wrapper {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
 
-    	<!--nav-->
-    	<?php include"menu.php"; ?>
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
 
-<div id="layoutSidenav_content">
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
 
-<main style="width: 100%;">
-<div class="container-fluid px-4" style="width: 100%;">
-    <h1 class="h1 pt-2 pb-2 mt-4"> Atividade Inserida </h1>
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
 
-    <div class="container-fluid px-4">
-      <div class="card mb-4">
-        <div class="card-header">
-          <i class="fas fa-table"></i>
-          Tabela
-        </div>
-        <div class="card-body">
-            <table class="table">
-                <thead>
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+
+      .btn-voltar-wrap .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
+  <!-- nav -->
+  <?php include "menu.php"; ?>
+
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
+
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-check-circle me-2"></i>Atividade Inserida
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Confirmação do registro de atividade complementar na rota.
+              </p>
+            </div>
+            <?php if ($nomeSupSafe !== ''): ?>
+              <div>
+                <span class="badge bg-light text-dark px-3 py-2 rounded-pill shadow-sm">
+                  <i class="fas fa-user text-primary me-1"></i><?= $nomeSupSafe ?>
+                </span>
+              </div>
+            <?php endif; ?>
+          </div>
+
+          <!-- Card da Tabela -->
+          <div class="card card-custom mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 fw-semibold text-dark">
+              <i class="fas fa-table me-2 text-primary"></i>Detalhes da Atividade
+            </div>
+
+            <div class="card-body p-3 p-md-4">
+              <div class="table-responsive">
+                <table class="table table-striped table-bordered align-middle mb-0">
+                  <thead class="table-light">
                     <tr>
-                        <th> Data </th>
-                        <th> Tecnico </th>
-                        <th> Endereço </th>
-                        <th> Hora </th>
-                        <th> Motivo </th>
+                      <th class="text-nowrap">Data</th>
+                      <th class="text-nowrap">Técnico</th>
+                      <th>Endereço</th>
+                      <th class="text-nowrap">Hora</th>
+                      <th>Motivo</th>
                     </tr>
-                </thead>
+                  </thead>
+                  <tbody>
+                    <?php if (!empty($registrosAtividade)): ?>
+                      <?php foreach ($registrosAtividade as $item): ?>
+                        <tr>
+                          <td class="text-nowrap"><?= htmlspecialchars($item['data'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td><?= htmlspecialchars($item['provedor'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td><?= htmlspecialchars($item['endereco'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($item['eta'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td><?= htmlspecialchars($item['motivo'], ENT_QUOTES, 'UTF-8') ?></td>
+                        </tr>
+                      <?php endforeach; ?>
+                    <?php else: ?>
+                      <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                          Nenhum registro encontrado para o ID informado.
+                        </td>
+                      </tr>
+                    <?php endif; ?>
+                  </tbody>
+                </table>
+              </div>
 
-                <tbody>
-                <?php //print $coordenador."<br>".$supervisor."<br>".$tecnico."<br>".$data."<br>".$hora."<br>".$endereco1;
+              <div class="mt-4 btn-voltar-wrap">
+                <a href="./atividadecomplementarclarosup.php" class="btn btn-success mobile-touch-btn px-4">
+                  <i class="fas fa-arrow-left"></i>
+                  <span>Voltar</span>
+                </a>
+              </div>
+            </div>
+          </div>
 
-                
-                $sql = "SELECT data, provedor, endereco, eta, motivo FROM bdfrota.tbosrotalatlong WHERE idtbosrotalatlong = '$idosforatoa'";
-               
-                
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
-                    $dataf = $row['data'];
-                    $provedor = $row['provedor'];
-                    $eta = $row['eta'];
-                    $motivo = $row['motivo'];
-                    $enderecof = $row['endereco'];
-
-                    $dataf1 = explode(" ", $dataf);
-                    $dataf2 = explode("-", $dataf1[0]);
-                    $datafinal= $dataf2[2]."/".$dataf2[1]."/".$dataf2[0];
-
-                    print"<tr>
-                            <td>$datafinal</td>
-                            <td>$provedor</td>
-                            <td>$enderecof</td>
-                            <td>$eta</td>
-                            <td>$motivo</td>
-                        </tr>";
-                }
-
-                
-
-                ?>
-                </tbody>
-                
-            </table>
-            <a href="./atividadecomplementarclarosup.php"><button class='btn btn-success mb-1'> Voltar </button></a>
         </div>
       </div>
-</div>
+    </main>
 
-    
-</div>
-
-
-</main>
-
-                <footer class="py-4 bg-light fixed-bottom">
-                    <div class="container-fluid px-4">
-                        <div class="d-flex align-items-center justify-content-between small">
-                            <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                            <!--<div>
-                                <a href="#">Privacy Policy</a>
-                                &middot;
-                                <a href="#">Terms &amp; Conditions</a>
-                            </div>!-->
-                        </div>
-                    </div>
-                </footer>
-            </div>
-            
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
         </div>
+      </div>
+    </footer>
+  </div>
 
-        <script>
-            //função data table para criar barra de rolagem
-            $(document).ready(function () {
-                $('#datatablesSimple').DataTable({
-                scrollX: true,
-                });
-            });
-
-            //função para formatar valor do input - moeda
-            function formatarMoeda(i) {
-                var v = i.value.replace(/\D/g,'');
-                v = (v/100).toFixed(2) + '';
-                v = v.replace(".", ",");
-                v = v.replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.');
-                i.value = v;
-            }
-        </script>
-
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-        <script src="src/js/scripts.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-        <script src="assets/demo/chart-area-demo.js"></script>
-        <script src="assets/demo/chart-bar-demo.js"></script>
-        <script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
-        <script src="src/js/datatables-simple-demo.js"></script>
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>   
-    	
-        <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.js"></script>
-
-
-<script>
-        
-       $("#selectcoordenador").change(function() {
-
-          var selectcoordenador = document.getElementById('selectcoordenador');
-          var idcoordenador = selectcoordenador[selectcoordenador.selectedIndex].id;
-          var selectsupervisor = document.getElementById('selectsupervisor');
-          var selecttecnico = document.getElementById('selecttecnico');
-          
-          for (var i = 0; i < selectsupervisor.length; i++) {
-            var idsupervisor = selectsupervisor.options[i].id;
-            if (!idsupervisor.startsWith(idcoordenador)) {
-              $(selectsupervisor.options[i]).attr('disabled', 'disabled').hide();
-            } else {
-              $(selectsupervisor.options[i]).removeAttr('disabled').show();
-            }
-          }
-          
-          for (var i = 0; i < selecttecnico.length; i++) {
-            var idtecnico = selecttecnico.options[i].id;
-            if (!idtecnico.startsWith(idcoordenador)) {
-              $(selecttecnico.options[i]).attr('disabled', 'disabled').hide();
-            } else {
-              $(selecttecnico.options[i]).removeAttr('disabled').show();
-            }
-          }
-        });
-
-         $("#selectsupervisor").change(function() {
-          var selectcoordenador = document.getElementById('selectcoordenador');
-          var idcoordenador = selectcoordenador[selectcoordenador.selectedIndex].id;
-          var selectsupervisor = document.getElementById('selectsupervisor');
-          var idsupervisor = selectsupervisor[selectsupervisor.selectedIndex].id;
-          var selecttecnico = document.getElementById('selecttecnico');
-          for (var i = 0; i < selecttecnico.length; i++) {
-            var idtecnico = selecttecnico.options[i].id;
-            if (!idtecnico.startsWith(idsupervisor)) {
-              $(selecttecnico.options[i]).attr('disabled', 'disabled').hide();
-            } else {
-              $(selecttecnico.options[i]).removeAttr('disabled').show();
-            }
-          }
-          const id = idsupervisor.split('-');
-          const [coordenador, supervisor] = id;
-          for (var i = 0; i < selectcoordenador.length; i++) {
-            if (selectcoordenador[i].id == coordenador) {
-              selectcoordenador[i].selected = true;
-            }else{
-              selectcoordenador[i].selected = false;
-            }
-          }
-        });
-
-        $("#selecttecnico").change(function() {
-          var selectcoordenador = document.getElementById('selectcoordenador');
-          var idcoordenador = selectcoordenador[selectcoordenador.selectedIndex].id;
-          var selectsupervisor = document.getElementById('selectsupervisor');
-          var idsupervisor = selectsupervisor[selectsupervisor.selectedIndex].id;
-          var selecttecnico = document.getElementById('selecttecnico');
-          var idtecnico = selecttecnico[selecttecnico.selectedIndex].id;
-          const id = idtecnico.split('-');
-          const [coordenador, supervisor, tecnico] = id;
-          for (var i = 0; i < selectcoordenador.length; i++) {
-            if (selectcoordenador[i].id == coordenador) {
-              selectcoordenador[i].selected = true;
-            }else{
-              selectcoordenador[i].selected = false;
-            }
-          }
-          for (var i = 0; i < selectsupervisor.length; i++) {
-            if (selectsupervisor[i].id == coordenador+'-'+supervisor) {
-              selectsupervisor[i].selected = true;
-            }else{
-              selectsupervisor[i].selected = false;
-            }
-          }
-        });
-        </script>
-
-    </body>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
+</body>
 
 </html>

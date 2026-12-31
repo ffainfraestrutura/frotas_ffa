@@ -1,13 +1,13 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -81,20 +81,20 @@ header("Content-type: text/html; charset=utf-8");
                     </thead>
                     <tbody>
                         <?php     
-        $sql = "SELECT * FROM bdfrota.tbsupervisor where matricula = '$matricula'";
+        $sql = "SELECT * FROM bdcorp.tbsupervisor where matricula = '$matricula'";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    $row = mysql_fetch_array($resultado);
+                    $resultado = app_query($sql) or die (app_db_error());
+                    $row = app_fetch_array($resultado);
                     $idtbsupervisor = $row[0];
 
-                    $sql = "SELECT a.matricula, b.nome, CONCAT(b.endereco, ',', b.numres, '-', b.cidade, '-', b.estado) FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupervisor' and a.perfil = 0";
+                    $sql = "SELECT a.matricula, b.nome, CONCAT(b.endereco, ',', b.numres, '-', b.cidade, '-', b.estado) FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupervisor' and a.perfil = 0";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
 
         $matriculatec = $row[0];
         $nometec = $row[1];
-        $endcomp = utf8_encode($row[2]); 
+        $endcomp = ($row[2]); 
 
 
         print "<tr>

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/../../config/queries.php';
 
 date_default_timezone_set('America/Sao_Paulo');
 
@@ -18,9 +19,9 @@ final class Database
             return self::$connection;
         }
 
-        $host = getenv('DB_HOST') ?: '10.17.0.5';
+        $host = getenv('DB_HOST') ?: 'mysql';
         $database = getenv('DB_DATABASE') ?: 'bdfrota';
-        $username = getenv('DB_USERNAME') ?: 'blvp';
+        $username = getenv('DB_USERNAME') ?: 'admin';
         $password = getenv('DB_PASSWORD') ?: '@F3r7n6c2';
 
         $dsn = sprintf(
@@ -30,7 +31,7 @@ final class Database
         );
 
         try {
-            self::$connection = new PDO(
+            self::$connection = app_db_connect(
                 $dsn,
                 $username,
                 $password,
@@ -42,7 +43,7 @@ final class Database
                 ]
             );
 
-            self::$connection->exec(
+            app_exec_strict(self::$connection, 
                 "SET time_zone = '-03:00'"
             );
 

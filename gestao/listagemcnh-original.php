@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 /*$nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -68,16 +68,16 @@ header("Content-type: text/html; charset=utf-8");
             <tbody>
               <?php
               //query que puxa o nome de todos os funcionarios do banco de dado/da empresa            
-              $sql = "SELECT idtbfuncionario, matricula, nome FROM bdaniel.tbfuncionario;";
+              $sql = "SELECT idtbfuncionario, matricula, nome FROM bdcorp.tbfuncionario;";
 
               //query qye puxa o nome e o id de todos os funcionarios que estão cadastrados na tabela cnh, lista apenas os que tem cnh cadastrada
-              //$sql = "SELECT b.idtbcnh, a.nome from bdaniel.tbfuncionario a, bdfrota.tbcnh b where a.matricula = b.matricula; ";
+              //$sql = "SELECT b.idtbcnh, a.nome from bdcorp.tbfuncionario a, bdfrota.tbcnh b where a.matricula = b.matricula; ";
 
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-              while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+              while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                 $idtbfuncionario = $row['idtbfuncionario'];
                 $matricula = $row['matricula'];
-                $nome = utf8_encode($row['nome']);
+                $nome = ($row['nome']);
 
                 print "<tr><td> $matricula </td>
                           <td> $nome </td>

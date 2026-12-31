@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -24,7 +24,7 @@ $valor_ant = str_replace(",", ".", $valor_ant);
 
 if ($valor_ant >= 40) {
 
-    echo "<script language='javascript' type='text/javascript'>alert('Colaborador possui saldo no cartão, não é possível inserir saldo solicitado');window.location=\"../aprovacaocota.php\"</script>";
+    echo "<script language='javascript' type='text/javascript'>alert('Colaborador possui saldo no cartï¿½o, nï¿½o ï¿½ possï¿½vel inserir saldo solicitado');window.location=\"../aprovacaocota.php\"</script>";
     die();
 
 }
@@ -55,12 +55,12 @@ if ($valor == '') {
 }
 
 
-$sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matriculaf'";
-$resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-$rowaux = mysql_fetch_array($resultadoaux);
+$sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matriculaf'";
+$resultadoaux = app_query($sqlaux) or die(app_db_error());
+$rowaux = app_fetch_array($resultadoaux);
 $ccusto = $rowaux[0];
 
-// Valor máximo padrão
+// Valor mï¿½ximo padrï¿½o
 $max = 51;
 
 // Verifica se o centro de custo indica rede externa ou similar
@@ -74,10 +74,10 @@ if (
 
 // Se o valor ultrapassar o limite, exibe a mensagem e redireciona
 if ($valor > $max) {
-    // O supervisor tem autonomia até R$ ($max - 1), conforme a regra anterior
+    // O supervisor tem autonomia atï¿½ R$ ($max - 1), conforme a regra anterior
     $autonomia = $max - 1;
     echo "<script language='javascript' type='text/javascript'>
-            alert('Prezado supervisor. Sua autonomia para aprovação de cota extra é de até R\$ {$autonomia},00 - cota extra escalonada para a coordenação.');
+            alert('Prezado supervisor. Sua autonomia para aprovaï¿½ï¿½o de cota extra ï¿½ de atï¿½ R\$ {$autonomia},00 - cota extra escalonada para a coordenaï¿½ï¿½o.');
             window.location=\"./aprovacaocota.php\"
           </script>";
     die();
@@ -86,9 +86,9 @@ $kmprojini = $_POST["kmprojini"];
 $orcsematu = $_POST["orcsematu"];
 
 
-$sql = "SELECT valor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT valor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $saldosup = $row[0];
 
 
@@ -103,28 +103,28 @@ if ($decisao == 2) {
         } else {
 
             $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao', valorinserido = $valor where idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "INSERT INTO bdfrota.tbcotaextraac (matricula, matsup, valor, justificativa, data, flag, dataaceite, dir, valorinserido, kmhodometro, orcsemanal, kmproj, orcsematual, kmprojatual, kmos, gps, valordescontado, sldcartao, totalextra, cota_validade, descontar, valdesc) SELECT matricula, '$matricula', valor, justificativa, data, '$decisao', '$hoje', dir, valorinserido, kmhodometro, '$orcsem', '$kmprojini', '$orcsematu', '$kmproj', '$kmos', '$kmsem', '$valor_desc', '$valor_ant', '$totextra', '$cota_validade', 'desc', '$valdesc' FROM bdfrota.tbpedidostec WHERE idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor, valoraplicado = valoraplicado + $valor, totalextra = totalextra + $valor where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "UPDATE bdfrota.tbsaldo SET kmproj = ROUND(( kmorcsem / orcsemanal ) * valoraplicado, 2) where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
-            $sql = "UPDATE bdfrota.tbsupervisor SET valor = valor - $valor where matricula = '$matricula'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $sql = "UPDATE bdcorp.tbsupervisor SET valor = valor - $valor where matricula = '$matricula'";
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
             $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $unidade = $row[0];
 
             if ($unidade != 'RJ' && $unidade != "") {
@@ -226,7 +226,7 @@ if ($decisao == 2) {
 
                             if ($saldocartao >= 40) {
 
-                                echo "<script language='javascript' type='text/javascript'>alert('Colaborador possui saldo no cartão, não é possível inserir saldo solicitado');window.location=\"../aprovacaocota.php\"</script>";
+                                echo "<script language='javascript' type='text/javascript'>alert('Colaborador possui saldo no cartï¿½o, nï¿½o ï¿½ possï¿½vel inserir saldo solicitado');window.location=\"../aprovacaocota.php\"</script>";
 
                             }
                         }
@@ -283,27 +283,27 @@ if ($decisao == 2) {
 
         } else {
             $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao', valorinserido = $valor where idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "INSERT INTO bdfrota.tbcotaextraac (matricula, matsup, valor, justificativa, data, flag, dataaceite, dir, valorinserido, kmhodometro, orcsemanal, kmproj, orcsematual, kmprojatual, kmos, gps, valordescontado, sldcartao, totalextra, cota_validade, descontar, valdesc) SELECT matricula, '$matricula', valor, justificativa, data, '$decisao', '$hoje', dir, valorinserido, kmhodometro, '$orcsem', '$kmprojini', '$orcsematu', '$kmproj', '$kmos', '$kmsem', '$valor_desc', '$valor_ant', '$totextra', '$cota_validade', 'desc', '$valdesc' FROM bdfrota.tbpedidostec WHERE idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor, valoraplicado = valoraplicado + $valor, totalextra = totalextra + $valor where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
-            $sql = "UPDATE bdfrota.tbsupervisor SET valor = valor - $valor where matricula = '$matricula'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $sql = "UPDATE bdcorp.tbsupervisor SET valor = valor - $valor where matricula = '$matricula'";
+            $resultado = app_query($sql) or die(app_db_error());
 
 
             $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
 
             $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $unidade = $row[0];
 
             if ($unidade != 'RJ' && $unidade != "") {
@@ -403,7 +403,7 @@ if ($decisao == 2) {
                             $saldocartao = $itens->saldo;
                             if ($saldocartao >= 40) {
 
-                                echo "<script language='javascript' type='text/javascript'>alert('Colaborador possui saldo no cartão, não é possível inserir saldo solicitado');window.location=\"../aprovacaocota.php\"</script>";
+                                echo "<script language='javascript' type='text/javascript'>alert('Colaborador possui saldo no cartï¿½o, nï¿½o ï¿½ possï¿½vel inserir saldo solicitado');window.location=\"../aprovacaocota.php\"</script>";
 
                             }
                         }
@@ -456,12 +456,12 @@ if ($decisao == 2) {
 
 } else {
     $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao' where idtbpedidostec = $id";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $acao = 'Não aceitou cota extra';
+    $resultado = app_query($sql) or die(app_db_error());
+    $acao = 'Nï¿½o aceitou cota extra';
     $flag = '2';
     $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, $valor_ant, $valor);
 
-    echo "<script language='javascript' type='text/javascript'>alert('Pedido não Aceito!');window.location=\"../aprovacaocota.php\"</script>";
+    echo "<script language='javascript' type='text/javascript'>alert('Pedido nï¿½o Aceito!');window.location=\"../aprovacaocota.php\"</script>";
 }
 
 

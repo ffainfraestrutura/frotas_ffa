@@ -15,9 +15,9 @@ $aplicacaofrota = $_POST['aplicacaofrota'];
 $marca = $_POST['marca'];
 $modelo = $_POST['modelo'];
 $versao = $_POST['versao'];
-$categoria = utf8_decode($_POST['categoria']);
-$tipoveic = utf8_decode($_POST['tipoveic']);
-$cor = utf8_decode($_POST['cor']);
+$categoria = app_utf8_to_latin1($_POST['categoria']);
+$tipoveic = app_utf8_to_latin1($_POST['tipoveic']);
+$cor = app_utf8_to_latin1($_POST['cor']);
 $zerokm = $_POST['zerokm'];
 $anofabric = $_POST['anofabric'];
 $anomodelo = $_POST['anomodelo'];
@@ -25,7 +25,7 @@ $velmax = $_POST['velmax'];
 $renavam = $_POST['renavam'];
 $chassi = $_POST['chassi'];
 $nummotor = $_POST['nummotor'];
-$combustivel = utf8_decode($_POST['combustivel']);
+$combustivel = app_utf8_to_latin1($_POST['combustivel']);
 $tanque = $_POST['tanque'];
 $motorizacao = $_POST['motorizacao'];
 $nportas = $_POST['nportas'];
@@ -40,29 +40,29 @@ $gps = $_POST['gps'];
 $tagpedagio = $_POST['tagpedagio'];
 $status = $_POST['status'];
 $hodometro = $_POST['hodometro'];
-$tipoposse = utf8_decode($_POST['tipoposse']);
+$tipoposse = app_utf8_to_latin1($_POST['tipoposse']);
 $locador = $_POST['locador'];
 $matr_autor = $_POST['matr_autor'];
 $hodometroinicial = $_POST['hodometroinicial'];
-$obsveiculo = utf8_decode($_POST['obsveiculo']);
-$statusvel = utf8_decode($_POST['statusvel']);
+$obsveiculo = app_utf8_to_latin1($_POST['obsveiculo']);
+$statusvel = app_utf8_to_latin1($_POST['statusvel']);
 $datamovimentacao = $_POST['datamovimentacao'];
 $matcond = $_POST['matcond'];
-$oficina = utf8_decode($_POST['oficina']);
+$oficina = app_utf8_to_latin1($_POST['oficina']);
 $dtentrega = $_POST['dtentrega'];
 $dtdevolucao = $_POST['dtdevolucao'];
-$tipovel = utf8_decode($_POST['tipovel']);
-$situacao = utf8_decode($_POST['situacao']);
-$doccrlv = utf8_decode($_POST['doccrlv']);
+$tipovel = app_utf8_to_latin1($_POST['tipovel']);
+$situacao = app_utf8_to_latin1($_POST['situacao']);
+$doccrlv = app_utf8_to_latin1($_POST['doccrlv']);
 $airbag = $_POST['airbag'];
-$gpsemp = utf8_decode($_POST['gpsemp']);
+$gpsemp = app_utf8_to_latin1($_POST['gpsemp']);
 $rack = $_POST['rack'];
-$ncontloc = utf8_decode($_POST['ncontloc']);
+$ncontloc = app_utf8_to_latin1($_POST['ncontloc']);
 $dtdisponivelloc = $_POST['dtdisponivelloc'];
 $dtdevolucaoloc = $_POST['dtdevolucaoloc'];
 $valaquisicao = $_POST['valaquisicao'];
 $totkmmensal = $_POST['totkmmensal'];
-$blindagem = utf8_decode($_POST['blindagem']);
+$blindagem = app_utf8_to_latin1($_POST['blindagem']);
 
 $baseffa = $_POST['baseffa'];
 $basegestao = $_POST['basegestao'];
@@ -152,70 +152,70 @@ if($statusvel == '32' && $matcond !=''){
 $sql1 = "UPDATE `bdfrota-teste`.tbveiculo SET placa = '$placa', uf = '$uf', aplicacao = '$aplicacaofrota', marca = '$marca', modelo='$modelo', versao='$versao', categoria ='$categoria', tipo='$tipoveic', cor='$cor', zerokm='$zerokm', anofabr='$anofabric', anomodelo='$anomodelo', velocmax='$velmax', renavam='$renavam', chassi='$chassi', nummotor='$nummotor', combustivel='$combustivel', tanque='$tanque', motorizacao='$motorizacao', nportas='$nportas', npassageiros='$npassageiros', calibragem= '$calibragem', aro='$aro', qtdpneus='$qtdpneus', qtdestepe='$qtdestepes', qtdeixos= '$qtdeixos', gnv='$gnv', gps='$gps',tagpedagio = '$tagpedagio', status='$status', hodometro = '$hodometro', tipoposse='$tipoposse', idlocador='$locador', hodometroinicial = '$hodometroinicial', obsveiculo = '$obsveiculo', statusvel = '$statusvel', datamovimentacao = '$dtmovimentacao', matcond = '$matcond', oficina = '$oficina', dtentrega = '$dtentrega', dtdevolucao = '$dtdevolucao', tipovel = '$tipovel', situacao = '$situacao', doccrlv = '$doccrlv', airbag = '$airbag', gpsemp = '$gpsemp', rack = '$rack', ncontloc = '$ncontloc', dtdisponivelloc = '$dtdisponivelloc', dtdevolucaoloc = '$dtdevolucaoloc', valaquisicao = '$valaquisicao', blindagem = '$blindagem', bo = '$dir_finald1',   ccusto='$centrocusto' where idtbveiculo = '$idtbveiculo';"; //basegestao='$basegestao',baseffa='$baseffa',
 
 
-  //$resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+  //$resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
   if(!empty($matcond)){
-    $sql3="SELECT nome, codempresa, codfilial, ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matcond' ";
-    $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-    $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+    $sql3="SELECT nome, codempresa, codfilial, ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matcond' ";
+    $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+    $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
       $nomecond = $row3['nome'];
       $codempresa = $row3['codempresa'];
       $codfilial = $row3['codfilial'];
       $ccustofunc = $row3['ccusto'];
 
-    $sql3a="SELECT Estado, nome FROM bdaniel.tbfilial WHERE codempresa ='$codempresa' AND codfilial='$codfilial' ";
-    $resultado3a = mysqli_query($con, $sql3a) or die(mysqli_error($con));
-    $row3a = mysqli_fetch_array($resultado3a, MYSQLI_BOTH);
+    $sql3a="SELECT Estado, nome FROM bdcorp.tbfilial WHERE codempresa ='$codempresa' AND codfilial='$codfilial' ";
+    $resultado3a = app_query($con, $sql3a) or die(app_db_error($con));
+    $row3a = app_fetch_array($resultado3a, PDO::FETCH_BOTH);
       $estado = $row3['Estado'];
       $nomefilial = $row3['nome'];
 
     $sql2="SELECT * FROM `bdfrota-teste`.tbcondutor WHERE placaassoc='$placa' AND ativo='1'; ";
-    $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-    $linhas2 = mysqli_num_rows($resultado2);
-    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+    $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+    $linhas2 = app_num_rows($resultado2);
+    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
       $id = $row2['idtbcondutor'];
       $matrcond = $row2['matricula'];
         
     
     if($linhas2<=0){
       $sql3="INSERT INTO `bdfrota-teste`.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nomecond', '$matcond', 1, '$placa','$hoje', 'COM VEICULO VINCULADO') ";
-      $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+      $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
     }else{
       if($matcond != $matrcond){
 
         $sql3="UPDATE `bdfrota-teste`.tbcondutor SET datadissoc ='$hoje', ativo = 0, statuscond='' WHERE idtbcondutor='$id'; ";
-        $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+        $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
         $sql4="SELECT * FROM `bdfrota-teste`.tbcondutor WHERE matricula='$matcond' AND ativo='1'; ";
-        $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-        $linhas4 = mysqli_num_rows($resultado4);
+        $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+        $linhas4 = app_num_rows($resultado4);
 
         if($linhas4>0){
-          $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+          $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
             $id4 = $row4['idtbcondutor'];
 
           $sql5="UPDATE `bdfrota-teste`.tbcondutor SET datadissoc ='$hoje', ativo = 0, statuscond='' WHERE idtbcondutor='$id4'; ";
-          $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
+          $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
         }        
 
         $sql5="INSERT INTO `bdfrota-teste`.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nomecond', '$matcond', 1, '$placa','$hoje', 'COM VEICULO VINCULADO') ";
-        $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
+        $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
       }
       
     }
 
     $sql3b = "UPDATE `bdfrota-teste`.tbveiculo SET unidade='$estado', ccusto='$ccustofunc' WHERE placa='$placa' ";
-    $resultado3b = mysqli_query($con, $sql3b) or die(mysqli_error($con));
+    $resultado3b = app_query($con, $sql3b) or die(app_db_error($con));
 
     $sql4="SELECT * FROM `bdfrota-teste`.tbveiculo WHERE matcond='$matcond';";
-    $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-    $linhas4 = mysqli_num_rows($resultado4);
+    $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+    $linhas4 = app_num_rows($resultado4);
     if($linhas4>0){
-      $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+      $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
         $placaantes = $row4['placa'];
 
       $sql4b = "UPDATE `bdfrota-teste`.tbveiculo SET matcond='', statusvel='2', datamovimentacao='$hoje' WHERE placa='$placaantes' ";
-      $resultado4b = mysqli_query($con, $sql4b) or die(mysqli_error($con));
+      $resultado4b = app_query($con, $sql4b) or die(app_db_error($con));
 
       //print "$placaantes";
     }
@@ -223,7 +223,7 @@ $sql1 = "UPDATE `bdfrota-teste`.tbveiculo SET placa = '$placa', uf = '$uf', apli
 
 
     /*$sql4 = "INSERT INTO `bdfrota-teste`.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc) VALUES ('$nomecond', '$matcond','1','$placa', '$hoje');";//$dtmovimentacao
-    $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));*/
+    $resultado4 = app_query($con, $sql4) or die(app_db_error($con));*/
   }else{
     //print $status;
   }
@@ -232,13 +232,13 @@ $sql1 = "UPDATE `bdfrota-teste`.tbveiculo SET placa = '$placa', uf = '$uf', apli
   if($status==0){
 
     $sql2="SELECT * FROM `bdfrota-teste`.tbcondutor WHERE placaassoc='$placa' AND ativo='1'; ";
-    $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-    $linhas2 = mysqli_num_rows($resultado2);
-    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+    $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+    $linhas2 = app_num_rows($resultado2);
+    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
         $id = $row2['idtbcondutor'];
 
     $sql3="UPDATE `bdfrota-teste`.tbcondutor SET datadissoc ='$hoje', ativo = 0, statuscond='' WHERE idtbcondutor='$id'; ";
-    $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+    $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
   }
 
   
@@ -248,20 +248,20 @@ $sql1 = "UPDATE `bdfrota-teste`.tbveiculo SET placa = '$placa', uf = '$uf', apli
 
   if($statusvel == 2){
     $sql2="SELECT max(idtbmanprev) AS idtbmanprev FROM `bdfrota-teste`.tbmanprev WHERE placa='$placa';";
-    $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+    $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
       $maxid = $row2['idtbmanprev'];
 
   //print "$sql2 - $maxid";
 
     $sql3="SELECT status FROM `bdfrota-teste`.tbmanprev WHERE idtbmanprev='$maxid';";
-    $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-    $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+    $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+    $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
       $statusman = $row3['status'];
 
     if($statusman=='ABERTO' || $statusman=='ABERTA'){
       $sql4="UPDATE `bdfrota-teste`.tbmanprev SET status='CONCLUIDO' WHERE idtbmanprev='$maxid';";
-      $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
+      $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
     }
 
   }

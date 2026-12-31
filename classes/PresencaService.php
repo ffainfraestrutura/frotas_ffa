@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/queries.php';
+
 class PresencaService
 {
     private $connBdPonto;
@@ -12,41 +14,24 @@ class PresencaService
     {
         $matricula = trim((string) $matricula);
         $dataReferencia = $dataReferencia ?: new DateTime('now');
-                $dataHoje = $dataReferencia->format('Y-m-d');
-                $dataDoDia = $dataReferencia->format('Y-m-d 00:00:00');
+        $dataHoje = $dataReferencia->format('Y-m-d');
+        $dataDoDia = $dataReferencia->format('Y-m-d 00:00:00');
 
-                $sql = "SELECT situacau, datahora, `data`
-                  FROM tbpresenca
-                 WHERE matricula = ?
-                                     AND UPPER(TRIM(situacau)) = 'PRESENTE'
-                                     AND `data` = ?
-                                 ORDER BY idtbpresenca DESC
-                 LIMIT 1";
-
-        if (!($this->connBdPonto instanceof mysqli)) {
+        if (!($this->connBdPonto instanceof PDO)) {
             return null;
         }
 
-        $stmt = mysqli_prepare($this->connBdPonto, $sql);
-        if (!$stmt) {
-            return null;
-        }
-
-        mysqli_stmt_bind_param($stmt, 'ss', $matricula, $dataDoDia);
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_bind_result($stmt, $situacau, $datahora, $dataRegistro);
-
-        $registro = null;
-        if (mysqli_stmt_fetch($stmt)) {
-            $datahoraRegistro = trim((string) $datahora) !== '' ? (string) $datahora : (string) $dataRegistro;
+        $row = app_query_presence_for_day($this->connBdPonto, $matricula, $dataDoDia);
+        if ($row !== null) {
+            $datahoraRegistro = trim((string) $row['datahora']) !== '' ? (string) $row['datahora'] : (string) $row['data'];
             $registro = array(
-                'situacau' => trim((string) $situacau),
+                'situacau' => trim((string) $row['situacau']),
                 'datahora' => $datahoraRegistro,
                 'classificacao' => $this->classificarHorario($datahoraRegistro, $dataHoje),
             );
+        } else {
+            $registro = null;
         }
-
-        mysqli_stmt_close($stmt);
 
         return $registro;
     }

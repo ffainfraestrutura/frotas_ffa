@@ -1,13 +1,15 @@
-<?php 
+<?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+ 
 header("Content-Type: application/json");
 
 // Conectar ao banco de dados (substitua com suas credenciais)
-$db = new mysqli("10.27.0.100", "blvp", "qrdrps", "bdfrota");
+$db = app_db('FROTAS');
 
 $hoje = date('Y-m-d H:i:s');
 $agora = date("H:i:s");
 
-$nome= utf8_decode($_POST['nome']);
+$nome= app_utf8_to_latin1($_POST['nome']);
 $matricula=$_POST['matricula'];
 $cpf = $_POST['cpf'];
 
@@ -54,12 +56,12 @@ if(strpos($placa, "-") !== false){
 
 $modelo = $_POST['modelo'];
 $anofabricacao = $_POST['anofabricacao'];
-$unidade = utf8_decode($_POST['unidade']);
+$unidade = app_utf8_to_latin1($_POST['unidade']);
 $basegestao = $unidade;
 
-$centrocusto = utf8_decode($_POST['centrocusto']);
-$tipo = utf8_decode($_POST['tipo']);
-$vistoriador = utf8_decode($_POST['vistoriador']);
+$centrocusto = app_utf8_to_latin1($_POST['centrocusto']);
+$tipo = app_utf8_to_latin1($_POST['tipo']);
+$vistoriador = app_utf8_to_latin1($_POST['vistoriador']);
 
 $datavistoria = $_POST['datavistoria'];
 $horavistoria = $_POST['horavistoria'];
@@ -67,7 +69,7 @@ $estado = $_POST['estado'];
 $avaria = $_POST['avaria'];
 $hodometro = $_POST['hodometro'];
 $niveltanque = $_POST['niveltanque'];
-$observacao = utf8_decode($_POST['observacao']);
+$observacao = app_utf8_to_latin1($_POST['observacao']);
 $documentacao = $_POST['documentacao'];
 $matrvistoriador = $_POST['matrvistoriador'];
 $statusveic = $_POST['statusveic'];
@@ -138,8 +140,8 @@ if($statusveic=='3' || $statusveic=='23' || $statusveic=='44'){
 
 //pegar idtbcondutor
 /*$sqla="SELECT MAX(idtbcondutor) FROM bdfrota.tbcondutor WHERE matricula='$matricula' ";
-$resultadoa= mysqli_query($con, $sqla) or die(mysqli_error($con));
-$rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+$resultadoa= app_query($con, $sqla) or die(app_db_error($con));
+$rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
 	$idtbcondutor = $rowa[0];*/
 
 // Dados que você deseja enviar para a API em formato JSON
@@ -249,7 +251,7 @@ if (curl_errno($ch)) {
 // Fecha a sessão cURL
 curl_close($ch);
 
-$db->close();
+app_db_close($db);
 
 header("Location: ../checklistp2.php?placa=$placa&datavistoria=$datavistoria&matricula=$matricula");
 

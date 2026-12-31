@@ -12,11 +12,11 @@ $idtbacodmulta = $_POST['idtbacodmulta'];
 $matr_autor = $_POST['matr_autor'];
 
 $codigo = $_POST['codigo'];
-$descricao = utf8_decode($_POST['descricao']);
+$descricao = app_utf8_to_latin1($_POST['descricao']);
 $pontos = $_POST['pontos'];
 $valor = $_POST['valor'];
-$infrator = utf8_decode($_POST['infrator']);
-$gravidade = utf8_decode($_POST['gravidade']);
+$infrator = app_utf8_to_latin1($_POST['infrator']);
+$gravidade = app_utf8_to_latin1($_POST['gravidade']);
 $valorcdesc = $_POST['valorcdesc'];
 $valorsdesc = $_POST['valorsdesc'];
 $valorjuros = $_POST['valorjuros'];
@@ -40,7 +40,7 @@ $valorjuros = str_replace(",", ".", $valorjuros);
 
 $sql1 = "UPDATE bdfrota.tbacodmulta SET codigomulta = '$codigo', descricao = '$descricao', pontos = '$pontos', valor='$valor', infrator='$infrator', gravidade = '$gravidade', valorcdesc = '$valorcdesc', valorsdesc = '$valorsdesc', valorjuros = '$valorjuros' WHERE idtbacodmulta = '$idtbacodmulta';";
 
-$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 //print $sql1;
 

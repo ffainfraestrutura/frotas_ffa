@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $usuariof = $_SESSION['usuario'];
 header("Content-type: text/html; charset=utf-8");
@@ -34,10 +34,9 @@ header("Content-type: text/html; charset=utf-8");
                   <th>Diferença</th>
                   <th>KM GPS</th>
             </tr>";
- <?php
 
                             
-if (strftime('t') >= 21) {
+if (date('t') >= 21) {
 
     $mesini = date('m');
     $anoini = date('y');
@@ -63,7 +62,7 @@ if (strftime('t') >= 21) {
 
 }
 
-$diah = strftime('t');
+$diah = date('t');
 $ontem = $diah - 1;
 
 $dataini = "$anoini-$mesini-21";
@@ -72,12 +71,12 @@ $datafim = "$anofim-$mesfim-$ontem";
 $datam1 = date("Y-m-d", strtotime("-1 day"));
 $useg = date("Y-m-d", strtotime($datam1 . "last monday"));
 
-if (strftime('%A') == "segunda") {
+if (app_strftime('%A') == "segunda") {
 
     $sql = "SELECT matricula, kmproj, kmosatual, kmproj-kmosatual as diferenca, valoraplicado, kmorcsem FROM bdfrota.tbsaldo where data >= '$useg' and data <= '$datam1' group by matricula order by diferenca desc";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
         
         $mattec = $row[0];
         $kmproj = round($row[1],2);
@@ -87,24 +86,20 @@ while ($row = mysql_fetch_array($resultado)) {
         $kmorcsem = $row[5];
         
         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $placa = $row2[0];
-
-        $servidor5="10.17.0.5";
-        $usuario5="blvp";
-        $senha5="@F3r7n6c2";
         $db5 = "bdfrota";
-        $conexao5=mysqli_connect("$servidor5","$usuario5","$senha5","$db5") or die (mysqli_connect_error());
+        $conexao5=app_db_for_name($db5);
 
         $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$useg 00:00:00' and datagps <= '$datam1 23:59:59' group by placa";
-        $resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-        $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+        $resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+        $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
         $kmgps = $row5[0];
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
                   $html .="<tr><td>$mattec</td>
               <td>$nometec</td>
@@ -130,9 +125,9 @@ while ($row = mysql_fetch_array($resultado)) {
     $datam1 = date("Y-m-d", strtotime("-1 day"));
 
     $sql = "SELECT matricula, kmproj, kmosatual, orcsemanal, totalextra, kmproj-kmosatual as diferenca, valoraplicado, kmorcsem FROM bdfrota.tbsaldo where data >= '$useg' and data <= '$datam1' group by matricula order by diferenca desc";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
-    while ($row = mysql_fetch_array($resultado)) {
+    while ($row = app_fetch_array($resultado)) {
         
         $mattec = $row[0];
         $kmproj = $row[1];
@@ -145,34 +140,30 @@ while ($row = mysql_fetch_array($resultado)) {
 
 
         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $placa = $row2[0];
-
-        $servidor5="10.17.0.5";
-        $usuario5="blvp";
-        $senha5="@F3r7n6c2";
         $db5 = "bdfrota";
-        $conexao5=mysqli_connect("$servidor5","$usuario5","$senha5","$db5") or die (mysqli_connect_error());
+        $conexao5=app_db_for_name($db5);
 
         $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$useg' and datagps <= '$datam1' group by placa";
-        $resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-        $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+        $resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+        $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
         $kmgps = $row5[0];
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
 
-        $sql2 = "SELECT idtbsupervisor FROM bdfrota.tbusuario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT idtbsupervisor FROM bdcorp.tbusuario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $idsup = $row2[0];
 
-        $sql2 = "SELECT b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomesup = $row2[0];
         $html .="<tr><td>$nometec</td>
               <td>$nomesup</td>

@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -18,33 +18,33 @@ $tipocota = $_POST["tipocota"];
 $kms = $_POST["kms"];
 
     $sql = "SELECT idtbsaldo FROM bdfrota.tbsaldo where matricula = '$matriculaf' order by data desc";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $idtbsaldo = $row[0];    
 
 
 
 
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor, valoraplicado = valoraplicado + $valor, totalextra = totalextra + $valor where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
             $sql = "SELECT idtborcamentomensal FROM bdfrota.tborcamentomensal order by data desc";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $idorcmen = $row[0];
 
             $sql = "UPDATE bdfrota.tborcamentomensal SET cotafrota = cotafrota + $valor where idtborcamentomensal = '$idorcmen'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
 $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
 
- $sql = "SELECT codempresa FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+ $sql = "SELECT codempresa FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $codempresa = $row[0];
 
 if ($codempresa == '2') {
@@ -187,8 +187,8 @@ $curl = curl_init();
             $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, '', $valor);
 
             $sql = "INSERT INTO bdfrota.tbcotarota (matricula, data, kms, valor) VALUES ('$matriculaf', '$hoje', '$kms', '$valor')";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
 
                 echo"<script language='javascript' type='text/javascript'>alert('Cota inserida');window.location=\"../calculorotafrotas.php\"</script>";
 

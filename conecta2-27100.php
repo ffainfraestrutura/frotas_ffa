@@ -1,10 +1,8 @@
 <?php
-$servidor="10.27.0.100";
-$usuario="blvp";
-$senha="qrdrps";
-
-$conexao=mysqlI_connect("$servidor","$usuario","$senha") or die (mysqli_connect_error());
-//$conexao=mysqli_connect("$servidor","$usuario","$senha") or die (mysqli_connect_error());
-
-$db=mysql_select_db("bdindicador");
-?>
+require_once __DIR__ . '/config/database.php';
+$dbConfig = app_db_config('INDICADOR');
+$servidor = $dbConfig['host'];
+$usuario = $dbConfig['user'];
+$senha = $dbConfig['password'];
+$db = $dbConfig['name'];
+$conexao = app_db('INDICADOR');

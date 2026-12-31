@@ -12,17 +12,17 @@ if (isset($data['id']) && isset($data['matricula'])) {
     $matricula = $data['matricula'];
 
     // 1. Consulta o status atual
-    $query = mysql_query("SELECT bloqueio FROM bdfrota.tbdescontousoindevido WHERE id = '$id'");
-    if ($query && mysql_num_rows($query)) {
-        $row = mysql_fetch_assoc($query);
+    $query = app_query("SELECT bloqueio FROM bdfrota.tbdescontousoindevido WHERE id = '$id'");
+    if ($query && app_num_rows($query)) {
+        $row = app_fetch_assoc($query);
         $bloqueioAtual = (int)$row['bloqueio'];
         $novoStatus = $bloqueioAtual === 1 ? 0 : 1;
         $acao = $novoStatus === 1 ? 'Bloqueou' : 'Desbloqueou';
 
         // 2. Atualiza o valor invertido
         $sql = "UPDATE bdfrota.tbdescontousoindevido SET bloqueio = $novoStatus WHERE id = '$id'";
-        if (mysql_query($sql)) {
-            if (mysql_affected_rows()) {
+        if (app_query($sql)) {
+            if (app_affected_rows()) {
                 $horario = date("Y-m-d H:i:s");
                 enviarlog($horario, "$acao o t�cnico por uso indevido. ID: $id", '', '', $matricula, '', '');
                 http_response_code(200);
@@ -42,7 +42,7 @@ if (isset($data['id']) && isset($data['matricula'])) {
             http_response_code(500);
             echo json_encode([
                 'status' => 500,
-                'message' => 'Erro ao atualizar o banco de dados: ' . mysql_error()
+                'message' => 'Erro ao atualizar o banco de dados: ' . app_db_error()
             ]);
         }
     } else {

@@ -1,18 +1,16 @@
 <?php
+require_once __DIR__ . '/../../../../config/queries.php';
     date_default_timezone_set('America/Sao_Paulo');
     class Condutor
     {
         public function showAll()
         {
-            $db_host = "10.27.0.100";
-            $db_user = "blvp";
-            $db_pass = "qrdrps";
             $db_name = "bdfrota";
-            $con = new PDO("mysql:host={$db_host};dbname={$db_name}",$db_user,$db_pass);
+            $con = app_db_for_name($db_name);
             $sql = "SELECT * FROM bdfrota.tbcondutor;";
 
-            $sql = $con->prepare($sql);
-            $sql->execute();
+            $sql = app_prepare_strict($con, $sql);
+            app_stmt_execute($sql);
 
             $resultados = array();
             
@@ -29,15 +27,12 @@
         }
         public function select($dados_condutor)
         {
-            $db_host = "10.27.0.100";
-            $db_user = "blvp";
-            $db_pass = "qrdrps";
             $db_name = "bdfrota";
-            $con = new PDO("mysql:host={$db_host};dbname={$db_name}",$db_user,$db_pass);
-            $sql = "SELECT f.nome as nome, f.matricula as matricula, f.cpf as cpf, cn.numcnh as cnh, f.ccusto as centrocusto FROM bdfrota.tbcondutor c join bdaniel.tbfuncionario f on c.matricula = f.matricula join bdfrota.tbcnh cn on c.matricula = cn.matricula where f.nome like '%$dados_condutor%' or f.matricula like '%$dados_condutor%' or f.ccusto like '%$dados_condutor%' or cn.numcnh like '%$dados_condutor%' group by f.matricula limit 10";
+            $con = app_db_for_name($db_name);
+            $sql = "SELECT f.nome as nome, f.matricula as matricula, f.cpf as cpf, cn.numcnh as cnh, f.ccusto as centrocusto FROM bdfrota.tbcondutor c join bdcorp.tbfuncionario f on c.matricula = f.matricula join bdfrota.tbcnh cn on c.matricula = cn.matricula where f.nome like '%$dados_condutor%' or f.matricula like '%$dados_condutor%' or f.ccusto like '%$dados_condutor%' or cn.numcnh like '%$dados_condutor%' group by f.matricula limit 10";
 
-            $sql = $con->prepare($sql);
-            $sql->execute();
+            $sql = app_prepare_strict($con, $sql);
+            app_stmt_execute($sql);
 
             $resultados = array();
             

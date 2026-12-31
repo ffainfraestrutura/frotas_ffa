@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -18,7 +20,7 @@ $matr_autor = $_POST['matr_autor'];
 
 //$arquivo = $_FILES["arquivo"]["name"];
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include_once"../../func/log3.php";
 include("../../conecta03.php");
@@ -297,14 +299,14 @@ if($_FILES["arquivo"]["name"] != '')
 				}
 
 				if($nomecond != ''){//se o condutor for informado
-					$sqla = "SELECT max(idtbfuncionario) AS idfunc FROM bdaniel.tbfuncionario WHERE nome='$nomecond';";
-					$resultadoa= mysqli_query($con, $sqla) or die(mysqli_error($con));
-					$rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+					$sqla = "SELECT max(idtbfuncionario) AS idfunc FROM bdcorp.tbfuncionario WHERE nome='$nomecond';";
+					$resultadoa= app_query($con, $sqla) or die(app_db_error($con));
+					$rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
 						$idfunc= $rowa['idfunc'];
 
-					$sql2 = "SELECT nome, codfilial, codempresa, cpf, ccusto, matricula FROM bdaniel.tbfuncionario WHERE idtbfuncionario = '$idfunc'; ";
-					$resultado2= mysqli_query($con, $sql2) or die(mysqli_error($con));
-					$row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+					$sql2 = "SELECT nome, codfilial, codempresa, cpf, ccusto, matricula FROM bdcorp.tbfuncionario WHERE idtbfuncionario = '$idfunc'; ";
+					$resultado2= app_query($con, $sql2) or die(app_db_error($con));
+					$row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
 						$nomec = $row2['nome'];
 						$codfilial = $row2['codfilial'];
 						$codempresa = $row2['codempresa'];
@@ -312,19 +314,19 @@ if($_FILES["arquivo"]["name"] != '')
 						$matriculac = $row2['matricula'];
 				}else{
 					$sql = "SELECT nome, matricula FROM bdfrota.tbcondutor WHERE placaassoc='$placa' AND dataassoc<='$datahorainfracaof' AND (datadissoc>='$datahorainfracaof' OR datadissoc='0000-00-00 00:00:00');";
-					$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-					$row=mysqli_fetch_array($resultado, MYSQLI_BOTH) ;
-						$nomec = utf8_encode($row['nome']);
+					$resultado = app_query($con, $sql) or die(app_db_error($con));
+					$row=app_fetch_array($resultado, PDO::FETCH_BOTH) ;
+						$nomec = ($row['nome']);
 						$matriculac = $row['matricula'];
 					
-					$sqla = "SELECT max(idtbfuncionario) AS idfunc FROM bdaniel.tbfuncionario WHERE nome='$nomec';";
-					$resultadoa= mysqli_query($con, $sqla) or die(mysqli_error($con));
-					$rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+					$sqla = "SELECT max(idtbfuncionario) AS idfunc FROM bdcorp.tbfuncionario WHERE nome='$nomec';";
+					$resultadoa= app_query($con, $sqla) or die(app_db_error($con));
+					$rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
 						$idfunc= $rowa['idfunc'];
 
-					$sql2 = "SELECT nome, codfilial, codempresa, cpf, ccusto, matricula FROM bdaniel.tbfuncionario WHERE idtbfuncionario='$idfunc';";
-					$resultado2= mysqli_query($con, $sql2) or die(mysqli_error($con));
-					$row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+					$sql2 = "SELECT nome, codfilial, codempresa, cpf, ccusto, matricula FROM bdcorp.tbfuncionario WHERE idtbfuncionario='$idfunc';";
+					$resultado2= app_query($con, $sql2) or die(app_db_error($con));
+					$row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
 						$nomec = $row2['nome'];
 						$codfilial = $row2['codfilial'];
 						$codempresa = $row2['codempresa'];
@@ -334,37 +336,37 @@ if($_FILES["arquivo"]["name"] != '')
 				}
 
 
-				$sql3="SELECT nome FROM bdaniel.tbfilial WHERE codempresa='$codempresa' AND codfilial='$codfilial'; ";
-				$resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-				$row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+				$sql3="SELECT nome FROM bdcorp.tbfilial WHERE codempresa='$codempresa' AND codfilial='$codfilial'; ";
+				$resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+				$row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
 					$filial=$row3['nome'];				 
 
 
 				if($descricaoinfra == ''){
 					$sql4="SELECT descricao  FROM bdfrota.tbacodmulta where codigomulta='$codigom' ";
-					$resultado4=mysqli_query($con, $sql4) or die(mysqli_error($con));
-					$row4=mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+					$resultado4=app_query($con, $sql4) or die(app_db_error($con));
+					$row4=app_fetch_array($resultado4, PDO::FETCH_BOTH);
 						$descricaoinfra = $row4['descricao'];					
 				}
 
 				if(!empty($pontos)){
 					$sql4="SELECT pontos FROM bdfrota.tbacodmulta where codigomulta='$codigom' ";
-					$resultado4=mysqli_query($con, $sql4) or die(mysqli_error($con));
-					$row4=mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+					$resultado4=app_query($con, $sql4) or die(app_db_error($con));
+					$row4=app_fetch_array($resultado4, PDO::FETCH_BOTH);
 						$pontos = $row4['pontos'];
 				}
 
 				if(empty($gravidade)){
 
 					$sql4="SELECT gravidade FROM bdfrota.tbacodmulta where codigomulta='$codigom' ";
-					$resultado4=mysqli_query($con, $sql4) or die(mysqli_error($con));
-					$row4=mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+					$resultado4=app_query($con, $sql4) or die(app_db_error($con));
+					$row4=app_fetch_array($resultado4, PDO::FETCH_BOTH);
 						$gravidade = $row4['gravidade'];
 				}elseif($gravidade == '-'){					
 					
 					$sql4="SELECT gravidade FROM bdfrota.tbacodmulta where codigomulta='$codigom' ";
-					$resultado4=mysqli_query($con, $sql4) or die(mysqli_error($con));
-					$row4=mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+					$resultado4=app_query($con, $sql4) or die(app_db_error($con));
+					$row4=app_fetch_array($resultado4, PDO::FETCH_BOTH);
 						$gravidade = $row4['gravidade'];
 
 				}
@@ -381,8 +383,8 @@ if($_FILES["arquivo"]["name"] != '')
 
 				if($valor ==''){
 					$sql5="SELECT valor FROM bdfrota.tbacodmulta where codigomulta='$codigom' ";
-					$resultado5=mysqli_query($con, $sql5) or die(mysqli_error($con));
-					$row5=mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+					$resultado5=app_query($con, $sql5) or die(app_db_error($con));
+					$row5=app_fetch_array($resultado5, PDO::FETCH_BOTH);
 						$valor = $row5['valor'];
 				}
 
@@ -411,13 +413,13 @@ if($_FILES["arquivo"]["name"] != '')
 				}				
 
 				$sql5 = "SELECT idlocador, ccusto FROM bdfrota.tbveiculo WHERE placa='$placa' ";
-				$resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-				$row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH) ;
+				$resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+				$row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH) ;
 					$idlocador = $row5['idlocador'];
 				
 				$sql6 = "SELECT taxaadm FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador' ";
-				$resultado6 = mysqli_query($con, $sql6) or die(mysqli_error($con));
-				$row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH) ;
+				$resultado6 = app_query($con, $sql6) or die(app_db_error($con));
+				$row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH) ;
 					$taxaadm = $row6['taxaadm'];
 
 				if($taxaadm == '' || $taxaadm == null){
@@ -447,14 +449,14 @@ if($_FILES["arquivo"]["name"] != '')
 				$juros = '0.00';
 
 				if(empty($ccusto)){
-					$sql12 = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matriculac';";
-					$resultado12 = mysqli_query($con, $sql12) or die(mysqli_error($con));
-					$row12 = mysqli_fetch_array($resultado12, MYSQLI_BOTH) ;
+					$sql12 = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matriculac';";
+					$resultado12 = app_query($con, $sql12) or die(app_db_error($con));
+					$row12 = app_fetch_array($resultado12, PDO::FETCH_BOTH) ;
 						$ccusto = $row12['ccusto'];
 
 					/*$sql12 = "SELECT ccusto FROM bdfrota.tbaniel WHERE placa='$placa';";
-					$resultado12 = mysqli_query($con, $sql12) or die(mysqli_error($con));
-					$row12 = mysqli_fetch_array($resultado12, MYSQLI_BOTH) ;
+					$resultado12 = app_query($con, $sql12) or die(app_db_error($con));
+					$row12 = app_fetch_array($resultado12, PDO::FETCH_BOTH) ;
 						$ccusto = $row12['ccusto'];*/
 				}
 				
@@ -463,41 +465,41 @@ if($_FILES["arquivo"]["name"] != '')
 				// AND placa='$placa'
 				$sql11 = "SELECT autoinfracao FROM bdfrota.tbmulta WHERE autoinfracao = '$autoinfracao' ";
 				
-				$resultado11 = mysqli_query($con, $sql11) or die(mysqli_error($con));
+				$resultado11 = app_query($con, $sql11) or die(app_db_error($con));
 
-				$linhas = mysqli_num_rows($resultado11);
+				$linhas = app_num_rows($resultado11);
 
 				if($linhas <= 0){
 
 					$sql7 = "INSERT INTO bdfrota.tbmulta(placa, filial, ccusto, fornecedor, autoinfracao, datainfracao, datalimiteloc, vencimento, codigom, pontos, gravidade, valor, valdesconto, taxaadm, juros, valtotal, orgao, endereco, municipio, matriculac, nomec,  datalimitecond, descricaoinfra, valcomdesc, ufinfra, originario, datahoracadastro, autoinfracao2, aitfisico, etapa)
 					VALUES ('$placa', '$filial', '$ccusto', '$idlocador', '$autoinfracao', '$datahorainfracaof', '$datalimiteloc', '$vencimentof', '$codigom', '$pontos', '$gravidade', '$valor', '$valdesconto', '$taxaadm', '$juros', '$valtotal', '$orgao', '$endereco', '$municipio', '$matriculac', '$nomec',  '$datalimitecondf', '$descricaoinfra', '$valcdesc', '$uf', '$originario', '$datahoracadastrof', '$autoinfracao2','$aitfisico', '$etapa');";			
-					$resultado7 = mysqli_query($con, $sql7) or die(mysqli_error($con));
+					$resultado7 = app_query($con, $sql7) or die(app_db_error($con));
 
 					$sql8="SELECT MAX(idtbmulta) AS idtbmulta FROM bdfrota.tbmulta WHERE autoinfracao='$autoinfracao' ";
-					$resultado8 = mysqli_query($con, $sql8) or die(mysqli_error($con));
-					$row8=mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+					$resultado8 = app_query($con, $sql8) or die(app_db_error($con));
+					$row8=app_fetch_array($resultado8, PDO::FETCH_BOTH);
 						$idtbmulta=$row8[0];
 
 					//placa='$placa' AND
 					$sql10="SELECT * FROM bdfrota.tbmovidatramite WHERE  autoinfra = '$autoinfracao';";
-					$resultado10 = mysqli_query($con, $sql10) or die(mysqli_error($con));
+					$resultado10 = app_query($con, $sql10) or die(app_db_error($con));
 					
-					$linhas10 = mysqli_num_rows($resultado10);
+					$linhas10 = app_num_rows($resultado10);
 
 					if($linhas10<=0){
 						
 						$sql9 = "INSERT INTO bdfrota.tbmovidatramite(placa, autoinfra, pontuacao, gravidade, apCondDV, dtinfra, dtvenc, valor, nome, matricula, cpf, dtcons, idmulta,  tramite, tdp,tfin, tsup, status) VALUES ('$placa', '$autoinfracao', '$pontos', '$gravidade', '$datalimitecondf', '$datahorainfracaof', '$vencimentof', '$valtotal', '$nomec','$matriculac', '$cpf', '$hoje', '$idtbmulta', '$tramite', '$tdp','$tfin', '$tsup','$status');";					
-						$resultado9 = mysqli_query($con, $sql9) or die(mysqli_error($con));
+						$resultado9 = app_query($con, $sql9) or die(app_db_error($con));
 					}
 										
 							
 				}else{
 					$sql7 = "UPDATE bdfrota.tbmulta SET placa = '$placa', filial='$filial', ccusto='$ccusto', fornecedor='$idlocador', autoinfracao='$autoinfracao', datainfracao='$datahorainfracaof', datalimiteloc='$datalimiteloc', vencimento='$vencimentof', codigom='$codigom', pontos='$pontos', gravidade='$gravidade', valor='$valor', valdesconto='$valdesconto', taxaadm='$taxaadm', juros='$juros', valtotal='$valtotal', orgao='$orgao', endereco='$endereco', municipio='$municipio', matriculac='$matriculac', nomec='$nomec',  datalimitecond='$datalimitecondf', descricaoinfra='$descricaoinfra', valcomdesc='$valcdesc', ufinfra='$uf', originario='$originario', datahoracadastro='$datahoracadastrof', autoinfracao2='$autoinfracao2', aitfisico='$aitfisico', etapa='$etapa' WHERE autoinfracao = '$autoinfracao' AND placa = '$placa';";			
-					$resultado7 = mysqli_query($con, $sql7) or die(mysqli_error($con));
+					$resultado7 = app_query($con, $sql7) or die(app_db_error($con));
 
 					$sql9 = "UPDATE bdfrota.tbmovidatramite SET placa='$placa', pontuacao='$pontos', gravidade='$gravidade', apCondDV='$datalimitecondf', dtinfra='$datahorainfracaof', dtvenc='$vencimentof', valor='$valtotal', nome='$nomec', matricula='$matriculac', cpf='$cpf', dtcons='$hoje', tramite='$tramite', tdp='$tdp',tfin='$tfin', tsup='$tsup', status='$status' WHERE  autoinfra = '$autoinfracao' AND placa='$placa';";
 
-					$resultado9 = mysqli_query($con, $sql9) or die(mysqli_error($con));
+					$resultado9 = app_query($con, $sql9) or die(app_db_error($con));
 				}
 				//print "- $sql7 <br> - $sql9 <hr>";		
 

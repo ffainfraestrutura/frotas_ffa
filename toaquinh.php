@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -28,9 +28,9 @@ header("Content-type: text/html; charset=utf-8");
 
 
 
-$sql = "SELECT ccusto FROM bdaniel.tbfuncionario where matricula = '$matricula' and ccusto in ('CLARO - REDE EXTERNA','OPERAÇÃO - CLARO - MAN','OPERAÇÃO -CLARO -OSP GDE OBRAS','OPERAÇÃO -CLARO -OSP PEQ OBRAS','TIM RJ - IMPLANTAÇÃO','TIM RJ - REDE EXTERNA','TIM SP - IMPLANTAÇÃO','TIM SP - REDE EXTERNA','TIM SP IMPLANTAÇÃO', 'TIM SP- IMPLANTAÇAO')";
-$resultado = mysql_query($sql) or die (mysql_error());
-if (mysql_num_rows($resultado)>=1){
+$sql = "SELECT ccusto FROM bdcorp.tbfuncionario where matricula = '$matricula' and ccusto in ('CLARO - REDE EXTERNA','OPERAÇÃO - CLARO - MAN','OPERAÇÃO -CLARO -OSP GDE OBRAS','OPERAÇÃO -CLARO -OSP PEQ OBRAS','TIM RJ - IMPLANTAÇÃO','TIM RJ - REDE EXTERNA','TIM SP - IMPLANTAÇÃO','TIM SP - REDE EXTERNA','TIM SP IMPLANTAÇÃO', 'TIM SP- IMPLANTAÇAO')";
+$resultado = app_query($sql) or die (app_db_error());
+if (app_num_rows($resultado)>=1){
 
     $ccusto = 'sim';
 

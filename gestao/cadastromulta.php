@@ -8,14 +8,14 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
   $nome1 = $_SESSION['nome'];
   $usuariof = $_SESSION['usuario'];
   $matricula1 = $_SESSION['matricula'];
   $perfil = $_SESSION['perfil'];
   $tipo=$_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -90,13 +90,13 @@
                       <option value=" "> Selecione a filial </option>
                       <?php  
                         //$sql="SELECT * FROM bdfrota.tbfilial WHERE ativo=1;";
-                      $sql="SELECT idtbfilial, nome FROM bdaniel.tbfilial";
-                        $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                      $sql="SELECT idtbfilial, descricao as nome FROM bdcorp.tbfilial";
+                        $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                       
-                        while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                        while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                           /*$idtbfilial = $row['idtbfilial'];
                           $codigo = $row['codigo'];
-                          $descricao= utf8_encode($row['descricao']);
+                          $descricao= ($row['descricao']);
                           $ativo = $row['ativo'];*/
 
                           $idtbfilial = $row['idtbfilial'];
@@ -114,10 +114,10 @@
                   <select class="form-select" name="ccusto" required>
                       <option value=" "> Selecione o centro de custo  </option>
                       <?php  
-                        $sql="SELECT DISTINCT(ccusto) FROM bdaniel.tbfuncionario WHERE ccusto<>'' AND status = 'Ativo' ORDER BY ccusto;";
-                        $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                        $sql="SELECT DISTINCT(ccusto) FROM bdcorp.tbfuncionario WHERE ccusto<>'' AND status = 'Ativo' ORDER BY ccusto;";
+                        $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                       
-                        while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                        while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                           $ccusto = $row['ccusto'];
 
                           print "<option value='$ccusto'> $ccusto </option>";
@@ -133,9 +133,9 @@
                       <option value=" "> Selecione o fornecedor  </option>
                       <?php  
                         $sql="SELECT idtbfornecedor, fantasia FROM bdfrota.tbfornecedor WHERE tipo=4;";
-                        $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                        $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                       
-                        while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                        while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                           $idtbfornecedor = $row['idtbfornecedor'];
                           $fantasia = $row['fantasia'];
 
@@ -440,13 +440,13 @@
                 <!-- div datarecorg -->
                 <div class='col-sm-3 d-flex flex-column justify-content-start'>
                   <label class='mb-0' for='datarecorg'>Data de recurso ao órgão: </label> 
-                  <input type='date' class='form-control' name='datarecorg' id='datarecorg' value='$datarecorg1[0]'>
+                  <input type='date' class='form-control' name='datarecorg' id='datarecorg'>
                 </div>
 
                 <!-- div protrecorg -->
                 <div class='ms-1 col-sm-3 d-flex flex-column justify-content-start'>
                   <label class='mb-0' for='protrecorg'>Protocolo de recurso ao órgão: </label> 
-                  <input type='text' class='form-control' name='protrecorg' id='protrecorg' value='$protrecorg'>
+                  <input type='text' class='form-control' name='protrecorg' id='protrecorg'>
                 </div>"; ?>
               </div>
 

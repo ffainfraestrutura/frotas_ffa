@@ -4,7 +4,7 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $hoje = date('Y-m-d H:i:s');
 
@@ -198,20 +198,20 @@ if ($valor > $saldoatual) {
 
 // A consulta também garante que o técnico pertence a um coordenador deste gerente.
 $sql = "SELECT s.valoraplicado, s.kmproj, s.valrem, f.codempresa, v.placa
-        FROM bdfrota.tbgerente g
-        INNER JOIN bdfrota.tbcoord c ON c.idtbgerente = g.idtbgerente
-        INNER JOIN bdfrota.tbsupervisor sup ON sup.idtbcoordenador = c.idtbcoordenador
-        INNER JOIN bdfrota.tbusuario u ON u.idtbsupervisor = sup.idtbsupervisor AND u.perfil = 0
-        INNER JOIN bdaniel.tbfuncionario f ON f.matricula = u.matricula
+        FROM bdcorp.tbgerente g
+        INNER JOIN bdcorp.tbcoord c ON c.idtbgerente = g.idtbgerente
+        INNER JOIN bdcorp.tbsupervisor sup ON sup.idtbcoordenador = c.idtbcoordenador
+        INNER JOIN bdcorp.tbusuario u ON u.idtbsupervisor = sup.idtbsupervisor AND u.perfil = 0
+        INNER JOIN bdcorp.tbfuncionario f ON f.matricula = u.matricula
         INNER JOIN bdfrota.tbveiculo v ON v.matcond = u.matricula
         INNER JOIN bdfrota.tbsaldo s ON s.matricula = u.matricula
         INNER JOIN (SELECT matricula, MAX(idtbsaldo) AS idtbsaldo FROM bdfrota.tbsaldo GROUP BY matricula) atual
             ON atual.idtbsaldo = s.idtbsaldo
         WHERE g.matricula = ? AND u.matricula = ? AND s.idtbsaldo = ?";
-$stmt = mysqli_prepare($conexao05, $sql);
-mysqli_stmt_bind_param($stmt, 'ssi', $matricula, $matriculatec, $idtbsaldo);
-mysqli_stmt_execute($stmt);
-$tecnico = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+$stmt = app_prepare($conexao05, $sql);
+app_stmt_bind_param($stmt, 'ssi', $matricula, $matriculatec, $idtbsaldo);
+app_stmt_execute($stmt);
+$tecnico = app_fetch_assoc(app_stmt_get_result($stmt));
 if (!$tecnico) {
     voltarComMensagem('Técnico não encontrado ou não vinculado à sua gerência.', $coordenadorSelecionado);
 }
@@ -224,28 +224,28 @@ $novoKmProjetado = ($kmProjetado != 0 && $valorAplicado != 0)
     ? round(($novoValorAplicado * $kmProjetado) / $valorAplicado, 2)
     : $kmProjetado;
 
-mysqli_begin_transaction($conexao05);
+app_transaction_begin($conexao05);
 try {
-    $stmt = mysqli_prepare($conexao05, 'UPDATE bdfrota.tbsaldo SET valoraplicado = ?, kmproj = ?, valrem = ? WHERE idtbsaldo = ?');
-    mysqli_stmt_bind_param($stmt, 'dddi', $novoValorAplicado, $novoKmProjetado, $novoValorRemanescente, $idtbsaldo);
-    if (!mysqli_stmt_execute($stmt)) {
-        throw new Exception(mysqli_stmt_error($stmt));
+    $stmt = app_prepare($conexao05, 'UPDATE bdfrota.tbsaldo SET valoraplicado = ?, kmproj = ?, valrem = ? WHERE idtbsaldo = ?');
+    app_stmt_bind_param($stmt, 'dddi', $novoValorAplicado, $novoKmProjetado, $novoValorRemanescente, $idtbsaldo);
+    if (!app_stmt_execute($stmt)) {
+        throw new Exception(app_stmt_error($stmt));
     }
 
-    $stmt = mysqli_prepare($conexao05, 'UPDATE bdfrota.tbgerente SET valor = COALESCE(valor, 0) + ? WHERE matricula = ?');
-    mysqli_stmt_bind_param($stmt, 'ds', $valor, $matricula);
-    if (!mysqli_stmt_execute($stmt)) {
+    $stmt = app_prepare($conexao05, 'UPDATE bdcorp.tbgerente SET valor = COALESCE(valor, 0) + ? WHERE matricula = ?');
+    app_stmt_bind_param($stmt, 'ds', $valor, $matricula);
+    if (!app_stmt_execute($stmt)) {
         throw new Exception('Não foi possível atualizar o saldo do gerente.');
     }
 
-    $stmt = mysqli_prepare($conexao05, 'INSERT INTO bdfrota.tbremanejamento (data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES (?, ?, ?, ?, 3, 0, ?)');
-    mysqli_stmt_bind_param($stmt, 'sssdd', $hoje, $matriculatec, $matricula, $valor, $saldoatual);
-    if (!mysqli_stmt_execute($stmt)) {
-        throw new Exception(mysqli_stmt_error($stmt));
+    $stmt = app_prepare($conexao05, 'INSERT INTO bdfrota.tbremanejamento (data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES (?, ?, ?, ?, 3, 0, ?)');
+    app_stmt_bind_param($stmt, 'sssdd', $hoje, $matriculatec, $matricula, $valor, $saldoatual);
+    if (!app_stmt_execute($stmt)) {
+        throw new Exception(app_stmt_error($stmt));
     }
-    mysqli_commit($conexao05);
+    app_transaction_commit($conexao05);
 } catch (Exception $e) {
-    mysqli_rollback($conexao05);
+    app_transaction_rollback($conexao05);
     voltarComMensagem('Não foi possível concluir a retirada: ' . $e->getMessage(), $coordenadorSelecionado);
 }
 

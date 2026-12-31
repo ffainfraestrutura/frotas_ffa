@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $usuariof = $_SESSION['usuario'];
 $matriculasup = $_SESSION['matriculasup'];
 include("../conecta.php");
@@ -9,9 +9,9 @@ $i = 1;
 
 while ($i <= 31) {
   
-  $sql = "SELECT matfunc FROM bdaniel.tbsupfunc where matsup = '000052'";
-  $resultado = mysql_query($sql) or die (mysql_error());
-  while($row = mysql_fetch_array($resultado)){
+  $sql = "SELECT matfunc FROM bdcorp.tbsupfunc where matsup = '000052'";
+  $resultado = app_query($sql) or die (app_db_error());
+  while($row = app_fetch_array($resultado)){
   $matriculafunc = $row[0];
   $sitaux = rand(1, 4);
 
@@ -25,9 +25,9 @@ while ($i <= 31) {
     $situacau = 'presente';
   }
 
-  $sqla = "INSERT INTO bdaniel.tbpresenca (matricula, situacau, data)
+  $sqla = "INSERT INTO bdcorp.tbpresenca (matricula, situacau, data)
   VALUES ('".$matriculafunc."','".$situacau."','".$data."')";
-  $resultadoa = mysql_query($sqla) or die (mysql_error());
+  $resultadoa = app_query($sqla) or die (app_db_error());
   echo "$sqla <br>";
 
 }

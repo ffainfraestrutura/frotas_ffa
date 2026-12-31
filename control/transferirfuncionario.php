@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -18,14 +18,14 @@ if(isset($_POST['matriculatec'])) {
     // TRANSFERÊNCIA DE TÉCNICO PARA SUPERVISOR
     $matriculaf = $_POST['matriculatec'];
 
-    $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
+    $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
     
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $idtbsupervisor = $row[0];
 
-    $sql = "UPDATE bdfrota.tbusuario SET idtbsupervisor = $idtbsupervisor where matricula = '$matriculaf'";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $sql = "UPDATE bdcorp.tbusuario SET idtbsupervisor = $idtbsupervisor where matricula = '$matriculaf'";
+    $resultado = app_query($sql) or die (app_db_error());
 
     $acao = 'Transferiu tecnico';
     $flag = '7';
@@ -38,17 +38,17 @@ if(isset($_POST['matriculatec'])) {
     $matriculaf = $_POST['matricula_sup'];
 
     // Busca o ID do coordenador logado na tabela correta (tbcoord)
-    $sql = "SELECT idtbcoordenador FROM bdfrota.tbcoord where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT idtbcoordenador FROM bdcorp.tbcoord where matricula = '$matricula'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $idtbcoordenador = $row[0];
 
     // Verificar se o ID do coordenador foi encontrado
     if($idtbcoordenador) {
         // Atualiza o campo idtbcoordenador do supervisor selecionado ($matriculaf)
         // para apontar para o coordenador logado ($idtbcoordenador)
-        $sql = "UPDATE bdfrota.tbsupervisor SET idtbcoordenador = '$idtbcoordenador' WHERE matricula = '$matriculaf'";
-        $resultado = mysql_query($sql) or die (mysql_error());
+        $sql = "UPDATE bdcorp.tbsupervisor SET idtbcoordenador = '$idtbcoordenador' WHERE matricula = '$matriculaf'";
+        $resultado = app_query($sql) or die (app_db_error());
     } else {
         echo"<script language='javascript' type='text/javascript'>alert('Erro: Coordenador não encontrado!');window.location=\"../transferirfuncionario.php\"</script>";
         exit;
@@ -65,15 +65,15 @@ if(isset($_POST['matriculatec'])) {
     $matriculaf = $_POST['matricula_coord'];
 
     // Busca o ID do gerente logado na tabela correta (tbgerente)
-    $sql = "SELECT idtbgerente FROM bdfrota.tbgerente where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT idtbgerente FROM bdcorp.tbgerente where matricula = '$matricula'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $idtbgerente = $row[0];
 
     if($idtbgerente) {
         // Atualiza o campo idtbgerente do coordenador selecionado
-        $sql = "UPDATE bdfrota.tbcoord SET idtbgerente = '$idtbgerente' WHERE matricula = '$matriculaf'";
-        $resultado = mysql_query($sql) or die (mysql_error());
+        $sql = "UPDATE bdcorp.tbcoord SET idtbgerente = '$idtbgerente' WHERE matricula = '$matriculaf'";
+        $resultado = app_query($sql) or die (app_db_error());
     } else {
         echo"<script language='javascript' type='text/javascript'>alert('Erro: Gerente não encontrado!');window.location=\"../transferirfuncionario.php\"</script>";
         exit;

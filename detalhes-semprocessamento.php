@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -101,38 +101,38 @@ header("Content-type: text/html; charset=utf-8");
                           
 
 
-        $sql = "SELECT matricula FROM bdaniel.tbpresenca where data = '$hoje' and situacau = 'presente' and matricula in (SELECT matricula FROM bdfrota.tbusuario where idtbsupervisor <> '' and idtbsupervisor <> 0 and perfil = 0)
+        $sql = "SELECT matricula FROM bdcorp.tbpresenca where data = '$hoje' and situacau = 'presente' and matricula in (SELECT matricula FROM bdcorp.tbusuario where idtbsupervisor <> '' and idtbsupervisor <> 0 and perfil = 0)
 ";
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       
               
-      while ($row = mysql_fetch_array($resultado)){
+      while ($row = app_fetch_array($resultado)){
 
         $mattec = $row[0];
 
       $sql2 = "SELECT * FROM bdfrota.tbveiculo where matcond = '$mattec'";
-      $resultado2 = mysql_query($sql2) or die (mysql_error());
-      if (mysql_num_rows($resultado2) >= 1) {
+      $resultado2 = app_query($sql2) or die (app_db_error());
+      if (app_num_rows($resultado2) >= 1) {
 
-      $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-      $resultado2 = mysql_query($sql2) or die (mysql_error());
-      $row2 = mysql_fetch_array($resultado2);
-      $nome = utf8_encode($row2[0]);
-      $ccusto = utf8_encode($row2[1]);
+      $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+      $resultado2 = app_query($sql2) or die (app_db_error());
+      $row2 = app_fetch_array($resultado2);
+      $nome = ($row2[0]);
+      $ccusto = ($row2[1]);
 
 $sql2 = "SELECT * FROM bdfrota.tbtbultimaos WHERE matricula = '$mattec'";
-$resultado2 = mysqli_query($conexao05, $sql2) or die(mysqli_error($conexao05));
-      if (mysqli_num_rows($resultado2) <= 0) {
+$resultado2 = app_query($conexao05, $sql2) or die(app_db_error($conexao05));
+      if (app_num_rows($resultado2) <= 0) {
         
         $sql2 = "INSERT INTO bdfrota.tbtbultimaos (matricula, ultimaatt) VALUES ('$mattec','$hoje 00:00:00')";
-        $resultado2 = mysqli_query($conexao05, $sql2) or die(mysqli_error($conexao05));
+        $resultado2 = app_query($conexao05, $sql2) or die(app_db_error($conexao05));
            
 
       }
 $sql2 = "SELECT * FROM bdfrota.tbtbultimaos WHERE matricula = '$mattec' AND ultimaatt < NOW() - INTERVAL 5 HOUR";
-$resultado2 = mysqli_query($conexao05, $sql2) or die(mysqli_error($conexao05));
-if (mysqli_num_rows($resultado2) >= 1) {
-$row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);       
+$resultado2 = app_query($conexao05, $sql2) or die(app_db_error($conexao05));
+if (app_num_rows($resultado2) >= 1) {
+$row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);       
 $ultatt = $row2['ultimaatt'];
 print "<tr>
                 <td>$mattec</td>

@@ -1,24 +1,14 @@
 <?php
-include_once"../../func/log3.php";
+require_once __DIR__ . '/../../config/bootstrap.php';
 
-include("../../conecta03.php");
 
-header("Content-type: text/html; charset=utf-8");
 
-$unidadef = $_POST['unidadef'];
+require __DIR__ . "/../../conecta03.php";
 
-?>
-<!--**
-  * gera excel
- *-->
- <!DOCTYPE html>
-<html lang="pt-br">
-  <head>
-    <meta charset="utf-8">
-    <title>Relatório Todos Condutores</title>
-  <head>
-  <body>
-  <?php
+
+
+$unidadef = ($_POST['unidadef'] ?? 'TODOS');
+
     // Definimos o nome do arquivo que será exportado
     $arquivo = "rel-todos-condutores-$unidadef.xls";
 
@@ -38,48 +28,49 @@ $unidadef = $_POST['unidadef'];
         </tr>";
 
     if($unidadef ==='TODOS'){
-      //$sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE placaassoc<>'ABC1234' AND matricula<>'003535' /*AND matricula IN (SELECT matricula FROM bdaniel.tbfuncionario WHERE status<>'Demitido')*/;";
+      //$sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE placaassoc<>'ABC1234' AND matricula<>'003535' /*AND matricula IN (SELECT matricula FROM bdcorp.tbfuncionario WHERE status<>'Demitido')*/;";
      
-      $sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE placaassoc<>'ABC1234' AND matricula<>'003535' AND placaassoc<>'ABC1245' /*AND matricula IN (SELECT matricula FROM bdaniel.tbfuncionario WHERE status<>'Demitido')*/;";
+      $sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE placaassoc<>'ABC1234' AND matricula<>'003535' AND placaassoc<>'ABC1245' /*AND matricula IN (SELECT matricula FROM bdcorp.tbfuncionario WHERE status<>'Demitido')*/;";
 
     }else{
-      //$sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE matricula<>'003535' AND placaassoc<>'ABC1234' AND placaassoc IN (SELECT placa FROM bdfrota.tbveiculo WHERE unidade='$unidadef') /*AND matricula IN (SELECT matricula FROM bdaniel.tbfuncionario WHERE status<>'Demitido')*/; ";
+      //$sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE matricula<>'003535' AND placaassoc<>'ABC1234' AND placaassoc IN (SELECT placa FROM bdfrota.tbveiculo WHERE unidade='$unidadef') /*AND matricula IN (SELECT matricula FROM bdcorp.tbfuncionario WHERE status<>'Demitido')*/; ";
 
-      $sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE matricula<>'003535' AND placaassoc<>'ABC1234' AND placaassoc<>'ABC1245'  AND placaassoc IN (SELECT placa FROM bdfrota.tbveiculo WHERE unidade='$unidadef')  /*AND matricula IN (SELECT matricula FROM bdaniel.tbfuncionario WHERE status<>'Demitido')*/; ";
+      $sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcondutor WHERE matricula<>'003535' AND placaassoc<>'ABC1234' AND placaassoc<>'ABC1245'  AND placaassoc IN (SELECT placa FROM bdfrota.tbveiculo WHERE unidade='$unidadef')  /*AND matricula IN (SELECT matricula FROM bdcorp.tbfuncionario WHERE status<>'Demitido')*/; ";
     }
 
-    $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+    $resultado = app_query($con, $sql) or die(app_db_error($con));
 
-    while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+    while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
       $matcond = $row['matricula'];
 
       $sql2="SELECT MAX(idtbcondutor) AS id FROM bdfrota.tbcondutor WHERE matricula='$matcond' /*AND ativo=1*/; ";
-      $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-      $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
-        $id = $row2['id'];
+      $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+      $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
+        $id = ($row2['id'] ?? '');
                 
       //pegando os dados do ultimo id ativo
       $sql3 = "SELECT * FROM bdfrota.tbcondutor WHERE  idtbcondutor = '$id' ";
-      $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-      $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
-        $idtbcondutor = $row3['idtbcondutor'];
-        //$nomecond = utf8_encode($row3['nome']);
-        $datadissoc = $row3['datadissoc'];
-        $dataassoc = $row3['dataassoc'];
+      $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+      $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
+        $idtbcondutor = ($row3['idtbcondutor'] ?? '');
+        //$nomecond = (($row3['nome'] ?? ''));
+        $datadissoc = ($row3['datadissoc'] ?? '');
+        $dataassoc = ($row3['dataassoc'] ?? '');
 
-        $placaassoc = $row3['placaassoc'];
-        $ativo = $row3['ativo'];
+        $placaassoc = ($row3['placaassoc'] ?? '');
+        $ativo = ($row3['ativo'] ?? '');
 
-      $sql4 = "SELECT nome, status, ccusto FROM bdaniel.tbfuncionario WHERE  matricula = '$matcond' ";
-      $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-      $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
-        /*$nomecond = utf8_encode($row4['nome']);
-        $statusfunc = utf8_encode($row4['status']);
-        $ccusto= utf8_encode($row4['ccusto']);*/
-        $nomecond = $row4['nome'];
-        $statusfunc = $row4['status'];
-        $ccusto= $row4['ccusto'];
+      $sql4 = "SELECT nome, status, ccusto FROM bdcorp.tbfuncionario WHERE  matricula = '$matcond' ";
+      $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+      $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
+        /*$nomecond = (($row4['nome'] ?? ''));
+        $statusfunc = (($row4['status'] ?? ''));
+        $ccusto= (($row4['ccusto'] ?? ''));*/
+        $nomecond = ($row4['nome'] ?? '');
+        $statusfunc = ($row4['status'] ?? '');
+        $ccusto= ($row4['ccusto'] ?? '');
 
+      $ativo1 = '';
       //tratando ativo
       if($ativo == 1){
         $ativo1='Ativo';
@@ -112,18 +103,8 @@ $unidadef = $_POST['unidadef'];
     header ("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
     header ("Cache-Control: no-cache, must-revalidate");
     header ("Pragma: no-cache");
-    header ("Content-type: application/x-msexcel");
+    header ("Content-type: application/vnd.ms-excel; charset=utf-8");
     header ("Content-Disposition: attachment; filename=\"{$arquivo}\"" );
     header ("Content-Description: PHP Generated Data" );
-    // Envia o conteúdo do arquivo*/
-    echo $html;
-    
-    /*$log = new Log($con);
-    $datahora = $hoje;
-    $acao = 'extraiu relatorio';
-    //$flag = '0';
-    $logresult = $log->enviarlog($datahora, $acao, '', '',$matricula, '', '');*/
-    
-  ?>
-  </body>
-</html>
+    echo '<html><head><meta charset="utf-8"></head><body>', $html, '</body></html>';
+    exit;

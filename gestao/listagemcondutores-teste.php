@@ -8,7 +8,7 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
 
   $nome = $_SESSION['nome'];
   $usuariof = $_SESSION['usuario'];
@@ -16,7 +16,7 @@
   $perfil = $_SESSION['perfil'];
   $tipo=$_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil <> '4' && $perfil <> '5' && $perfil <> '11'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão.');window.location=\"../index.php\"</script>";  
@@ -35,9 +35,9 @@
   //include_once"./func/log.php";
   header("Content-type: text/html; charset=utf-8");
 
-  $sqla = "SELECT estado FROM bdaniel.tbfuncionario WHERE matricula='$matricula1' and status <> 'Demitido';";
-  $resultadoa = mysqli_query($conexao, $sqla) or die(mysqli_error($conexao));
-  $rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+  $sqla = "SELECT estado FROM bdcorp.tbfuncionario WHERE matricula='$matricula1' and status <> 'Demitido';";
+  $resultadoa = app_query($conexao, $sqla) or die(app_db_error($conexao));
+  $rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
     $estadofunc = $rowa['estado'];
 
   $unidade = $_POST['unidade'];
@@ -199,11 +199,11 @@
                   $sql="SELECT * FROM bdfrota.tbcondutor WHERE ativo=1 AND matricula<>'003535' AND placaassoc IN (SELECT placa FROM bdfrota.tbveiculo WHERE unidade='$unidadef'); ";
                 }
                 
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-                while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+                while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                   $idtbcondutor = $row['idtbcondutor'];
-                  //$nomecond = utf8_encode($row['nome']); 
+                  //$nomecond = ($row['nome']); 
                   $nomecond = $row['nome'];                
                   $matricula = $row['matricula'];
                   $dataassoc = $row['dataassoc'];
@@ -211,21 +211,21 @@
                   $placaassoc = $row['placaassoc'];
 
                   $sql2="SELECT validade FROM bdfrota.tbcnh WHERE matricula='$matricula' ";
-                  $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                  $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                  $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                  $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                     $validadeCNH = $row2['validade'];
 
                   $sql5="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE matricula='$matricula' AND (tipo='checklist' OR tipo='cadastro' OR tipo='edição'); ";
                   
                   //$sql5="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE (matricula='$matricula' OR mat_autor='$matricula') AND (tipo='checklist' OR tipo='cadastro' OR tipo='edição'); ";
-                  $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-                  $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                  $resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
+                  $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                     $idtblog1=$row5['idtblog'];
 
                   $sql6="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog1' ";
-                  $resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-                  $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-                    //$acao1= utf8_encode($row6['acao']);
+                  $resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+                  $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
+                    //$acao1= ($row6['acao']);
                     $acao1= $row6['acao'];
                     $autor1=$row6['mat_autor'];
                     $datamov=$row6['data_e_hora'];
@@ -246,9 +246,9 @@
                   if($autor1=='003535' || $autor1=='003427'){
                     $autor1 = 'EQUIPE TI';
                   }else{
-                    $sql7="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor1'; ";
-                    $resultado7 = mysqli_query($conexao, $sql7) or die(mysqli_error($conexao));
-                    $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
+                    $sql7="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor1'; ";
+                    $resultado7 = app_query($conexao, $sql7) or die(app_db_error($conexao));
+                    $row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
                       $autor1=$row7['nome'];
                   }
 
@@ -295,18 +295,18 @@
                   }                
 
                   $sql3="SELECT status, matcond FROM bdfrota.tbveiculo WHERE placa='$placaassoc' ";
-                  $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
+                  $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
 
-                  $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                  $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                     $status = $row3['status'];
                     $matcond = $row3['matcond'];
 
-                  $sql4="SELECT ccusto, nome, status FROM bdaniel.tbfuncionario WHERE matricula='$matricula'";
-                  $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-                  $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
-                    /*$ccusto = utf8_encode($row4['ccusto']);
-                    $nomefunc = utf8_encode($row4['nome']);
-                    $statusani = utf8_encode($row4['status']);*/
+                  $sql4="SELECT ccusto, nome, status FROM bdcorp.tbfuncionario WHERE matricula='$matricula'";
+                  $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+                  $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
+                    /*$ccusto = ($row4['ccusto']);
+                    $nomefunc = ($row4['nome']);
+                    $statusani = ($row4['status']);*/
                     $ccusto = $row4['ccusto'];
                     $nomefunc = $row4['nome'];
                     $statusani = $row4['status'];

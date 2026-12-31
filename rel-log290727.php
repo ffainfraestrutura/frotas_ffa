@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -16,10 +16,10 @@ $dataInicialfi = isset($_POST["datai"]) ? $_POST["datai"] : date('Y-m-d', strtot
 $dataFinalfi = isset($_POST["dataf"]) ? $_POST["dataf"] : date('Y-m-d', strtotime('today'));
 $mattecfi = isset($_POST["mattec"]) ? $_POST["mattec"] : '';
 
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -137,22 +137,22 @@ print "<tr>
 
     $sql = "SELECT acao, data_e_hora, matricula, mat_autor, valor_novo FROM bdfrota.tblog where data_e_hora >= '$dataInicialfi 00:00:00' and data_e_hora <= '$dataFinalfi 23:59:59' and (matricula = '$mattecfi' or mat_autor = '$mattecfi')";
       
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
-                        $acao = utf8_encode($row[0]);
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
+                        $acao = ($row[0]);
                         $data_e_hora = $row[1];
                         $matricula1 = $row[2];
                         $mat_autor = $row[3];
                         $valor = $row[4];
                         
-                        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matricula1'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matricula1'";
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $nome1 = $row2[0];
 
-                        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mat_autor'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mat_autor'";
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $nome2 = $row2[0];
 
 

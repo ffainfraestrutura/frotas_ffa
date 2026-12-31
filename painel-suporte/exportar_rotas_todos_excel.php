@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 // Verificar autenticação
 $nome = $_SESSION['nome'] ?? '';
@@ -83,8 +83,8 @@ echo '<br>';
 
 // Buscar todos os técnicos ativos
 $sqlTecnicos = "SELECT DISTINCT u.matricula, u.nome 
-                FROM bdfrota.tbusuario u
-                INNER JOIN bdaniel.tbfuncionario f ON u.matricula = f.matricula
+                FROM bdcorp.tbusuario u
+                INNER JOIN bdcorp.tbfuncionario f ON u.matricula = f.matricula
                 WHERE u.matricula IS NOT NULL 
                 AND u.matricula != '' 
                 AND u.nome IS NOT NULL 
@@ -93,20 +93,20 @@ $sqlTecnicos = "SELECT DISTINCT u.matricula, u.nome
                 AND u.perfil IN (0, 1)
                 ORDER BY u.nome";
 
-$resultTecnicos = mysql_query($sqlTecnicos) or die('Erro ao buscar técnicos: ' . mysql_error());
+$resultTecnicos = app_query($sqlTecnicos) or die('Erro ao buscar técnicos: ' . app_db_error());
 
 $totalGeralKm = 0;
 $totalTecnicos = 0;
 
 // Para cada técnico
-while ($rowTecnico = mysql_fetch_array($resultTecnicos)) {
+while ($rowTecnico = app_fetch_array($resultTecnicos)) {
     $mattec = $rowTecnico['matricula'];
     $nomeTecnico = $rowTecnico['nome'];
     
     // Buscar informações do funcionário
-    $sqlFunc = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$mattec'";
-    $resultFunc = mysql_query($sqlFunc);
-    $rowFunc = mysql_fetch_array($resultFunc);
+    $sqlFunc = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$mattec'";
+    $resultFunc = app_query($sqlFunc);
+    $rowFunc = app_fetch_array($resultFunc);
     $ccusto = $rowFunc['ccusto'] ?? '';
     
     // Determinar tabela baseado no centro de custo
@@ -132,8 +132,8 @@ while ($rowTecnico = mysql_fetch_array($resultTecnicos)) {
                     WHERE matricula = '$mattec' 
                     AND data >= '$usegunda 00:00:00' 
                     AND data <= '$pdomingo 23:59:59'";
-    $resultVerifica = mysql_query($sqlVerifica);
-    $rowVerifica = mysql_fetch_array($resultVerifica);
+    $resultVerifica = app_query($sqlVerifica);
+    $rowVerifica = app_fetch_array($resultVerifica);
     
     if ($rowVerifica['total'] == 0) {
         continue; // Pular técnicos sem rotas no período
@@ -176,10 +176,10 @@ while ($rowTecnico = mysql_fetch_array($resultTecnicos)) {
                      AND data = '$dataDia' 
                      GROUP BY eta 
                      ORDER BY data, eta";
-        $resultRotas = mysql_query($sqlRotas);
+        $resultRotas = app_query($sqlRotas);
         
         $temRotas = false;
-        while ($rowRota = mysql_fetch_array($resultRotas)) {
+        while ($rowRota = app_fetch_array($resultRotas)) {
             $temRotas = true;
             $data = $rowRota[3];
             $datac = explode(" ", $data);
@@ -207,7 +207,7 @@ while ($rowTecnico = mysql_fetch_array($resultTecnicos)) {
             
             $endcomp = "$endereco $bairro $cidade";
             if (!mb_detect_encoding($endcomp, 'UTF-8', true)) {
-                $endcomp = utf8_encode("$endereco $bairro $cidade");
+                $endcomp = ("$endereco $bairro $cidade");
             }
             
             echo '<tr>
@@ -230,8 +230,8 @@ while ($rowTecnico = mysql_fetch_array($resultTecnicos)) {
         
         // Buscar KM rodados do dia
         $sqlKm = "SELECT ROUND(kmsrodados,1) FROM bdfrota.tbkmrodadosdia WHERE matricula = '$mattec' AND dia = '$dataDia'";
-        $resultKm = mysql_query($sqlKm);
-        $rowKm = mysql_fetch_array($resultKm);
+        $resultKm = app_query($sqlKm);
+        $rowKm = app_fetch_array($resultKm);
         $kmsrodados = $rowKm[0] ?? 0;
         
         // Almoço (se tiver KM rodados)
@@ -252,9 +252,9 @@ while ($rowTecnico = mysql_fetch_array($resultTecnicos)) {
         
         // Edições de KM
         $sqlEdit = "SELECT kmsedit, posneg, matop, motivo FROM bdfrota.tbkmdiarioedit WHERE matricula = '$mattec' AND dataedit = '$dataDia'";
-        $resultEdit = mysql_query($sqlEdit);
-        if (mysql_num_rows($resultEdit) >= 1) {
-            $rowEdit = mysql_fetch_array($resultEdit);
+        $resultEdit = app_query($sqlEdit);
+        if (app_num_rows($resultEdit) >= 1) {
+            $rowEdit = app_fetch_array($resultEdit);
             $kmsedit = $rowEdit[0];
             $posneg = $rowEdit[1];
             if ($posneg == 1) {
@@ -314,5 +314,5 @@ echo '</table>';
 
 echo '</body></html>';
 
-mysql_close();
+app_db_close();
 ?>

@@ -1,50 +1,39 @@
 <?php
-require('fpdf/fpdf.php');
+require_once __DIR__ . '/../../config/bootstrap.php';
+
+require_once dirname(__DIR__, 2) . '/config/dependencies.php';
+app_load_fpdf();
 
 header("Content-type: text/html; charset=utf-8");
 
 // Função para conectar ao banco de dados
 function conectarBD() {
-    $servidor = "localhost";
-    $usuario = "root";
-    $senha = "@F3r7n6c2";
-    $db = "bdaniel";
-
-    $conexao = new mysqli($servidor, $usuario, $senha, $db);
-
-    if ($conexao->connect_error) {
-        die("Conexão falhou: " . $conexao->connect_error);
-    }
-
-    // Configuração da codificação
-    $conexao->set_charset("utf8");
-
-    return $conexao;
+    return app_db('PONTO');
 }
 
 // Função para obter as respostas do formulário
 function obterRespostas($id) {
     $conexao = conectarBD();
 
-    $query = "SELECT matricula, datahora, msgresposta FROM bdaniel.tbresultado WHERE idtbresultado = $id";
-    $resultado = $conexao->query($query);
+    $query = 'SELECT matricula, datahora, msgresposta FROM bdcorp.tbresultado WHERE idtbresultado = :id';
+    $resultado = app_query($conexao, $query, [':id' => $id]);
 
-    return $resultado->fetch_assoc();
+    return app_fetch_assoc($resultado);
 }
 
 function obterPerguntasERespostas($matricula, $datahora) {
     $conexao = conectarBD();
 
     $query = "SELECT p.pergunta, r.resposta 
-              FROM bdaniel.tbperguntas p
-              JOIN bdaniel.tbrespostas r ON p.id = r.idpergunta
-              WHERE r.matricula = '$matricula' AND r.datahora = '$datahora'";
+              FROM bdcorp.tbperguntas p
+              JOIN bdcorp.tbrespostas r ON p.id = r.idpergunta
+              WHERE r.matricula = :matricula AND r.datahora = :datahora";
 
-    $resultado = $conexao->query($query);
+    $resultado = app_query($conexao, $query, [':matricula' => $matricula, ':datahora' => $datahora]);
 
     $perguntasERespostas = array();
 
-    while ($linha = $resultado->fetch_assoc()) {
+    while ($linha = app_fetch_assoc($resultado)) {
         $perguntasERespostas[] = $linha;
     }
 
@@ -72,7 +61,7 @@ class PDF extends FPDF {
     }
 
     function UTF8ToISO8859($text) {
-        return utf8_decode($text);
+        return app_utf8_to_latin1($text);
     }
 }
 

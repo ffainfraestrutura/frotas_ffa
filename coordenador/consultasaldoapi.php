@@ -18,14 +18,14 @@ function consultarSaldoCartao($matricula) {
     // 1. Busca placa vinculada ao colaborador
     $sql_placa = "SELECT v.placa, v.unidade, tf.codempresa 
                   FROM bdfrota.tbveiculo v
-                  JOIN bdaniel.tbfuncionario tf ON v.matcond = tf.matricula
+                  JOIN bdcorp.tbfuncionario tf ON v.matcond = tf.matricula
                   WHERE v.matcond = '$matricula' 
                   AND v.ativo = 1
                   LIMIT 1";
     
-    $resultado_placa = mysql_query($sql_placa);
+    $resultado_placa = app_query($sql_placa);
     
-    if (!$resultado_placa || mysql_num_rows($resultado_placa) == 0) {
+    if (!$resultado_placa || app_num_rows($resultado_placa) == 0) {
         return [
             'status' => 'erro',
             'mensagem' => 'Nenhum veículo ativo vinculado à matrícula',
@@ -35,7 +35,7 @@ function consultarSaldoCartao($matricula) {
         ];
     }
     
-    $row_placa = mysql_fetch_assoc($resultado_placa);
+    $row_placa = app_fetch_assoc($resultado_placa);
     $placa = $row_placa['placa'];
     $unidade = $row_placa['unidade'];
     $codempresa = $row_placa['codempresa'];
@@ -94,9 +94,9 @@ if ($hoje_numero == 1) {
 }
 
 // Busca saldo do coordenador
-$sql_coord = "SELECT valor, orcrecebido FROM bdfrota.tbcoord WHERE matricula = '$matricula'";
-$resultado_coord = mysql_query($sql_coord) or die(mysql_error());
-$row_coord = mysql_fetch_array($resultado_coord);
+$sql_coord = "SELECT valor, orcrecebido FROM bdcorp.tbcoord WHERE matricula = '$matricula'";
+$resultado_coord = app_query($sql_coord) or die(app_db_error());
+$row_coord = app_fetch_array($resultado_coord);
 $saldo_coordenador = round($row_coord[0], 2);
 $orccomp = $row_coord[1];
 ?>
@@ -223,25 +223,25 @@ $orccomp = $row_coord[1];
                     <?php
 
                     // Busca o ccusto do coordenador logado
-                    $sql_ccusto_coord = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matricula'";
-                    $resultado_ccusto = mysql_query($sql_ccusto_coord) or die(mysql_error());
-                    $row_ccusto = mysql_fetch_assoc($resultado_ccusto);
+                    $sql_ccusto_coord = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matricula'";
+                    $resultado_ccusto = app_query($sql_ccusto_coord) or die(app_db_error());
+                    $row_ccusto = app_fetch_assoc($resultado_ccusto);
                     $ccusto_coordenador = $row_ccusto['ccusto'];
 
                     $sql_alert = "SELECT 
                                     d.nome, DATE_FORMAT(d.data_sol, '%d/%m/%Y') AS data
                                 FROM
-                                    bdaniel.tbdisciplina d
+                                    bdcorp.tbdisciplina d
                                         JOIN
-                                    bdaniel.tbfuncionario f ON f.matricula = d.matricula
+                                    bdcorp.tbfuncionario f ON f.matricula = d.matricula
                                         JOIN
-                                    bdaniel.tbsupfunc sf ON sf.matfunc = d.matricula
+                                    bdcorp.tbsupfunc sf ON sf.matfunc = d.matricula
                                         JOIN
-                                    bdaniel.tbsupervisor s ON s.matricula = sf.matsup
+                                    bdcorp.tbsupervisor s ON s.matricula = sf.matsup
                                         JOIN
-                                    bdaniel.tbcoordenador c ON s.idtbcoordenador = c.idtbcoordenador
+                                    bdcorp.tbcoordenador c ON s.idtbcoordenador = c.idtbcoordenador
                                         JOIN
-                                    bdaniel.tbfuncionario fc ON fc.matricula = c.matricula
+                                    bdcorp.tbfuncionario fc ON fc.matricula = c.matricula
                                 WHERE
                                     d.status = 'Emitida'
                                         AND c.matricula = '$matricula'
@@ -251,10 +251,10 @@ $orccomp = $row_coord[1];
                                         AND f.ccusto = fc.ccusto
                                         AND f.ccusto = '$ccusto_coordenador'";
 
-                    $resultado_alert = mysql_query($sql_alert) or die(mysql_error());
+                    $resultado_alert = app_query($sql_alert) or die(app_db_error());
                     $alertas = [];
 
-                    while ($row = mysql_fetch_assoc($resultado_alert)) {
+                    while ($row = app_fetch_assoc($resultado_alert)) {
                         $alertas[] = $row;
                     }
 
@@ -263,17 +263,17 @@ $orccomp = $row_coord[1];
                         FROM
                             bdfrota.tbcotaextraindevida ci
                                 JOIN
-                            bdfrota.tbusuario u ON ci.matricula = u.matricula
+                            bdcorp.tbusuario u ON ci.matricula = u.matricula
                                 JOIN
-                            bdfrota.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
+                            bdcorp.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
                                 JOIN
-                            bdfrota.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador 
+                            bdcorp.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador 
                             WHERE c.matricula = '$matricula' 
                             AND dataac >= '$data 00:00:00'";
-                    $resultado = mysql_query($sql) or die(mysql_error());
+                    $resultado = app_query($sql) or die(app_db_error());
 
-                    $row = mysql_fetch_array($resultado);
-                    if (mysql_num_rows($resultado) >= 1) {
+                    $row = app_fetch_array($resultado);
+                    if (app_num_rows($resultado) >= 1) {
                         print "<a href='../cotasdescontosup.php' style='text-decoration: none;'>
                 <img src='./src/images/email.svg' alt='Ícone de e-mail' class='mb-2 ms-2' style='height: 2em; vertical-align: middle;'>
             </a>";
@@ -337,8 +337,8 @@ $orccomp = $row_coord[1];
                                                         FROM bdfrota.tbremanejamento
                                                         WHERE data_e_hora BETWEEN '$useg 00:00:00' AND '$data 23:59:59'
                                                         GROUP BY matricula";
-                                $resultadoRemanejamento = mysql_query($sqlRemanejamento) or die(mysql_error());
-                                while ($rowRemanejamento = mysql_fetch_assoc($resultadoRemanejamento)) {
+                                $resultadoRemanejamento = app_query($sqlRemanejamento) or die(app_db_error());
+                                while ($rowRemanejamento = app_fetch_assoc($resultadoRemanejamento)) {
                                     $remanejamentoPorMatricula[$rowRemanejamento['matricula']] = $rowRemanejamento;
                                 }
 
@@ -371,13 +371,13 @@ $orccomp = $row_coord[1];
                                         FROM
                                             bdfrota.tbpedidostec tpt
                                                 JOIN
-                                            bdfrota.tbusuario tu ON tpt.matricula = tu.matricula
+                                            bdcorp.tbusuario tu ON tpt.matricula = tu.matricula
                                                 JOIN
-                                            bdaniel.tbfuncionario tf ON tu.matricula = tf.matricula
+                                            bdcorp.tbfuncionario tf ON tu.matricula = tf.matricula
                                                 JOIN
-                                            bdfrota.tbsupervisor tsup ON tu.idtbsupervisor = tsup.idtbsupervisor
+                                            bdcorp.tbsupervisor tsup ON tu.idtbsupervisor = tsup.idtbsupervisor
                                                 JOIN
-                                            bdfrota.tbcoord tc ON tsup.idtbcoordenador = tc.idtbcoordenador
+                                            bdcorp.tbcoord tc ON tsup.idtbcoordenador = tc.idtbcoordenador
                                                 LEFT JOIN
                                             bdfrota.tbsaldo ts ON tu.matricula = ts.matricula
                                                 AND ts.idtbsaldo = (
@@ -414,8 +414,8 @@ $orccomp = $row_coord[1];
                                                 AND tpt.desctec IS NULL
                                                 AND tpt.frota <> 1";
 
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $justificativa = $row[0];
                                     $novoorccomp = $row[1];
                                     $novoorccomp = str_replace(".", ",", $novoorccomp);
@@ -635,16 +635,16 @@ $orccomp = $row_coord[1];
 
                                     } elseif ($status == 'Indevido') {
                                         $sql6 = "SELECT sum(valorinserido) FROM bdfrota.tbcotaextraac where dataaceite >= '$segunda' and matricula = '$matricula' and cota_validade = 1";
-                                        $resultado6 = mysql_query($sql6) or die(mysql_error());
-                                        $row6 = mysql_fetch_array($resultado6);
+                                        $resultado6 = app_query($sql6) or die(app_db_error());
+                                        $row6 = app_fetch_array($resultado6);
                                         $totctxi = $row6[0];
                                         $valtotalind = $valorpedido + $totctxi;
 
 
 
-                                        $sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matriculatec'";
-                                        $resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-                                        $rowaux = mysql_fetch_array($resultadoaux);
+                                        $sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matriculatec'";
+                                        $resultadoaux = app_query($sqlaux) or die(app_db_error());
+                                        $rowaux = app_fetch_array($resultadoaux);
                                         $ccusto = $rowaux[0];
 
                                         // Valor máximo padrão
@@ -724,9 +724,9 @@ $orccomp = $row_coord[1];
                                     } else {
 
 
-                                        $sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matriculatec'";
-                                        $resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-                                        $rowaux = mysql_fetch_array($resultadoaux);
+                                        $sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matriculatec'";
+                                        $resultadoaux = app_query($sqlaux) or die(app_db_error());
+                                        $rowaux = app_fetch_array($resultadoaux);
                                         $ccusto = $rowaux[0];
 
                                         // Valor máximo padrão
@@ -830,14 +830,14 @@ $orccomp = $row_coord[1];
 
                                 <?php
 
-                                $sql = "SELECT idtbcoordenador FROM bdfrota.tbcoord where matricula = '$matricula'";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                $row = mysql_fetch_array($resultado);
+                                $sql = "SELECT idtbcoordenador FROM bdcorp.tbcoord where matricula = '$matricula'";
+                                $resultado = app_query($sql) or die(app_db_error());
+                                $row = app_fetch_array($resultado);
                                 $idtbcoordenador = $row[0];
 
-                                $sql = "SELECT a.matricula, a.valor, b.nome, b.codempresa FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = '$idtbcoordenador'";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $sql = "SELECT a.matricula, a.valor, b.nome, b.codempresa FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = '$idtbcoordenador'";
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $matriculasup = $row[0];
                                     $saldosup = $row[1];
                                     $saldosup = str_replace(".", ",", $saldosup);
@@ -848,20 +848,20 @@ $orccomp = $row_coord[1];
                                     } else {
                                         $filial = 'RJ';
                                     }
-                                    $sql2 = "SELECT totcotaextra FROM bdfrota.tbsupervisor where matricula = '$matriculasup'";
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $sql2 = "SELECT totcotaextra FROM bdcorp.tbsupervisor where matricula = '$matriculasup'";
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
                                     $orccomp = $row2[0];
                                     if ($row2[0] == '' or $row2[0] == null) {
                                         $orccomp == '0,00';
                                     }
 
                                     $sql2 = "SELECT justificativa, ROUND(valor,2) as valor, idtbpedidossupcota, data FROM bdfrota.tbpedidossupcota where matricula = '$matriculasup' and flag = 0";
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
 
-                                    if (mysql_num_rows($resultado2) > 0) {
+                                    if (app_num_rows($resultado2) > 0) {
 
-                                        while ($row2 = mysql_fetch_array($resultado2)) {
+                                        while ($row2 = app_fetch_array($resultado2)) {
                                             $justificativa = $row2[0];
                                             $novoorccomp = $row2[1];
                                             $novoorccomp = str_replace(".", ",", $novoorccomp);
@@ -869,14 +869,14 @@ $orccomp = $row_coord[1];
                                             $dataehora = $row2[3];
 
                                             $sql3 = "SELECT placa, unidade FROM bdfrota.tbveiculo where matcond = '$matriculasup'";
-                                            $resultado3 = mysql_query($sql3) or die(mysql_error());
-                                            $row3 = mysql_fetch_array($resultado3);
+                                            $resultado3 = app_query($sql3) or die(app_db_error());
+                                            $row3 = app_fetch_array($resultado3);
                                             $placa = $row3[0];
                                             $unidade = $row[1];
 
                                             $sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculasup' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4; ";
-                                            $resultado6 = mysql_query($sql6) or die(mysql_error());
-                                            $row6 = mysql_fetch_array($resultado6);
+                                            $resultado6 = app_query($sql6) or die(app_db_error());
+                                            $row6 = app_fetch_array($resultado6);
                                             $ffrota = $row6[0];
                                             $ffrota = str_replace(".", ",", $ffrota);
 

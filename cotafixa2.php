@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -23,10 +23,10 @@ $cargofi = isset($_POST["cargo"]) ? $_POST["cargo"] : 'td';
 $mattecfi = isset($_POST["mattec"]) ? $_POST["mattec"] : '';
 $placatecfi = isset($_POST["placatec"]) ? $_POST["placatec"] : '';
 
-if (strftime('%A') == "domingo") {
+if (app_strftime('%A') == "domingo") {
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -95,9 +95,9 @@ header("Content-type: text/html; charset=utf-8");
                                 $stmt = "SELECT a.*, b.matcond
                                              FROM bdfrota.tbcotafixa a
                                              JOIN bdfrota.tbveiculo b ON a.placa = b.placa;";
-                                $stmt = mysqli_query($conexao05, $stmt);
+                                $stmt = app_query($conexao05, $stmt);
 
-                                while ($row = mysqli_fetch_array($stmt)) {
+                                while ($row = app_fetch_array($stmt)) {
                                     $placa = $row['placa'];
                                     $valor = $row['valor'];
                                     $matcond = $row['matcond'];
@@ -121,17 +121,17 @@ header("Content-type: text/html; charset=utf-8");
                                     $valor = $_POST['valor'];
 
                                     // Preparando a consulta SQL para evitar SQL Injection
-                                    $stmt = $conexao05->prepare("UPDATE tbcotafixa SET valor = ? WHERE placa = ?");
-                                    $stmt->bind_param("ds", $valor, $placa);  // 'd' para decimal, 's' para string
+                                    $stmt = app_prepare_strict($conexao05, "UPDATE tbcotafixa SET valor = ? WHERE placa = ?");
+                                    app_stmt_bind_param($stmt, "ds", $valor, $placa);  // 'd' para decimal, 's' para string
                                 
-                                    if ($stmt->execute()) {
+                                    if (app_stmt_execute($stmt)) {
                                         echo "<script>alert('Cota atualizada com sucesso!'); window.location.href='cotafixa.php';</script>";
                                     } else {
                                         echo "<script>alert('Erro ao atualizar: " . $stmt->error . "');</script>";
                                     }
 
-                                    $stmt->close(); // Fecha o statement
-                                    $conexao05->close(); // Fecha a conexão
+                                    app_stmt_close($stmt); // Fecha o statement
+                                    app_db_close($conexao05); // Fecha a conexão
                                 }
                                 ?>
                             </tbody>

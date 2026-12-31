@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -94,9 +94,9 @@ if($valor>$saldofrota){
 }else{
     if($cargof=='superv'){
         //selecionar tudo que ele já recebu na semana, totorccomp
-        $sql="SELECT valor, totorccomp FROM bdfrota.tbsupervisor WHERE matricula='$matpesq'; ";
-        $resultado = mysql_query($sql) or die (mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $sql="SELECT valor, totorccomp FROM bdcorp.tbsupervisor WHERE matricula='$matpesq'; ";
+        $resultado = app_query($sql) or die (app_db_error());
+        $row = app_fetch_array($resultado);
             $valorsuperv = $row[0];
             $totorccomp = $row[1];    
         
@@ -116,14 +116,14 @@ if($valor>$saldofrota){
         //print "$novosaldosup, $novototorccomp<br>";
 
 
-        $sql1 = "UPDATE bdfrota.tbsupervisor SET valor = $novosaldosup, totorccomp = $novototorccomp WHERE matricula='$matpesq';";
-        $resultado = mysql_query($sql1) or die (mysql_error());
+        $sql1 = "UPDATE bdcorp.tbsupervisor SET valor = $novosaldosup, totorccomp = $novototorccomp WHERE matricula='$matpesq';";
+        $resultado = app_query($sql1) or die (app_db_error());
         //print "$sql1";
 
         //tirar da frota
         $sql3="SELECT saldoatual, idtbsaldofrota FROM bdfrota.tbsaldofrota WHERE data_e_hora='$ultdom'; ";
-        $resultado3 = mysql_query($sql3) or die (mysql_error());
-        $row3 = mysql_fetch_array($resultado3);
+        $resultado3 = app_query($sql3) or die (app_db_error());
+        $row3 = app_fetch_array($resultado3);
             $saldofrotaant = $row3[0];
             $saldofrotaant = str_replace(",",".",$saldofrotaant);
 
@@ -136,11 +136,11 @@ if($valor>$saldofrota){
         
 
         $sql4 = "UPDATE bdfrota.tbsaldofrota SET saldoatual=$saldofrotanovo, modificadoem='$hoje' WHERE idtbsaldofrota='$idtbsaldofrota';";
-        $resultado4 = mysql_query($sql4) or die (mysql_error());
+        $resultado4 = app_query($sql4) or die (app_db_error());
         //print "$sql4<br>";
 
         $sql2="INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES ('$hoje', '$matpesq', '$mat_autor', '$valor', 4,1, '$valorsuperv');";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
         $acao = 'Enviou cota - Fundo frota';
         $flag = '2';
@@ -172,9 +172,9 @@ if($valor>$saldofrota){
         </head>";
 
     }elseif($cargof=='coord'){
-        $sql="SELECT valor, orcrecebido FROM bdfrota.tbcoord WHERE matricula='$matpesq'; ";
-        $resultado = mysql_query($sql) or die (mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $sql="SELECT valor, orcrecebido FROM bdcorp.tbcoord WHERE matricula='$matpesq'; ";
+        $resultado = app_query($sql) or die (app_db_error());
+        $row = app_fetch_array($resultado);
             $valorcoord = $row[0];
             $orcrecebido = $row[1];
         
@@ -193,14 +193,14 @@ if($valor>$saldofrota){
 
         //print "$novosaldocoord, $novoorcrecebido<br>";
 
-        $sql1 = "UPDATE bdfrota.tbcoord SET valor = $novosaldocoord, orcrecebido = $novoorcrecebido WHERE matricula='$matpesq';";
-        $resultado = mysql_query($sql1) or die (mysql_error());
+        $sql1 = "UPDATE bdcorp.tbcoord SET valor = $novosaldocoord, orcrecebido = $novoorcrecebido WHERE matricula='$matpesq';";
+        $resultado = app_query($sql1) or die (app_db_error());
         //print "$sql1<br>";
 
         //tirar da frota
         $sql3="SELECT saldoatual, idtbsaldofrota FROM bdfrota.tbsaldofrota WHERE data_e_hora='$ultdom'; ";
-        $resultado3 = mysql_query($sql3) or die (mysql_error());
-        $row3 = mysql_fetch_array($resultado3);
+        $resultado3 = app_query($sql3) or die (app_db_error());
+        $row3 = app_fetch_array($resultado3);
             $saldofrotaant = $row3[0];
             if(strpos($saldofrotaant, ",") !== false){
                 $saldofrotaant = str_replace(",",".",$saldofrotaant);
@@ -216,11 +216,11 @@ if($valor>$saldofrota){
         }
 
         $sql4 = "UPDATE bdfrota.tbsaldofrota SET saldoatual=$saldofrotanovo WHERE idtbsaldofrota='$idtbsaldofrota';";
-        $resultado4 = mysql_query($sql4) or die (mysql_error());
+        $resultado4 = app_query($sql4) or die (app_db_error());
         //print "$sql4<br>";
 
         $sql2="INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES ('$hoje', '$matpesq', '$mat_autor', '$valor', 4,1,'$valorcoord');";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
         $acao = 'Enviou cota - Fundo frota';
         $flag = '2';

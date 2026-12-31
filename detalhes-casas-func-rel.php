@@ -1,13 +1,13 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -74,9 +74,9 @@ header("Content-type: text/html; charset=utf-8");
             <?php
             $i=0;
 
-            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula;";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            while($row = mysql_fetch_array($resultado)){
+            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula;";
+            $resultado = app_query($sql) or die(app_db_error());
+            while($row = app_fetch_array($resultado)){
                 $idcoord = $row[0];
                 
                 $nomecoord = $row[1];
@@ -107,10 +107,10 @@ header("Content-type: text/html; charset=utf-8");
             $i=0;
             $idselect;
 
-            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome, a.idtbsupervisor, b.ccusto FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador;";
+            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome, a.idtbsupervisor, b.ccusto FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador;";
              
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            while($row2 = mysql_fetch_array($resultado2)){
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            while($row2 = app_fetch_array($resultado2)){
                 $matsup = $row2[0];
                 $idcoord = $row2[1];
 
@@ -175,14 +175,14 @@ header("Content-type: text/html; charset=utf-8");
                </tr>";
                         } elseif ($idtbsup == 'td') {
                             
-                $sql = "SELECT a.matricula, b.nome, CONCAT(b.endereco, ',', b.numres, '-', b.cidade, '-', b.estado) FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null and a.perfil = 0";
+                $sql = "SELECT a.matricula, b.nome, CONCAT(b.endereco, ',', b.numres, '-', b.cidade, '-', b.estado) FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null and a.perfil = 0";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
 
         $matriculatec = $row[0];
         $nometec = $row[1];
-        $endcomp = utf8_encode($row[2]); 
+        $endcomp = ($row[2]); 
 
         print "<tr>
                 <td>$matriculatec</td>
@@ -193,14 +193,14 @@ header("Content-type: text/html; charset=utf-8");
                         } else {
         
 
-                    $sql = "SELECT a.matricula, b.nome, CONCAT(b.endereco, ',', b.numres, '-', b.cidade, '-', b.estado) FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsup' and a.perfil = 0";
+                    $sql = "SELECT a.matricula, b.nome, CONCAT(b.endereco, ',', b.numres, '-', b.cidade, '-', b.estado) FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsup' and a.perfil = 0";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
 
         $matriculatec = $row[0];
         $nometec = $row[1];
-        $endcomp = utf8_encode($row[2]); 
+        $endcomp = ($row[2]); 
 
 
         print "<tr>

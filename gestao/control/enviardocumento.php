@@ -6,8 +6,11 @@ include("../../conecta2.php");
 
 $hoje= date('Y-m-d H:i:s');
 $mat_autor = $_POST['mat_autor'];
+$crlv = '';
+$crv = '';
+$certipva = '';
 
-$placaveic = $_POST['placa'];
+$placaveic = $_POST['placa'] ?? '';
 
 if(strpos($placaveic, "-") !== false){
   $placa = str_replace("-", "", $placaveic);
@@ -15,8 +18,8 @@ if(strpos($placaveic, "-") !== false){
   $placa = str_replace(" ", "", $placaveic);
 }
 
-$_UP['pasta'] = '../docs/veiculo/';
-$dir1 = './docs/veiculo/';
+$_UP['pasta'] = '../../docs/veiculo/';
+$dir1 = '../../docs/veiculo/';
  
 // Tamanho máximo do arquivo (em Bytes)
 $_UP['tamanho'] = 1024 * 1024 * 32; // 32Mb
@@ -44,7 +47,8 @@ if (is_uploaded_file($_FILES['crlv']['tmp_name'])) {
     }
  
     // Faz a verificação da extensão do arquivo
-    $extensao = strtolower(end(explode('.', $_FILES['crlv']['name'])));
+    $partes = explode('.', $_FILES['crlv']['name']);
+    $extensao = strtolower(end($partes));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         //echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     } // Faz a verificação do tamanho do arquivo
@@ -58,7 +62,7 @@ if (is_uploaded_file($_FILES['crlv']['tmp_name'])) {
         } else { 
             $nomeaux = explode(".", $_FILES['crlv']['name']);
 
-            $nomearq = str_replace(" ", "-", $nome );
+            $nomearq = str_replace(" ", "-", $nomeaux[0]);
 
             $nome_final = $placa."-".$hoje."-crlv.".$extensao;
             $crlv = $dir1.$nome_final;
@@ -85,8 +89,8 @@ if (is_uploaded_file($_FILES['crv']['tmp_name'])) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['crv']['error']]);
         exit; // Para a execução do script
     }
- 
-    $extensao = strtolower(end(explode('.', $_FILES['crv']['name'])));
+    $partes = explode('.', $_FILES['crv']['name']);
+    $extensao = strtolower(end($partes));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         //echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -99,7 +103,7 @@ if (is_uploaded_file($_FILES['crv']['tmp_name'])) {
         } else {
 
             $nomeaux = explode(".", $_FILES['crv']['name']);
-            $nomearq = str_replace(" ", "-", $nome );
+            $nomearq = str_replace(" ", "-", $nomeaux[0]);
             $nome_final = $placa."-".$hoje."-crv.".$extensao;
             $crv = $dir1.$nome_final;
         }
@@ -115,8 +119,8 @@ if (is_uploaded_file($_FILES['certipva']['tmp_name'])) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['certipva']['error']]);
         exit; // Para a execução do script
     }
- 
-    $extensao = strtolower(end(explode('.', $_FILES['certipva']['name'])));
+    $partes = explode('.', $_FILES['certipva']['name']);
+    $extensao = strtolower(end($partes));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -129,7 +133,7 @@ if (is_uploaded_file($_FILES['certipva']['tmp_name'])) {
         } else {  
 
             $nomeaux = explode(".", $_FILES['certipva']['name']);
-            $nomearq = str_replace(" ", "-", $nome );
+            $nomearq = str_replace(" ", "-", $nomeaux[0]);
             $nome_final = $placa."-".$hoje."-certipva.".$extensao;
             $certipva = $dir1.$nome_final;
         }
@@ -139,27 +143,27 @@ if (is_uploaded_file($_FILES['certipva']['tmp_name'])) {
 }
 
 $sql="SELECT * from bdfrota.tbveicdocs WHERE placa = '$placa' ";
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-$linhas = mysqli_num_rows($resultado);
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+$linhas = app_num_rows($resultado);
 
 if($linhas <=0){
   $sql1 = "INSERT INTO bdfrota.tbveicdocs (placa, crlv, crv, cert_ipva) VALUES ('$placa', '$crlv','$crv','$certipva') ";
-  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 //print $sql1;
 
 }else{
   $sql1 = "UPDATE bdfrota.tbveicdocs SET crlv='$crlv', crv='$crv', cert_ipva='$certipva' WHERE placa= '$placa'";
-  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 //print $sql1;
 }
 
 //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa);
 $acao='Enviou documentos de veiculo';
 $tipo = 'cadastro';
-$logresult = enviarlognovo($hoje, $acao, '', $matricula, $tipo, $placa);
+$logresult = enviarlognovo($hoje, $acao, '', $mat_autor, $tipo, $placa);
 
 echo "<script> window.alert('Documentos enviados com sucesso.');  window.location=\"../listagemveiculos.php\" </script>";
 
-//mysqli_close($conexao);
+//app_db_close($conexao);
 ?>

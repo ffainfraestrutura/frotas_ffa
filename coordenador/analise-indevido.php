@@ -10,10 +10,10 @@ include_once "../func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
 // Determina o início da semana (segunda-feira)
-if (strftime('%A') == "domingo") {
+if (app_strftime('%A') == "domingo") {
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -123,15 +123,15 @@ if (strftime('%A') == "domingo") {
                                 <?php
                                 // Buscar técnicos do coordenador
                                 $sql = "SELECT u.matricula, f.nome, f.codempresa 
-                                        FROM bdfrota.tbusuario u
-                                        JOIN bdaniel.tbfuncionario f ON u.matricula = f.matricula
-                                        JOIN bdfrota.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
-                                        JOIN bdfrota.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
+                                        FROM bdcorp.tbusuario u
+                                        JOIN bdcorp.tbfuncionario f ON u.matricula = f.matricula
+                                        JOIN bdcorp.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
+                                        JOIN bdcorp.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
                                         WHERE c.matricula = '$matricula'";
 
-                                $resultado = mysql_query($sql) or die(mysql_error());
+                                $resultado = app_query($sql) or die(app_db_error());
                                 
-                                while ($row = mysql_fetch_array($resultado)) {
+                                while ($row = app_fetch_array($resultado)) {
                                     $matriculatec = $row[0];
                                     $nometec = $row[1];
                                     $codempresa = $row[2];
@@ -160,8 +160,8 @@ if (strftime('%A') == "domingo") {
                                             ORDER BY data DESC, idtbsaldo DESC
                                             LIMIT 1;";
                                     
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
 
                                     $saldotec = $row2[0];
                                     $saldotec = str_replace(".", ",", $saldotec);
@@ -181,8 +181,8 @@ if (strftime('%A') == "domingo") {
                                                        WHERE matricula = '$matriculatec' 
                                                        AND data >= '$segunda 00:00:00' 
                                                        AND data <= '$domingo 23:59:59'";
-                                    $resultado_totalextra = mysql_query($sql_totalextra) or die(mysql_error());
-                                    $row_totalextra = mysql_fetch_array($resultado_totalextra);
+                                    $resultado_totalextra = app_query($sql_totalextra) or die(app_db_error());
+                                    $row_totalextra = app_fetch_array($resultado_totalextra);
                                     $totalextra = $row_totalextra[0];
 
                                     if ($totalextra < 0) {
@@ -191,8 +191,8 @@ if (strftime('%A') == "domingo") {
 
                                     // Buscar placa
                                     $sql2 = "SELECT placa,unidade FROM bdfrota.tbveiculo where matcond = '$matriculatec'";
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
                                     $placa = $row2[0];
                                     $unidade = $row2[1];
 
@@ -207,10 +207,10 @@ if (strftime('%A') == "domingo") {
                                                 AND data <= '$hoje 23:59:59' 
                                                 AND desctec is null 
                                                 AND frota <> 1";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
 
-                                        if (mysql_num_rows($resultado2) > 0) {
-                                            while ($row3 = mysql_fetch_array($resultado2)) {
+                                        if (app_num_rows($resultado2) > 0) {
+                                            while ($row3 = app_fetch_array($resultado2)) {
                                                 $justificativa = $row3[0];
                                                 $novoorccomp = $row3[1];
                                                 $valorpedido = $novoorccomp;
@@ -256,20 +256,20 @@ if (strftime('%A') == "domingo") {
                                                 if ($status == 'Indevido') {
                                                     // Buscar remanejamentos
                                                     $sql4 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where matricula='$matriculatec' AND data_e_hora BETWEEN '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1;";
-                                                    $resultado4 = mysql_query($sql4) or die(mysql_error());
-                                                    $row4 = mysql_fetch_array($resultado4);
+                                                    $resultado4 = app_query($sql4) or die(app_db_error());
+                                                    $row4 = app_fetch_array($resultado4);
                                                     $remanejpositivo = $row4[0];
 
                                                     $sql5 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where matricula='$matriculatec' AND data_e_hora BETWEEN '$useg 00:00:00' AND '$data 23:59:59' AND tipo=0;";
-                                                    $resultado5 = mysql_query($sql5) or die(mysql_error());
-                                                    $row5 = mysql_fetch_array($resultado5);
+                                                    $resultado5 = app_query($sql5) or die(app_db_error());
+                                                    $row5 = app_fetch_array($resultado5);
                                                     $remanejnegativo = $row5[0];
 
                                                     $saldoremanej = $remanejpositivo - $remanejnegativo;
 
                                                     $sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where matricula='$matriculatec' AND data_e_hora BETWEEN '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4; ";
-                                                    $resultado6 = mysql_query($sql6) or die(mysql_error());
-                                                    $row6 = mysql_fetch_array($resultado6);
+                                                    $resultado6 = app_query($sql6) or die(app_db_error());
+                                                    $row6 = app_fetch_array($resultado6);
                                                     $ffrota = $row6[0];
                                                     $ffrota = str_replace(".", ",", $ffrota);
 

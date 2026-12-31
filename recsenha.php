@@ -37,6 +37,7 @@
                                             </div>
                                             <div class="d-grid mt-4 mb-0">
                                                 <button class="btn btn-primary btn-block">Recuperar</button>
+                                                <a href="./index.php" class="btn btn-outline-secondary mt-2">Voltar</a>
                                             </div>
                                         </form>
                                          </div> 

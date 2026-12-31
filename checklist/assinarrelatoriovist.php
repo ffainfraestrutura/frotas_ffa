@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil <> '0' && $perfil <>'1' && $perfil<>'2' && $perfil<>'3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -42,7 +42,7 @@ header("Content-type: text/html; charset=utf-8");
 } ;*/
 //window.location='../../assinaturas/assinatura.php'
 
-$filename= "http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula1.png";
+$filename= "https://files.painel-telecom.com/assinaturas//$matricula1.png";
 $file_headers = @get_headers($filename);
 
 if($file_headers[0] == 'HTTP/1.0 404 Not Found'){

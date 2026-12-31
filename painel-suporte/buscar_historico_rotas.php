@@ -5,7 +5,7 @@ ini_set('display_errors', 0);
 
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 // Limpa qualquer output anterior
 ob_start();
@@ -23,12 +23,12 @@ error_log("[buscar_historico_rotas] Iniciando busca - POST: " . print_r($_POST, 
 
 try {
     // Captura os filtros do POST
-    $matricula = isset($_POST['matricula']) ? mysql_real_escape_string($_POST['matricula']) : '';
-    $tabela = isset($_POST['tabela']) ? mysql_real_escape_string($_POST['tabela']) : '';
-    $acao = isset($_POST['acao']) ? mysql_real_escape_string($_POST['acao']) : '';
-    $dataInicio = isset($_POST['data_inicio']) ? mysql_real_escape_string($_POST['data_inicio']) : '';
-    $dataFim = isset($_POST['data_fim']) ? mysql_real_escape_string($_POST['data_fim']) : '';
-    $registro_id = isset($_POST['registro_id']) ? mysql_real_escape_string($_POST['registro_id']) : '';
+    $matricula = isset($_POST['matricula']) ? app_escape_string($_POST['matricula']) : '';
+    $tabela = isset($_POST['tabela']) ? app_escape_string($_POST['tabela']) : '';
+    $acao = isset($_POST['acao']) ? app_escape_string($_POST['acao']) : '';
+    $dataInicio = isset($_POST['data_inicio']) ? app_escape_string($_POST['data_inicio']) : '';
+    $dataFim = isset($_POST['data_fim']) ? app_escape_string($_POST['data_fim']) : '';
+    $registro_id = isset($_POST['registro_id']) ? app_escape_string($_POST['registro_id']) : '';
 
     // Monta a query base
     $sql = "SELECT 
@@ -81,21 +81,21 @@ try {
     error_log("[buscar_historico_rotas] SQL: " . $sql);
 
     // Executa a query
-    $resultado = mysql_query($sql);
+    $resultado = app_query($sql);
 
     if (!$resultado) {
-        $erro = mysql_error();
+        $erro = app_db_error();
         error_log("[buscar_historico_rotas] Erro MySQL: " . $erro);
         throw new Exception('Erro ao buscar histórico: ' . $erro . ' | SQL: ' . $sql);
     }
 
     // Log do número de resultados
-    $numRows = mysql_num_rows($resultado);
+    $numRows = app_num_rows($resultado);
     error_log("[buscar_historico_rotas] Registros encontrados: " . $numRows);
 
     // Monta o array de resultados
     $dados = array();
-    while ($row = mysql_fetch_assoc($resultado)) {
+    while ($row = app_fetch_assoc($resultado)) {
         // Decodifica os JSONs para melhor visualização
         $dadosAnteriores = '';
         $dadosNovos = '';

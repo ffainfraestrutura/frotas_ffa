@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -54,13 +54,13 @@ $kmprojini = $_POST["kmprojini"];
 $orcsematu = $_POST["orcsematu"];
     
 
-    $sql = "SELECT valor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT valor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldosup = $row[0];
    
     $sql = "UPDATE bdfrota.tbpedidostec SET frota = 1 where idtbpedidostec = $id";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
     $acao = 'Cota enviada para frota';
     $flag = '2';

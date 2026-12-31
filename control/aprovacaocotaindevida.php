@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -67,9 +67,9 @@ if ($kmproj > $kmos or $justsup <> '') {
 } else {
     $cota_validade = '0';
 }
-$sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matriculaf'";
-$resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-$rowaux = mysql_fetch_array($resultadoaux);
+$sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matriculaf'";
+$resultadoaux = app_query($sqlaux) or die(app_db_error());
+$rowaux = app_fetch_array($resultadoaux);
 $ccusto = $rowaux[0];
     
 // Valor máximo padrão
@@ -105,16 +105,16 @@ $valdesc = $valor;
 if ($desc == 'nao') {
 
  $sql = "UPDATE bdfrota.tbpedidostec SET valsup = '$valor', justsup = '$justsup' where idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
 echo"<script language='javascript' type='text/javascript'>window.location=\"./escalonarpedidoind.php?idpedido=$id\"</script>";
 exit();
 }
 
 
-    $sql = "SELECT valor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT valor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldosup = $row[0];
 
 if ($valor > $saldosup) {
@@ -128,17 +128,17 @@ if ($desc == 'sim') {
              
         $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao', valorinserido = $valorainserir where idtbpedidostec = $id";
         //echo "$sql <br>";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
      
 
         $sql = "INSERT INTO bdfrota.tbcotaextraindevida (matricula, valdesc, idpedidotec, matsup, parcial) SELECT matricula, '$valdesc', '$id', '$matricula', '0' FROM bdfrota.tbpedidostec WHERE idtbpedidostec = $id";
         //echo "$sql <br>";
-        $resultado = mysql_query($sql) or die (mysql_error());
+        $resultado = app_query($sql) or die (app_db_error());
 
 
         $sql = "UPDATE bdfrota.tbpedidostec SET desctec = '1' where idtbpedidostec = $id";
         //echo "$sql <br>";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
             $acao = 'desconto gerado';
             $flag = '2';

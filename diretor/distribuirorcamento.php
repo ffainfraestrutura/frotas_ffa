@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -68,9 +68,9 @@ header("Content-type: text/html; charset=utf-8");
                 <h1 class="h1 pt-2 pb-2"> Orçamento Coordenadores </h1>
                 <?php
 
-                $sql1 = "SELECT orcrecebido, valor FROM bdfrota.tbgerente where matricula = '$matricula'";
-                $resultado1 = mysql_query($sql1) or die(mysql_error());
-                $row1 = mysql_fetch_array($resultado1);
+                $sql1 = "SELECT orcrecebido, valor FROM bdcorp.tbgerente where matricula = '$matricula'";
+                $resultado1 = app_query($sql1) or die(app_db_error());
+                $row1 = app_fetch_array($resultado1);
                 $orccomp = $row1[0];
                 $valorc = $row1[1];
 
@@ -102,18 +102,18 @@ header("Content-type: text/html; charset=utf-8");
                                         ROUND(coord.valor, 2) AS saldo,
                                         ROUND(coord.totorccomp, 2) AS valrec
                                     FROM
-                                        bdaniel.tbfuncionario func 
+                                        bdcorp.tbfuncionario func 
                                             JOIN
-                                        bdfrota.tbcoord coord ON coord.matricula = func.matricula
+                                        bdcorp.tbcoord coord ON coord.matricula = func.matricula
                                             JOIN
-                                        bdfrota.tbgerente ger ON ger.idtbgerente = coord.idtbgerente
+                                        bdcorp.tbgerente ger ON ger.idtbgerente = coord.idtbgerente
                                     WHERE
                                         ger.matricula = '$matricula'
                                         AND func.status != 'demitido'";
 
-                            $resultado = mysql_query($sql) or die(mysql_error());
+                            $resultado = app_query($sql) or die(app_db_error());
 
-                            while ($row = mysql_fetch_array($resultado)) {
+                            while ($row = app_fetch_array($resultado)) {
                                 $matriculasup = $row[0];
                                 $nomesup = $row[1];
                                 $saldo = $row[2];

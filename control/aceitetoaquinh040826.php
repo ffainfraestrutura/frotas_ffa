@@ -2,7 +2,7 @@
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
 $data = date('Y-m-d');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -18,25 +18,25 @@ $decisao = $_POST['decisao'];
 try {
     foreach ($aceite as $id) {
         $sql = "UPDATE bdfrota.tbtoaqui SET aceite = '$decisao', dthoraaceite = '$hoje' WHERE idtbtoaqui = '$id'";
-        $resultado = mysql_query($sql);
+        $resultado = app_query($sql);
         if (!$resultado) {
-            throw new Exception('Erro ao atualizar registro: ' . mysql_error());
+            throw new Exception('Erro ao atualizar registro: ' . app_db_error());
         }
         echo "Registro $id atualizado com decisão $decisao.<br>";
 
         if ($decisao == '1') {
-            $mysqli2 = new mysqli("10.17.0.5", "blvp", "@F3r7n6c2", "bdaniel");
-            if ($mysqli2->connect_error) {
-                throw new Exception('Erro na conexão com o banco de dados: ' . $mysqli2->connect_error);
+            $mysqli2 = app_db('PONTO');
+            if (app_db_error($mysqli2)) {
+                throw new Exception('Erro na conexão com o banco de dados: ' . app_db_error($mysqli2));
             }
 
             $sql = "SELECT matricula, motivo, obs, latitude, longitude, TIME(hora) as hora, DATE(data) as data, endereco FROM bdfrota.tbtoaqui WHERE idtbtoaqui = '$id'";
-            $result = $mysqli2->query($sql);
+            $result = app_query($mysqli2, $sql);
             if (!$result) {
-                throw new Exception('Erro ao buscar detalhes do registro: ' . $mysqli2->error);
+                throw new Exception('Erro ao buscar detalhes do registro: ' . app_db_error($mysqli2));
             }
 
-            while ($row = $result->fetch_assoc()) {
+            while ($row = app_fetch_assoc($result)) {
                 $acao = 'aceitou endereco';
                 $flag = '1';
                 $logresult = enviarlog($hoje, $acao, $flag, $row['matricula'], $matricula, '', '');
@@ -54,43 +54,43 @@ try {
                 if ($endereco == '') {
                     $insert_sql = "INSERT INTO bdfrota.tberroosrota (endereco, provedor, data, eta, fim, numero_de_ordem, flag) 
                                    VALUES('$endereco', '$matricula', '$datap', '$eta', '$fim', '$numero_de_ordem', '0')";
-                    $mysqli2->query($insert_sql);
+                    app_query($mysqli2, $insert_sql);
                     //echo "ERRO NO ACEITE para o registro $id.<br>";
                     echo "<script language='javascript' type='text/javascript'>alert('ERRO NO ACEITE');window.location=\"../aceitetoaqui.php\"</script>";
                     exit();
                 }
 
-                $segunda_query = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matricula'";
-                $resultado_segunda_query = $mysqli2->query($segunda_query);
+                $segunda_query = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matricula'";
+                $resultado_segunda_query = app_query($mysqli2, $segunda_query);
                 if (!$resultado_segunda_query) {
-                    throw new Exception('Erro ao buscar centro de custo: ' . $mysqli2->error);
+                    throw new Exception('Erro ao buscar centro de custo: ' . app_db_error($mysqli2));
                 }
 
                 if ($resultado_segunda_query) {
-                    $row_segunda_query = $resultado_segunda_query->fetch_assoc();
+                    $row_segunda_query = app_fetch_assoc($resultado_segunda_query);
                     $ccusto = $row_segunda_query['ccusto'];
                     //echo "Centro de custo para matrícula $matricula: $ccusto.<br>";
 
                     if (stripos($ccusto, 'Claro') !== false) {
                         $insert_sql = "INSERT INTO bdfrota.tbosrotalatlong (endereco, data, eta, fim, latitude, longitude, matricula, numero_de_ordem) 
                                        VALUES('$endereco', '$datap', '$eta', '$fim', '$latitude', '$longitude', '$matricula', '$numero_de_ordem')";
-                        if (!$mysqli2->query($insert_sql)) {
-                            throw new Exception('Erro ao inserir registro em tbosrotalatlong: ' . $mysqli2->error);
+                        if (!app_query($mysqli2, $insert_sql)) {
+                            throw new Exception('Erro ao inserir registro em tbosrotalatlong: ' . app_db_error($mysqli2));
                         }
                         //echo "Registro inserido na tabela tbosrotalatlong para matrícula $matricula.<br>";
 
-                        inserirCasa($matricula, $datap, "bdaniel", "bdfrota", "tbosrotalatlong");
+                        inserirCasa($matricula, $datap, "bdcorp", "bdfrota", "tbosrotalatlong");
                     } else {
                         $insert_sql = "INSERT INTO bdfrota.tbosrota (endereco, data, eta, fim, latitude, longitude, matricula, numero_de_ordem) 
                                        VALUES('$endereco', '$datap', '$eta', '$fim', '$latitude', '$longitude', '$matricula', '$numero_de_ordem')";
-                        if (!$mysqli2->query($insert_sql)) {
-                            throw new Exception('Erro ao inserir registro em tbosrota: ' . $mysqli2->error);
+                        if (!app_query($mysqli2, $insert_sql)) {
+                            throw new Exception('Erro ao inserir registro em tbosrota: ' . app_db_error($mysqli2));
                         }
                         //echo "Registro inserido na tabela tbosrota para matrícula $matricula.<br>";
 
-                        inserirCasa($matricula, $datap, "bdaniel", "bdfrota", "tbosrota");
+                        inserirCasa($matricula, $datap, "bdcorp", "bdfrota", "tbosrota");
                     }
-                    $mysqli2->close();
+                    app_db_close($mysqli2);
                 } else {
                     //echo "Erro ao executar a segunda query para matrícula $matricula.<br>";
                 }
@@ -99,16 +99,16 @@ try {
     }
 
     foreach ($aceite as $id) {
-        $sql = "SELECT bdfrota.tbtoaqui.matricula, DATE(bdfrota.tbtoaqui.data) as data, time(bdfrota.tbtoaqui.hora) as hora, bdaniel.tbfuncionario.ccusto 
+        $sql = "SELECT bdfrota.tbtoaqui.matricula, DATE(bdfrota.tbtoaqui.data) as data, time(bdfrota.tbtoaqui.hora) as hora, bdcorp.tbfuncionario.ccusto 
                 FROM bdfrota.tbtoaqui 
-                INNER JOIN bdaniel.tbfuncionario ON bdfrota.tbtoaqui.matricula = bdaniel.tbfuncionario.matricula 
+                INNER JOIN bdcorp.tbfuncionario ON bdfrota.tbtoaqui.matricula = bdcorp.tbfuncionario.matricula 
                 WHERE idtbtoaqui = '$id'";
-        $resultado = mysql_query($sql);
+        $resultado = app_query($sql);
         if (!$resultado) {
-            throw new Exception('Erro ao buscar dados para cálculo de rota: ' . mysql_error());
+            throw new Exception('Erro ao buscar dados para cálculo de rota: ' . app_db_error());
         }
 
-        while ($row = mysql_fetch_assoc($resultado)) {
+        while ($row = app_fetch_assoc($resultado)) {
             if (stripos($row['ccusto'], 'Claro') !== false) {
                 calcularRotaDia($row['matricula'], $row['data'], $row['hora'], 'tbosrotalatlong');
             } else {
@@ -127,15 +127,15 @@ try {
 function inserirCasa($matricula, $data, $db1, $db2, $table)
 {
     try {
-        $conn = new mysqli("10.17.0.5", "blvp", "@F3r7n6c2", $db2);
-        if ($conn->connect_error) {
-            throw new Exception('Erro na conexão com o banco de dados: ' . $conn->connect_error);
+        $conn = app_db_for_name($db2);
+        if (app_db_error($conn)) {
+            throw new Exception('Erro na conexão com o banco de dados: ' . app_db_error($conn));
         }
         $sqlViagens = "SELECT th.endereco_hotel, dataini, datafim FROM bdviagem.tbsolviagem tsv join bdviagem.tbhoteis th on tsv.idhotel = th.idhotel WHERE matfuncionario = '$matricula' AND '$data' BETWEEN dataini AND datafim and tsv.aceite_do_diretor = 4;";
-        $resultViagem = $conn->query($sqlViagens);
-        if ($resultViagem->num_rows != 0) {
-            $rowViagem = $resultViagem->fetch_assoc();
-            $enderecoHotel = $conn->real_escape_string($rowViagem['endereco_hotel']);
+        $resultViagem = app_query($conn, $sqlViagens);
+        if (app_num_rows($resultViagem) != 0) {
+            $rowViagem = app_fetch_assoc($resultViagem);
+            $enderecoHotel = app_escape_string($conn, $rowViagem['endereco_hotel']);
 
             $accessToken = "pk.eyJ1IjoiZnJhbmNhY2ZhYmlvIiwiYSI6ImNsbGNuNHdzcTAyZGYzc28wOTBweTYxaDQifQ.rNTUHVPlUEITsHMYOZvxMA"; // Substitua pelo seu token do Mapbox
 
@@ -158,56 +158,56 @@ function inserirCasa($matricula, $data, $db1, $db2, $table)
                 $longitudeHotel = null;
             }
             $sql2 = "SELECT * FROM $db2.$table WHERE matricula = '$matricula' and numero_de_ordem = 'Viagem' and data = '$data'";
-            $result2 = $conn->query($sql2);
-            if ($result2->num_rows === 0) {
+            $result2 = app_query($conn, $sql2);
+            if (app_num_rows($result2) === 0) {
                 $dateToday = new DateTime($data, new DateTimeZone('America/Sao_Paulo'));
                 $dataIni = new DateTime($rowViagem['dataini'], new DateTimeZone('America/Sao_Paulo'));
                 $dataFim = new DateTime($rowViagem['datafim'], new DateTimeZone('America/Sao_Paulo'));
                 if ($dateToday == $dataIni) {
-                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT CONCAT(endereco, ',', numres, '-', cidade, '-', estado), nome, '$data', '00:00:01', '00:00:01', 'CASA', matricula, latitude, longitude, '0' FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                    $result2 = $conn->query($sql2);
+                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT CONCAT(endereco, ',', numres, '-', cidade, '-', estado), nome, '$data', '00:00:01', '00:00:01', 'CASA', matricula, latitude, longitude, '0' FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                    $result2 = app_query($conn, $sql2);
                     echo "$sql2";
                 } else {
-                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT '$enderecoHotel', nome, '$data', '00:00:01', '00:00:01', 'Viagem', matricula, $latitudeHotel, $longitudeHotel, '0' FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                    $result2 = $conn->query($sql2);
+                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT '$enderecoHotel', nome, '$data', '00:00:01', '00:00:01', 'Viagem', matricula, $latitudeHotel, $longitudeHotel, '0' FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                    $result2 = app_query($conn, $sql2);
                     echo "$sql2";
                 }
 
                 if ($dateToday == $dataFim) {
-                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT CONCAT(endereco, ',', numres, '-', cidade, '-', estado), nome, '$data', '23:59:59', '23:59:59', 'CASA', matricula, latitude, longitude, '0' FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                    $result2 = $conn->query($sql2);
+                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT CONCAT(endereco, ',', numres, '-', cidade, '-', estado), nome, '$data', '23:59:59', '23:59:59', 'CASA', matricula, latitude, longitude, '0' FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                    $result2 = app_query($conn, $sql2);
                     echo "$sql2";
                 } else {
-                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT '$enderecoHotel', nome, '$data', '23:59:59', '23:59:59', 'Viagem', matricula, $latitudeHotel, $longitudeHotel, '0' FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                    $result2 = $conn->query($sql2);
+                    $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) SELECT '$enderecoHotel', nome, '$data', '23:59:59', '23:59:59', 'Viagem', matricula, $latitudeHotel, $longitudeHotel, '0' FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                    $result2 = app_query($conn, $sql2);
                     echo "$sql2";
                 }
             }
         } else {
             $sql2 = "SELECT * FROM $db2.$table WHERE matricula = '$matricula' and numero_de_ordem = 'CASA' and data = '$data'";
-            $result2 = $conn->query($sql2);
+            $result2 = app_query($conn, $sql2);
             if (!$result2) {
-                throw new Exception('Erro ao verificar registros "CASA": ' . $conn->error);
+                throw new Exception('Erro ao verificar registros "CASA": ' . app_db_error($conn));
             }
 
-            if ($result2->num_rows == '0') {
+            if (app_num_rows($result2) == '0') {
                 $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) 
                      SELECT CONCAT(endereco, ',', numres, '-', cidade, '-', estado), nome, '$data', '00:00:01', '00:00:01', 'CASA', matricula, latitude, longitude, '0' 
                      FROM $db1.tbfuncionario WHERE matricula = '$matricula'";
-                if (!$conn->query($sql2)) {
-                    throw new Exception('Erro ao inserir registro "CASA" no início do dia: ' . $conn->error);
+                if (!app_query($conn, $sql2)) {
+                    throw new Exception('Erro ao inserir registro "CASA" no início do dia: ' . app_db_error($conn));
                 }
                 //echo "Registro 'CASA' inserido no início do dia para matrícula $matricula.<br>";
 
                 $sql2 = "INSERT INTO $db2.$table (endereco, provedor, data, eta, fim, numero_de_ordem, matricula, latitude, longitude, kmrota) 
                      SELECT CONCAT(endereco, ',', numres, '-', cidade, '-', estado), nome, '$data', '23:59:59', '23:59:59', 'CASA', matricula, latitude, longitude, '0' 
                      FROM $db1.tbfuncionario WHERE matricula = '$matricula'";
-                if (!$conn->query($sql2)) {
-                    throw new Exception('Erro ao inserir registro "CASA" no final do dia: ' . $conn->error);
+                if (!app_query($conn, $sql2)) {
+                    throw new Exception('Erro ao inserir registro "CASA" no final do dia: ' . app_db_error($conn));
                 }
                 //echo "Registro 'CASA' inserido no final do dia para matrícula $matricula.<br>";
             }
-            $conn->close();
+            app_db_close($conn);
         }
     } catch (Exception $e) {
         echo 'Erro: ' . $e->getMessage();
@@ -217,9 +217,9 @@ function inserirCasa($matricula, $data, $db1, $db2, $table)
 function calcularRotaDia($matricula, $data, $hora, $table)
 {
     try {
-        $conn = new mysqli("10.17.0.5", "blvp", "@F3r7n6c2", "bdfrota");
-        if ($conn->connect_error) {
-            throw new Exception('Erro na conexão com o banco de dados: ' . $conn->connect_error);
+        $conn = app_db('FROTAS');
+        if (app_db_error($conn)) {
+            throw new Exception('Erro na conexão com o banco de dados: ' . app_db_error($conn));
         }
 
         $hoje = $data;
@@ -227,19 +227,19 @@ function calcularRotaDia($matricula, $data, $hora, $table)
         $segunda = $dataIniSem->format('N') == 1 ? $hoje : date('Y-m-d', strtotime('last monday'));
 
         $sqlDatasMatriculas = "SELECT matricula, '$hoje' as dia FROM $table WHERE data = '$hoje' AND matricula = '$matricula' GROUP BY matricula";
-        $resultDatasMatriculas = $conn->query($sqlDatasMatriculas);
+        $resultDatasMatriculas = app_query($conn, $sqlDatasMatriculas);
         if (!$resultDatasMatriculas) {
-            throw new Exception('Erro ao buscar datas e matrículas: ' . $conn->error);
+            throw new Exception('Erro ao buscar datas e matrículas: ' . app_db_error($conn));
         }
 
-        if ($resultDatasMatriculas->num_rows > 0) {
-            while ($row = $resultDatasMatriculas->fetch_assoc()) {
+        if (app_num_rows($resultDatasMatriculas) > 0) {
+            while ($row = app_fetch_assoc($resultDatasMatriculas)) {
                 $matricula = $row['matricula'];
                 $dataReferencia = $row['dia'];
                 $sqlSaldoSeg = "SELECT * FROM tbsaldo WHERE data = '$segunda' AND matricula = '$matricula'";
-                $resultSaldoSeg = $conn->query($sqlSaldoSeg);
+                $resultSaldoSeg = app_query($conn, $sqlSaldoSeg);
                 if (!$resultSaldoSeg) {
-                    throw new Exception('Erro ao buscar saldo: ' . $conn->error);
+                    throw new Exception('Erro ao buscar saldo: ' . app_db_error($conn));
                 }
 
                 $dataInicio = new DateTime($dataReferencia);
@@ -254,15 +254,15 @@ function calcularRotaDia($matricula, $data, $hora, $table)
     CAST(REPLACE(longitude, ',', '.') AS DECIMAL) >= -60.0 AND
     CAST(REPLACE(longitude, ',', '.') AS DECIMAL) <= -35.0)
                                    GROUP BY eta ORDER BY eta";
-                $resultCoordenadas = $conn->query($sqlCoordenadas);
+                $resultCoordenadas = app_query($conn, $sqlCoordenadas);
                 if (!$resultCoordenadas) {
-                    throw new Exception('Erro ao buscar coordenadas: ' . $conn->error);
+                    throw new Exception('Erro ao buscar coordenadas: ' . app_db_error($conn));
                 }
 
-                if ($resultCoordenadas->num_rows > 0) {
+                if (app_num_rows($resultCoordenadas) > 0) {
                     $coordenadas = array();
                     $distanciaDia = 0;
-                    while ($rowCoordenadas = $resultCoordenadas->fetch_assoc()) {
+                    while ($rowCoordenadas = app_fetch_assoc($resultCoordenadas)) {
                         $coordenadas[] = $rowCoordenadas;
                     }
 
@@ -313,10 +313,10 @@ function calcularRotaDia($matricula, $data, $hora, $table)
                             //echo "------------- $updateSQL -----------------";
 
                             // Execute a instrução SQL de UPDATE
-                            if ($conn->query($updateSQL) === TRUE) {
+                            if (app_query($conn, $updateSQL) === TRUE) {
                                 //echo "Registro atualizado com sucesso para lat=$destinoLat e lon=$destinoLong.";
                             } else {
-                                echo "Erro ao atualizar o registro: " . $conn->error;
+                                echo "Erro ao atualizar o registro: " . app_db_error($conn);
                             }
 
                             $distanciaDia += $distanceKm;
@@ -335,28 +335,28 @@ function calcularRotaDia($matricula, $data, $hora, $table)
 
                 foreach ($distanciasDia as $data => $kmsRodadosDia) {
                     $sqlInsertKmsRodados = "INSERT INTO tbkmrodadosdia (matricula, dia, kmsrodados) VALUES ('$matricula', '$data', $kmsRodadosDia) ON DUPLICATE KEY UPDATE kmsrodados = VALUES(kmsrodados)";
-                    if (!$conn->query($sqlInsertKmsRodados)) {
-                        throw new Exception('Erro ao inserir km rodados: ' . $conn->error);
+                    if (!app_query($conn, $sqlInsertKmsRodados)) {
+                        throw new Exception('Erro ao inserir km rodados: ' . app_db_error($conn));
                     }
                     //echo "Quilômetros rodados no dia $data: $kmsRodadosDia km para a matrícula $matricula.<br>";
 
                     $datahoradia = date("Y-m-d H:i:s");
                     $sqlaux = "SELECT * FROM bdfrota.tbtbultimaos WHERE matricula = '$matricula'";
-                    $resultaux = $conn->query($sqlaux);
+                    $resultaux = app_query($conn, $sqlaux);
                     if (!$resultaux) {
-                        throw new Exception('Erro ao verificar registro de última atualização: ' . $conn->error);
+                        throw new Exception('Erro ao verificar registro de última atualização: ' . app_db_error($conn));
                     }
 
-                    if ($resultaux->num_rows <= 0) {
+                    if (app_num_rows($resultaux) <= 0) {
                         $sqlInsertLog = "INSERT INTO bdfrota.tbtbultimaos (matricula, ultimaatt) VALUES ('$matricula', '$datahoradia')";
-                        if (!$conn->query($sqlInsertLog)) {
-                            throw new Exception('Erro ao inserir registro de última atualização: ' . $conn->error);
+                        if (!app_query($conn, $sqlInsertLog)) {
+                            throw new Exception('Erro ao inserir registro de última atualização: ' . app_db_error($conn));
                         }
                         //echo "Registro de última atualização inserido para a matrícula $matricula.<br>";
                     } else {
                         $sqlUpdateLog = "UPDATE bdfrota.tbtbultimaos SET ultimaatt = '$datahoradia' WHERE matricula = '$matricula'";
-                        if (!$conn->query($sqlUpdateLog)) {
-                            throw new Exception('Erro ao atualizar registro de última atualização: ' . $conn->error);
+                        if (!app_query($conn, $sqlUpdateLog)) {
+                            throw new Exception('Erro ao atualizar registro de última atualização: ' . app_db_error($conn));
                         }
                         // echo "Registro de última atualização atualizado para a matrícula $matricula.<br>";
                     }
@@ -371,8 +371,8 @@ function calcularRotaDia($matricula, $data, $hora, $table)
                                     HAVING COUNT(*) > 1
                                  ) t2
                                  ON t1.matricula = t2.matricula AND t1.dia = t2.dia AND t1.idtbkmrodadosdia = t2.min_id;";
-                    if (!$conn->query($sqlattOS)) {
-                        throw new Exception('Erro ao remover registros duplicados: ' . $conn->error);
+                    if (!app_query($conn, $sqlattOS)) {
+                        throw new Exception('Erro ao remover registros duplicados: ' . app_db_error($conn));
                     }
                     //echo "Registros duplicados removidos para a matrícula $matricula entre $segunda e $hoje.<br>";
 
@@ -391,12 +391,12 @@ function calcularRotaDia($matricula, $data, $hora, $table)
                                          SET kr.kmsrodados = kr.kmsrodados - ke.kmsedit_sub + ke.kmsedit_sum
                                          WHERE kr.dia >= '$hoje' AND kr.dia <= '$hoje'
                                          AND ke.matricula IS NOT NULL;";
-                    if (!$conn->query($sqlattkmstirados)) {
-                        throw new Exception('Erro ao ajustar quilômetros rodados: ' . $conn->error);
+                    if (!app_query($conn, $sqlattkmstirados)) {
+                        throw new Exception('Erro ao ajustar quilômetros rodados: ' . app_db_error($conn));
                     }
                     //echo "Quilômetros rodados ajustados para a matrícula $matricula no dia $hoje.<br>";
 
-                    if ($resultSaldoSeg->num_rows > 0) {
+                    if (app_num_rows($resultSaldoSeg) > 0) {
                         $sqlattKMOS = "UPDATE tbsaldo AS s
                                        JOIN (
                                             SELECT matricula, ROUND(SUM(kmsrodados),2) AS kms
@@ -408,8 +408,8 @@ function calcularRotaDia($matricula, $data, $hora, $table)
                                        ON s.matricula = subq.matricula
                                        SET s.kmosatual = subq.kms
                                        WHERE s.data = '$segunda'";
-                        if (!$conn->query($sqlattKMOS)) {
-                            throw new Exception('Erro ao atualizar saldo de quilômetros: ' . $conn->error);
+                        if (!app_query($conn, $sqlattKMOS)) {
+                            throw new Exception('Erro ao atualizar saldo de quilômetros: ' . app_db_error($conn));
                         }
                         //echo "Saldo de quilômetros atualizados para a matrícula $matricula.<br>";
                     }
@@ -418,7 +418,7 @@ function calcularRotaDia($matricula, $data, $hora, $table)
         } else {
             // echo "Nenhuma data encontrada na tabela de datas para a matrícula $matricula.<br>";
         }
-        $conn->close();
+        app_db_close($conn);
 
     } catch (Exception $e) {
         echo 'Erro: ' . $e->getMessage();

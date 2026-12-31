@@ -8,14 +8,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo= $_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../inde.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -109,10 +109,10 @@ header("Content-type: text/html; charset=utf-8");
 
                     //$sql = "SELECT * FROM bdfrota.tbmarcaveic WHERE idtbmarcaveic<>'16'  ORDER BY marca";
                     $sql="SELECT * FROM bdfrota.tbmarcaveic where idtbmarcaveic not in (16,35,18,34,39,1059,30,32,1057,29,22,27,25,28,20,24,17,33,31) and idtbmarcaveic<>1 AND idtbmarcaveic not between 40 and 1055 AND marca<>'' ORDER BY marca";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                     
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                      $marca = utf8_encode($row['marca']);
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                      $marca = ($row['marca']);
                       $idtbmarcaveic = $row['idtbmarcaveic'];
                       
                       $addmatriz = [$idtbmarcaveic => $i];

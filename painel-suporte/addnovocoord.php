@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -16,9 +16,9 @@ include"../conecta.php";
 include_once"../func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-/*$sql="SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matricula'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+/*$sql="SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matricula'";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
     $ccusto=$row[0];*/
 
 

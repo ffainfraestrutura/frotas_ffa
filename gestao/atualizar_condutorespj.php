@@ -1,13 +1,13 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   exit();
 }
@@ -70,17 +70,17 @@ if (!empty($rg) && preg_match('/^(\d)\1+$/', $rg)) {
 
 // Validar se nova matrícula já existe
 if ($matricula != $matricula_original) {
-  $sql_mat_check = "SELECT matricula FROM bdaniel.tbfuncionario WHERE matricula = '$matricula' AND matricula != '$matricula_original'";
-  $result_mat_check = mysqli_query($conexao, $sql_mat_check);
+  $sql_mat_check = "SELECT matricula FROM bdcorp.tbfuncionario WHERE matricula = '$matricula' AND matricula != '$matricula_original'";
+  $result_mat_check = app_query($conexao, $sql_mat_check);
   
-  if (mysqli_num_rows($result_mat_check) > 0) {
+  if (app_num_rows($result_mat_check) > 0) {
     echo "<script>alert('Matrícula já cadastrada!'); window.history.back();</script>";
     exit();
   }
 }
 
 // Preparar query de atualização
-$sql = "UPDATE bdaniel.tbfuncionario SET 
+$sql = "UPDATE bdcorp.tbfuncionario SET 
         matricula = '$matricula',
         mataux = '$mataux',
         nome = '$nome',
@@ -104,38 +104,38 @@ $sql = "UPDATE bdaniel.tbfuncionario SET
         WHERE matricula = '$matricula_original'";
 
 // A atualização e o respectivo log devem ser gravados juntos.
-mysqli_begin_transaction($conexao);
-$resultado = mysqli_query($conexao, $sql);
+app_transaction_begin($conexao);
+$resultado = app_query($conexao, $sql);
 
 if ($resultado) {
   // Se a matrícula foi alterada, atualizar também na tbfrota.tbusuario
   if ($matricula != $matricula_original) {
-    $sql_user_check = "SELECT matricula FROM bdfrota.tbusuario WHERE matricula = '$matricula_original'";
-    $result_user_check = mysqli_query($conexao, $sql_user_check);
+    $sql_user_check = "SELECT matricula FROM bdcorp.tbusuario WHERE matricula = '$matricula_original'";
+    $result_user_check = app_query($conexao, $sql_user_check);
     
-    if (mysqli_num_rows($result_user_check) > 0) {
-      $sql_user = "UPDATE bdfrota.tbusuario SET 
+    if (app_num_rows($result_user_check) > 0) {
+      $sql_user = "UPDATE bdcorp.tbusuario SET 
                    matricula = '$matricula',
                    nome = '$nome'
                    WHERE matricula = '$matricula_original'";
-      if (!mysqli_query($conexao, $sql_user)) {
-        mysqli_rollback($conexao);
+      if (!app_query($conexao, $sql_user)) {
+        app_transaction_rollback($conexao);
         echo "<script>alert('Erro ao atualizar o usuário vinculado. Nenhuma alteração foi gravada.'); window.history.back();</script>";
-        mysqli_close($conexao);
+        app_db_close($conexao);
         exit();
       }
     }
   } else {
     // Apenas atualizar o nome se existir
-    $sql_user_check = "SELECT matricula FROM bdfrota.tbusuario WHERE matricula = '$matricula'";
-    $result_user_check = mysqli_query($conexao, $sql_user_check);
+    $sql_user_check = "SELECT matricula FROM bdcorp.tbusuario WHERE matricula = '$matricula'";
+    $result_user_check = app_query($conexao, $sql_user_check);
     
-    if (mysqli_num_rows($result_user_check) > 0) {
-      $sql_user = "UPDATE bdfrota.tbusuario SET nome = '$nome' WHERE matricula = '$matricula'";
-      if (!mysqli_query($conexao, $sql_user)) {
-        mysqli_rollback($conexao);
+    if (app_num_rows($result_user_check) > 0) {
+      $sql_user = "UPDATE bdcorp.tbusuario SET nome = '$nome' WHERE matricula = '$matricula'";
+      if (!app_query($conexao, $sql_user)) {
+        app_transaction_rollback($conexao);
         echo "<script>alert('Erro ao atualizar o usuário vinculado. Nenhuma alteração foi gravada.'); window.history.back();</script>";
-        mysqli_close($conexao);
+        app_db_close($conexao);
         exit();
       }
     }
@@ -143,33 +143,33 @@ if ($resultado) {
   
   // Log da operação
   $data_hora = date('Y-m-d H:i:s');
-  $matricula_log = mysqli_real_escape_string($conexao, $matricula);
-  $mat_autor_log = mysqli_real_escape_string($conexao, $matr_autor);
+  $matricula_log = app_escape_string($conexao, $matricula);
+  $mat_autor_log = app_escape_string($conexao, $matr_autor);
   $sql_log = "INSERT INTO bdfrota.tblog (data_e_hora, acao, matricula, mat_autor, tipo, placa)
               VALUES ('$data_hora', 'Atualizou condutor PJ', '$matricula_log', '$mat_autor_log', 'edição', '')";
-  $resultado_log = mysqli_query($conexao, $sql_log);
+  $resultado_log = app_query($conexao, $sql_log);
 
   if (!$resultado_log) {
-    mysqli_rollback($conexao);
+    app_transaction_rollback($conexao);
     echo "<script>alert('Não foi possível registrar a atualização e seu log. Nenhuma alteração foi gravada.'); window.history.back();</script>";
-    mysqli_close($conexao);
+    app_db_close($conexao);
     exit();
   }
 
-  mysqli_commit($conexao);
+  app_transaction_commit($conexao);
   
   echo "<script>
     alert('Condutor PJ atualizado com sucesso!');
     window.location.href = './listar_condutorespj.php';
   </script>";
 } else {
-  mysqli_rollback($conexao);
+  app_transaction_rollback($conexao);
   echo "<script>
-    alert('Erro ao atualizar condutor: " . mysqli_error($conexao) . "');
+    alert('Erro ao atualizar condutor: " . app_db_error($conexao) . "');
     window.history.back();
   </script>";
 }
 
-mysqli_close($conexao);
+app_db_close($conexao);
 ?>
 <!--  -->

@@ -48,8 +48,8 @@ VALUES
 (?,?,?,?,?,?,?,?,?,?)
 ";
 $status = 1;
-$stmt = mysqli_prepare($conexao, $sql);
-mysqli_stmt_bind_param(
+$stmt = app_prepare($conexao, $sql);
+app_stmt_bind_param(
     $stmt,
     "sddsdddsis",
     $matricula_origem,
@@ -63,7 +63,7 @@ mysqli_stmt_bind_param(
     $status,
     $matricula_autor
 );
-mysqli_stmt_execute($stmt);
+app_stmt_execute($stmt);
 
 // Seleciona saldo da origem
 $sql = "SELECT valoraplicado, kmproj, valrem, orcsemanal, idtbsaldo 
@@ -72,11 +72,11 @@ $sql = "SELECT valoraplicado, kmproj, valrem, orcsemanal, idtbsaldo
         ORDER BY data desc 
         LIMIT 1";
 
-$stmt = mysqli_prepare($conexao, $sql);
-mysqli_stmt_bind_param($stmt, "s", $matricula_origem);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-$saldo_origem = mysqli_fetch_assoc($result); // Só retorna uma linha
+$stmt = app_prepare($conexao, $sql);
+app_stmt_bind_param($stmt, "s", $matricula_origem);
+app_stmt_execute($stmt);
+$result = app_stmt_get_result($stmt);
+$saldo_origem = app_fetch_assoc($result); // Só retorna uma linha
 $valoraplicado_origem = $saldo_origem['valoraplicado'];
 $kmproj_origem = round($saldo_origem['kmproj'], 2);
 $valrem_origem = $saldo_origem['valrem'];
@@ -84,10 +84,10 @@ $orcsemanal_origem = $saldo_origem['orcsemanal'];
 $idtbsaldo_origem = $saldo_origem['idtbsaldo'];
 
 // Seleciona saldo do destino
-mysqli_stmt_bind_param($stmt, "s", $matricula_destino);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-$saldo_destino = mysqli_fetch_assoc($result);
+app_stmt_bind_param($stmt, "s", $matricula_destino);
+app_stmt_execute($stmt);
+$result = app_stmt_get_result($stmt);
+$saldo_destino = app_fetch_assoc($result);
 
 $valoraplicado_destino = $saldo_destino['valoraplicado'];
 $kmproj_destino = round($saldo_destino['kmproj'], 2);
@@ -121,15 +121,15 @@ if ($kmproj_destino) {
 }
 // Atualiza kmproj da origem
 $sql = "UPDATE bdfrota.tbsaldo SET kmproj = ?, valoraplicado = valoraplicado - ?, valrem = valrem - ? WHERE idtbsaldo = ?";
-$stmt = mysqli_prepare($conexao, $sql);
-mysqli_stmt_bind_param($stmt, "dddi", $novokmproj_origem, $valor, $valor, $idtbsaldo_origem);
-mysqli_stmt_execute($stmt);
+$stmt = app_prepare($conexao, $sql);
+app_stmt_bind_param($stmt, "dddi", $novokmproj_origem, $valor, $valor, $idtbsaldo_origem);
+app_stmt_execute($stmt);
 
 // Atualiza kmproj do destino
 $sql = "UPDATE bdfrota.tbsaldo SET kmproj = ?, valoraplicado = valoraplicado + ?, valrem = valrem + ? WHERE idtbsaldo = ?";
-$stmt = mysqli_prepare($conexao, $sql);
-mysqli_stmt_bind_param($stmt, "dddi", $novokmproj_destino, $valor, $valor, $idtbsaldo_destino);
-mysqli_stmt_execute($stmt);
+$stmt = app_prepare($conexao, $sql);
+app_stmt_bind_param($stmt, "dddi", $novokmproj_destino, $valor, $valor, $idtbsaldo_destino);
+app_stmt_execute($stmt);
 
 echo "
 <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>

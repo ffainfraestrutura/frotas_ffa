@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -21,8 +21,8 @@ $valor_ant = str_replace(",", ".", $valor_ant);
 
 // Busca o saldo do diretor de frotas logado
 $sql_saldo = "SELECT valor FROM bdfrota.tbfrota WHERE matricula = '$matricula'";
-$resultado_saldo = mysql_query($sql_saldo) or die (mysql_error());
-$row_saldo = mysql_fetch_array($resultado_saldo);
+$resultado_saldo = app_query($sql_saldo) or die (app_db_error());
+$row_saldo = app_fetch_array($resultado_saldo);
 $saldo_frota = $row_saldo[0];
 
 if ($decisao == 2) {
@@ -35,20 +35,20 @@ if ($decisao == 2) {
 
     // Atualiza o pedido para aprovado (flag = 2)
     $sql = "UPDATE bdfrota.tbpedidosgerente SET flag = $decisao WHERE idtbpedidosgerente = $id";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
     // Adiciona o valor ao saldo do gerente
-    $sql = "UPDATE bdfrota.tbgerente SET valor = valor + $valor WHERE matricula = '$matriculager'";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $sql = "UPDATE bdcorp.tbgerente SET valor = valor + $valor WHERE matricula = '$matriculager'";
+    $resultado = app_query($sql) or die (app_db_error());
     
     // Desconta o valor do saldo do diretor de frotas
     $sql = "UPDATE bdfrota.tbfrota SET valor = valor - $valor WHERE matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
     // Registra a distribuição de orçamento
     $sql = "INSERT INTO bdfrota.tborcdistfrota (matr_frota, matr_gerente, valor_ant, valor_ins, data) 
             VALUES ('$matricula', '$matriculager', '$saldo_frota', '$valor', '$hoje')";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
     // Log da ação
     $acao = 'Orçamento extra para gerente aprovado';
@@ -61,7 +61,7 @@ if ($decisao == 2) {
 
     // Nega o pedido (flag = 1)
     $sql = "UPDATE bdfrota.tbpedidosgerente SET flag = $decisao WHERE idtbpedidosgerente = $id";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
     // Log da ação
     $acao = 'Pedido de orçamento extra para gerente negado';

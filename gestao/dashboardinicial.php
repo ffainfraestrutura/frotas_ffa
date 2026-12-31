@@ -8,13 +8,13 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index-teste.php\"</script>";
 } /*elseif ($perfil <> '5'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";

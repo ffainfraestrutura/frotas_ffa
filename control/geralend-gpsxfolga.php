@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -25,9 +25,9 @@ header("Content-type: text/html; charset=utf-8");
 
 
 $sql = "SELECT id, latitude, longitude FROM bdfrota.tbrelatoriogpsfalta where data > '$diai 00:00:00' and data < '$diaf 23:39:59' and matricula = '$matriculaf' and endereco = 'sem endereco' order by data";
-$resultado = mysql_query($sql) or die (mysql_error());
+$resultado = app_query($sql) or die (app_db_error());
       
-while ($row = mysql_fetch_array($resultado)){
+while ($row = app_fetch_array($resultado)){
 
 $id = $row[0];
 $latitude = $row[1];
@@ -36,7 +36,7 @@ $longitude = $row[2];
 $endereco = 'teste';
 
 $sql2 = "UPDATE bdfrota.tbrelatoriogpsfalta SET endereco = '$endereco' where id = '$id'";
-$resultado2 = mysql_query($sql2) or die (mysql_error());
+$resultado2 = app_query($sql2) or die (app_db_error());
 
 }
 

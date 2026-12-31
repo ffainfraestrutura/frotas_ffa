@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -6,14 +8,14 @@ date_default_timezone_set('America/Sao_Paulo');
 /*selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');  
 
-//$tipoposse = utf8_decode($_POST['tipoposse']);
-//$locador = utf8_decode($_POST['locador']);
+//$tipoposse = app_utf8_to_latin1($_POST['tipoposse']);
+//$locador = app_utf8_to_latin1($_POST['locador']);
 $matr_autor = $_POST['matr_autor'];
 $arquivo = $_POST['arquivo'];
 
 $_UP['pasta'] = '../docs/';
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include_once"../../func/log.php";
 include("../../conecta2.php");
@@ -47,14 +49,14 @@ if($_FILES["arquivo"]["name"] != '')
 				$hodometro = $row[1];
 
 		        $sql1="SELECT * FROM bdfrota.tbveiculo WHERE placa='$placa' ";
-				$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-				$linhas = mysqli_num_rows($resultado1);
+				$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+				$linhas = app_num_rows($resultado1);
 
 				if($linhas<=0){
 
 				}else{
 		        	$sql ="UPDATE bdfrota.tbveiculo SET hodometro = '$hodometro', datamovimentacao = '$hoje' WHERE placa = '$placa' ";
-		        	$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+		        	$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 		        }
 				
 			}

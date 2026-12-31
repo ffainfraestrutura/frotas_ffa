@@ -1,39 +1,20 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-// Defina o tempo de vida da sessão para 1 hora
-$lifetime = 3600; // 1 hora em segundos
+require_once __DIR__ . '/../config/session.php';
 
-// Configurar os parâmetros do cookie da sessão
-session_set_cookie_params($lifetime);
+if (empty($_SESSION['matricula']) || !isset($_SESSION['perfil']) || $_SESSION['perfil'] === '') {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../index.php');
+    exit;
+}
 
-// Iniciar a sessão
-session_start();
-
-$nome1 = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
+$nome1 = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if(empty($perfil)){
-  $perfil = $_POST['perfil'];
-}
-
-if(empty($matricula1)){
-  $matricula1 = $_POST['matrvist'];
-}
-
-if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
-} /*elseif ($perfil<>'4'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
-}*/
-
-$_SESSION['perfil'] = $perfil;
-$_SESSION['matricula'] = $matricula1;
-$_SESSION['nome'] = $nome1;
-$_SESSION['usuario'] = $usuariof;
-
-$placaveic = $_POST['placa'];
+$placaveic = $_POST['placa'] ?? '';
 
 if(strpos($placaveic, "-") !== false){
   $placacorreta = str_replace("-", "", $placaveic);
@@ -41,8 +22,8 @@ if(strpos($placaveic, "-") !== false){
   $placacorreta = str_replace(" ", "", $placaveic);
 }
 
-$cpf1 = $_POST['cpf1'];
-$cpf2 = $_POST['cpf'];
+$cpf1 = $_POST['cpf1'] ?? '';
+$cpf2 = $_POST['cpf'] ?? '';
 
 $data = date('Y-m-d');
 
@@ -50,7 +31,7 @@ include"../conecta03.php";
 //include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-/*if(file_exists("http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula1.png") == false){
+/*if(file_exists("https://files.painel-telecom.com/assinaturas//$matricula1.png") == false){
   print "
   <script language='javascript' type='text/javascript'> 
     window.alert('Você não possui assinatura cadastrada. Por favor, procure o DP.$matricula1');
@@ -58,28 +39,46 @@ header("Content-type: text/html; charset=utf-8");
   </script>";
 }*/
 
-$sqla= "SELECT placa FROM `bdfrota-teste`.tbveiculo WHERE placa ='".$placacorreta."'; ";
-$resultadoa= mysqli_query($con, $sqla);
-$linha = mysqli_num_rows($resultadoa);
-if($linha == 0){
-  echo"<script language='javascript' type='text/javascript'>alert('Placa não encontrada no sistema.');window.location=\"./checklistinicio.php\"</script>";
+// Retoma a vistoria salva no passo 1 e ainda nao concluida nas fotos.
+$resultadoPendente = app_query($con,
+    'SELECT idtbvistoria, matricula, datavistoria FROM bdfrota.tbvistoria WHERE placa = ? AND statusreg = 0 ORDER BY idtbvistoria DESC LIMIT 1',
+    [$placacorreta]
+);
+$vistoriaPendente = app_fetch_array($resultadoPendente, PDO::FETCH_ASSOC);
+if ($vistoriaPendente) {
+    $destinoFotos = './checklistp2.php?' . http_build_query([
+        'placa' => $placacorreta,
+        'datavistoria' => $vistoriaPendente['datavistoria'],
+        'matricula' => $vistoriaPendente['matricula'],
+        'idinserido' => $vistoriaPendente['idtbvistoria'],
+    ]);
+    header('Location: ' . $destinoFotos);
+    exit;
 }
 
-$sqla1 = "SELECT * FROM `bdfrota-teste`.tbmanprev WHERE placa ='$placacorreta'";
-$resultadoa1= mysqli_query($con, $sqla1) or die(mysqli_error($con));
-$linhasa1 = mysqli_num_rows($resultadoa1);
+$sqla= "SELECT placa FROM bdfrota.tbveiculo WHERE placa ='".$placacorreta."'; ";
+$resultadoa= app_query($con, $sqla);
+$linha = app_num_rows($resultadoa);
+if($linha == 0){
+  echo"<script language='javascript' type='text/javascript'>alert('Placa não encontrada no sistema.');window.location=\"./checklistinicio.php\"</script>";
+  exit;
+}
+
+$sqla1 = "SELECT * FROM bdfrota.tbmanprev WHERE placa ='$placacorreta'";
+$resultadoa1= app_query($con, $sqla1) or die(app_db_error($con));
+$linhasa1 = app_num_rows($resultadoa1);
 
 if($linhasa1>0){
-  //SELECT idtbmanprev, status, placa FROM `bdfrota-teste`.tbmanprev where idtbmanprev=(select max(idtbmanprev) FROM `bdfrota-teste`.tbmanprev WHERE placa ='$placacorreta')
-  $sqla2= "SELECT max(idtbmanprev) FROM `bdfrota-teste`.tbmanprev WHERE placa ='$placacorreta'";
-  $resultadoa2= mysqli_query($con, $sqla2) or die(mysqli_error($con));
-  $rowa2=mysqli_fetch_array($resultadoa2, MYSQLI_BOTH);
-    $maxidtbmanprev = utf8_encode($rowa2[0]);//|| $statusman <> null
+  //SELECT idtbmanprev, status, placa FROM bdfrota.tbmanprev where idtbmanprev=(select max(idtbmanprev) FROM bdfrota.tbmanprev WHERE placa ='$placacorreta')
+  $sqla2= "SELECT max(idtbmanprev) FROM bdfrota.tbmanprev WHERE placa ='$placacorreta'";
+  $resultadoa2= app_query($con, $sqla2) or die(app_db_error($con));
+  $rowa2=app_fetch_array($resultadoa2, PDO::FETCH_BOTH);
+    $maxidtbmanprev = ($rowa2[0]);//|| $statusman <> null
 
-  $sqla3= "SELECT status FROM `bdfrota-teste`.tbmanprev WHERE idtbmanprev ='$maxidtbmanprev'";
-  $resultadoa3= mysqli_query($con, $sqla3) or die(mysqli_error($con));
-  $rowa3=mysqli_fetch_array($resultadoa3, MYSQLI_BOTH);
-    $statusman = utf8_encode($rowa3[0]);
+  $sqla3= "SELECT status FROM bdfrota.tbmanprev WHERE idtbmanprev ='$maxidtbmanprev'";
+  $resultadoa3= app_query($con, $sqla3) or die(app_db_error($con));
+  $rowa3=app_fetch_array($resultadoa3, PDO::FETCH_BOTH);
+    $statusman = ($rowa3[0]);
 
   if($statusman == 'ABERTO'){
     
@@ -148,14 +147,25 @@ if($linhasa1>0){
 
         <?php
         
-          $sql1="SELECT max(idtbvistoria) FROM `bdfrota-teste`.tbvistoria where placa='$placacorreta'";
-          $resultado1=mysqli_query($con, $sql1) or die(mysqli_error($con));
-          $row1=mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-            $idtbvistoria=$row1[0];
-
-          $sql2="SELECT * FROM `bdfrota-teste`.tbvistoria where idtbvistoria='$idtbvistoria'"; 
-          $resultado2=mysqli_query($con, $sql2) or die(mysqli_error($con));
-          $row2=mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+          $sql2 = 'SELECT * FROM bdfrota.tbvistoria WHERE placa = ? ORDER BY idtbvistoria DESC LIMIT 1';
+          $resultado2 = app_query($con, $sql2, [$placacorreta]) or die(app_db_error($con));
+          $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
+          $idtbvistoria = (int) ($row2['idtbvistoria'] ?? 0);
+          if ($row2 === false) {
+            // Primeira vistoria: não há dados anteriores para preencher o formulário.
+            $row2 = array_fill_keys([
+                'datavistoria', 'estado', 'avaria', 'hodometro', 'documentacao', 'niveltanque',
+                'teto', 'tetoesp', 'tetoesq', 'tetodir', 'frente', 'capo',
+                'parabrisa', 'farolesq', 'faroldir', 'parachoque', 'grade', 'latesq',
+                'paralamaesq', 'retrovesq', 'cxaresq', 'ptdiantesq', 'pttrasesq', 'latdir',
+                'paralamadir', 'retrovdir', 'cxardir', 'ptdiantdir', 'pttrasdir', 'traseira',
+                'lantesq', 'lantdir', 'tmpmala', 'parachoquet', 'itinterno', 'painel',
+                'som', 'bancos', 'ilumint', 'tmpbag', 'retrovint', 'tapetes',
+                'pneus', 'step', 'marcapneus', 'kitstep', 'calotas', 'bateria',
+                'safecar', 'limpint', 'limpext', 'idnextfleet',
+            ], '');
+            echo '<div class="alert alert-info" role="alert">Não há vistoria anterior cadastrada para esta placa. Preencha os dados da nova vistoria.</div>';
+          }
             $datavistoria=$row2['datavistoria'];
             $estado=$row2['estado'];
             $avaria=$row2['avaria'];
@@ -211,7 +221,7 @@ if($linhasa1>0){
             $idnextfleet = $row2['idnextfleet'];
             //$idnextfleet = '1505';
 
-          $pdf = 'https://ffa.painel-telecom.com:4545/frotas/checklist/nextfleet/checklist_ID_'.$idnextfleet.'_'.$placacorreta.'.pdf';
+          $pdf = 'https://ffa.frotas.painel-telecom.com/checklist/nextfleet/checklist_ID_'.$idnextfleet.'_'.$placacorreta.'.pdf';
 
           if($avaria=='1'){
             $avaria= 'SIM';
@@ -219,29 +229,34 @@ if($linhasa1>0){
             $avaria= 'NÃO';
           }
 
-          $sql3 = "SELECT matcond, placa, modelo, anofabr, statusvel, unidade FROM `bdfrota-teste`.tbveiculo WHERE placa='$placacorreta';";
-          $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-          $row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC);
+          $sql3 = "SELECT matcond, placa, modelo, anofabr, statusvel, unidade FROM bdfrota.tbveiculo WHERE placa='$placacorreta';";
+          $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+          $row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC);
             $matrcond = $row3['matcond'];
             $placa = $row3['placa'];
             $idmodelo = $row3['modelo'];
             $anofabricacao = $row3['anofabr'];
             $unidade = $row3['unidade'];
-            //$centrocusto = utf8_encode($row3['ccusto']);
+            //$centrocusto = ($row3['ccusto']);
             //$codfilial= $row3['codfilial'];
             //$codempresa=$row3['codempresa'];
           
-          $sql4="SELECT modelo FROM `bdfrota-teste`.tbmodeloveic WHERE idtbmodeloveic='".$idmodelo."' ";
-          $res4= mysqli_query($con, $sql4) or die(mysqli_error($con));
-          $row4= mysqli_fetch_array($res4, MYSQLI_BOTH);
-            $modelo = utf8_encode($row4['modelo']);
+          $sql4="SELECT modelo FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic='".$idmodelo."' ";
+          $res4= app_query($con, $sql4) or die(app_db_error($con));
+          $row4= app_fetch_array($res4, PDO::FETCH_BOTH);
+            $modelo = ($row4['modelo']);
 
-          $sql5="SELECT * FROM bdaniel.tbfilial WHERE codfilial='$codfilial' AND codempresa='$codempresa' ";
-          $res5= mysqli_query($con, $sql5) or die(mysqli_error($con));
-          $row5= mysqli_fetch_array($res5, MYSQLI_BOTH);
-            $filial = utf8_encode($row5['nome']);
+          $filial = '';
+          if (!empty($codfilial) && !empty($codempresa)) {
+            $sql5="SELECT * FROM bdfrota.tbfilial WHERE codfilial='$codfilial' AND codempresa='$codempresa' ";
+            $res5= app_query($con, $sql5) or die(app_db_error($con));
+            $row5= app_fetch_array($res5, PDO::FETCH_BOTH);
+              $filial = ($row5['nome'] ?? '');
+          }
           
-          if($cpf1=='' && $cpf==''){
+          $d = '';
+          $dd = '';
+          if($cpf1=='' && $cpf2==''){
             $d = 'd-none';
           }elseif($cpf2<>''){
             $d = 'd-none';
@@ -267,7 +282,7 @@ if($linhasa1>0){
 
       </div>
 
-      <?php include"checklistp2new.php"; ?>
+
     
     </main>
 
@@ -291,11 +306,59 @@ if($linhasa1>0){
 
   <script>window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')</script>
 
+  <script>
+    function avancarChecklist() {
+      try {
+        const etapa = document.getElementById('div1');
+        const formulario = document.getElementById('primeiroform');
+        if (!etapa || !formulario) {
+          alert('Não foi possível localizar as etapas do checklist. Recarregue a página.');
+          return false;
+        }
+        const pendencias = new Map();
+        const labels = Array.from(etapa.querySelectorAll('label'));
+        etapa.querySelectorAll('[required]').forEach(function(campo) {
+          if (campo.disabled || campo.type === 'hidden' || campo.closest('#cpfachar') || campo.closest('[hidden], .d-none')) return;
+          const nome = campo.name || campo.id;
+          if (!nome) return;
+          let valido;
+          if (campo.type === 'radio') {
+            valido = Array.from(etapa.querySelectorAll('input[type="radio"]')).some(function(radio) {
+              return radio.name === nome && radio.checked && !radio.disabled;
+            });
+          } else if (campo.type === 'checkbox') {
+            valido = campo.checked;
+          } else {
+            valido = String(campo.value || '').trim() !== '' && campo.checkValidity();
+          }
+          if (!valido) {
+            const label = labels.find(function(item) { return item.htmlFor === nome; })
+              || labels.find(function(item) { return item.htmlFor === campo.id; });
+            const titulo = (label ? label.textContent : campo.placeholder || nome).replace(/[*:]/g, '').trim();
+            pendencias.set(nome, {titulo: titulo, campo: campo});
+          }
+        });
+        if (pendencias.size) {
+          alert('Não é possível avançar. Preencha ou selecione:\n\n' + Array.from(pendencias.values()).map(function(item) { return '• ' + item.titulo; }).join('\n'));
+          const primeiro = pendencias.values().next().value.campo;
+          primeiro.scrollIntoView({behavior: 'smooth', block: 'center'});
+          primeiro.focus();
+          return false;
+        }
+        // Primeiro grava a vistoria; o controle redireciona para checklistp2.php com o ID.
+        HTMLFormElement.prototype.submit.call(formulario);
+      } catch (erro) {
+        alert('Não foi possível avançar no checklist: ' + erro.message);
+      }
+      return false;
+    }
+  </script>
+
   <script type="text/javascript">
     $(document).ready(function () {
       //$('#tabela1').DataTable();
 
-      $('#datavistoria').mask("00/00/0000");
+      // Data da vistoria usa input type="date": o navegador controla o formato.
       $('#validadecnh').mask("00/00/0000");
       $('#validadecnh2').mask("00/00/0000");
 
@@ -354,13 +417,13 @@ if($linhasa1>0){
 
       // quando for alterado
       $("#cpf").change(function() {      
-      $("#nome").val()="";
-      $("#cnh").val()="";
-      $("#matricula").val()="";
-      $("#categoriacnh").val()="";
-      $("#validadecnh").val()="";
-      $("#centrocusto").val()="";        
-      });*/
+      $("#nome").val('');
+      $("#cnh").val('');
+      $("#matricula").val('');
+      $("#categoriacnh").val('');
+      $("#validadecnh").val('');
+      $("#centrocusto").val('');
+      });
 
       $('input:radio[name="teto"]').change(function() {
         if ($(this).val() == 'ok') {        
@@ -611,135 +674,6 @@ if($linhasa1>0){
         $('#div2').attr('hidden', false);
       }); */
       
-      $("#primeirobotao").click (function() {
-        
-        var inputs = [];
-        var radios = [];
-        var valradios = [];
-        var estadoform='incompleto';
-
-        let marcados = $("input[type=radio]:checked").length;
-        //console.log(marcados);
-        
-        /*for (let i = 0; i < vazios; i++) {
-          var inputs = $('input[value=""]').attr('name');
-          console.log(inputs);
-          
-        }*/
-
-        var count = $(".inputtexto")
-          .filter(function (input) {
-            return $(this).val() == "";
-        }).length;
-        //
-
-        /*if(marcados<45){
-          estadoform='completo';
-        }*/
-
-        if((marcados<45) || (count>0)){
-
-          alert('Há campos sem preenchimento.');
-          
-          console.log(count);
-          console.log(marcados);
-
-          //$('#div1').attr('hidden', false);
-          //$('#div2').attr('hidden', true);
-
-        }else{
-          $('#div1').attr('hidden', true);
-          $('#div2').attr('hidden', false);
-        }
-        
-      });
-
-      setInterval(function(){
-        var frontal = document.getElementById("inputGroupFile01");
-        var traseira = document.getElementById("inputGroupFile02");
-        var painel = document.getElementById("inputGroupFile03");
-        var esquerda = document.getElementById("inputGroupFile04");
-        var direita = document.getElementById("inputGroupFile05");       
-        var selfie = document.getElementById("inputGroupFile07");
-        var cnh = document.getElementById("inputGroupFile08");
-        var extra1 = document.getElementById("inputGroupFile09");
-        var extra2 = document.getElementById("inputGroupFile10");
-        var extra3 = document.getElementById("inputGroupFile11");
-          
-        var btnfrontal = document.getElementById('frontal');
-        var btntraseira = document.getElementById("traseira");
-        var btnpainel = document.getElementById("painel");
-        var btnesquerda = document.getElementById("esquerda");
-        var btndireita = document.getElementById("direita");        
-        var btnselfie = document.getElementById("selfie");
-        var btncnh = document.getElementById("cnh3");
-        var btnextra1 = document.getElementById("extra1");
-        var btnextra2 = document.getElementById("extra2");
-        var btnextra3 = document.getElementById("extra3");
-          
-
-        if(frontal.value!=""){
-          btnfrontal.classList.remove('btn-primary');
-          btnfrontal.classList.add('btn-secondary');
-        }
-        
-        if(traseira.value!=""){
-          btntraseira.classList.remove('btn-primary');
-          btntraseira.classList.add('btn-secondary');
-        }
-
-        if(painel.value!=""){
-          btnpainel.classList.remove('btn-primary');
-          btnpainel.classList.add('btn-secondary');
-        }
-
-        if(esquerda.value!=""){
-          btnesquerda.classList.remove('btn-primary');
-          btnesquerda.classList.add('btn-secondary');
-        }
-
-        if(direita.value!=""){
-          btndireita.classList.remove('btn-primary');
-          btndireita.classList.add('btn-secondary');
-        }        
-
-        if(selfie.value!=""){
-          btnselfie.classList.remove('btn-primary');
-          btnselfie.classList.add('btn-secondary');
-        }       
-
-        if(cnh.value!=""){
-          btncnh.classList.remove('btn-primary');
-          btncnh.classList.add('btn-secondary');
-        }
-
-        if(extra1.value!=""){
-          btnextra1.classList.remove('btn-primary');
-          btnextra1.classList.add('btn-secondary');
-        }
-
-        if(extra2.value!=""){
-          btnextra2.classList.remove('btn-primary');
-          btnextra2.classList.add('btn-secondary');
-        }
-
-        if(extra3.value!=""){
-          btnextra3.classList.remove('btn-primary');
-          btnextra3.classList.add('btn-secondary');
-        }        
-
-        if(frontal.value=="" || traseira.value=="" || painel.value=="" || esquerda.value=="" || direita.value=="" || selfie.value=="" || cnh.value=="") {
-          $("#inputGroupFileAddon04").addClass('d-none');
-        }else{
-          $("#inputGroupFileAddon04").removeClass('d-none');
-        }
-
-        /*if(frontal.value=="" || traseira.value=="" ) {
-          $("#inputGroupFileAddon04").addClass('d-none');
-        }else{
-          $("#inputGroupFileAddon04").removeClass('d-none');
-        }*/
-      });
 
     });
 
@@ -747,3 +681,4 @@ if($linhasa1>0){
 
 </body>
 </html>
+<!--  -->

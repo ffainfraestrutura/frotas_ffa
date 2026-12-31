@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo=$_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -137,15 +137,15 @@ header("Content-type: text/html; charset=utf-8");
                   <option value="">Todos</option>
                   <?php
                     $sql_ccusto = "SELECT DISTINCT UPPER(ccusto) as ccusto 
-                                   FROM bdaniel.tbfuncionario 
+                                   FROM bdcorp.tbfuncionario 
                                    WHERE matricula LIKE '62%' 
                                    AND ccusto IS NOT NULL 
                                    AND ccusto != '' 
                                    ORDER BY ccusto";
-                    $resultado_ccusto = mysqli_query($conexao, $sql_ccusto);
+                    $resultado_ccusto = app_query($conexao, $sql_ccusto);
                     
                     if ($resultado_ccusto) {
-                      while($row_ccusto = mysqli_fetch_array($resultado_ccusto, MYSQLI_ASSOC)) {
+                      while($row_ccusto = app_fetch_array($resultado_ccusto, PDO::FETCH_ASSOC)) {
                         $ccusto_item = $row_ccusto['ccusto'];
                         if (!is_numeric($ccusto_item) && !preg_match('/^\d+$/', $ccusto_item)) {
                           echo "<option value='$ccusto_item'>$ccusto_item</option>";
@@ -161,15 +161,15 @@ header("Content-type: text/html; charset=utf-8");
                   <option value="">Todos</option>
                   <?php
                     $sql_cargo = "SELECT DISTINCT UPPER(cargo) as cargo 
-                                  FROM bdaniel.tbfuncionario 
+                                  FROM bdcorp.tbfuncionario 
                                   WHERE matricula LIKE '62%' 
                                   AND cargo IS NOT NULL 
                                   AND cargo != '' 
                                   ORDER BY cargo";
-                    $resultado_cargo = mysqli_query($conexao, $sql_cargo);
+                    $resultado_cargo = app_query($conexao, $sql_cargo);
                     
                     if ($resultado_cargo) {
-                      while($row_cargo = mysqli_fetch_array($resultado_cargo, MYSQLI_ASSOC)) {
+                      while($row_cargo = app_fetch_array($resultado_cargo, PDO::FETCH_ASSOC)) {
                         $cargo_item = $row_cargo['cargo'];
                         if (!is_numeric($cargo_item) && !preg_match('/^\d+$/', $cargo_item)) {
                           echo "<option value='$cargo_item'>$cargo_item</option>";
@@ -212,19 +212,19 @@ header("Content-type: text/html; charset=utf-8");
                     // Busca condutores PJ (matrículas que começam com 62)
                     $sql = "SELECT f.matricula, f.nome, f.cpf, f.ccusto, f.cargo, f.projeto, 
                                    f.uf_trabalho, f.dtadmissao, f.status
-                            FROM bdaniel.tbfuncionario f
+                            FROM bdcorp.tbfuncionario f
                             WHERE f.matricula LIKE '62%'
                             ORDER BY f.nome";
                     
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                     
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                       $matricula = $row['matricula'];
-                      $nome = utf8_encode($row['nome']);
+                      $nome = ($row['nome']);
                       $cpf = $row['cpf'];
-                      $ccusto = utf8_encode($row['ccusto']);
-                      $cargo = utf8_encode($row['cargo']);
-                      $projeto = utf8_encode($row['projeto']);
+                      $ccusto = ($row['ccusto']);
+                      $cargo = ($row['cargo']);
+                      $projeto = ($row['projeto']);
                       $uf = $row['uf_trabalho'];
                       $dtadmissao = $row['dtadmissao'];
                       $status = $row['status'];

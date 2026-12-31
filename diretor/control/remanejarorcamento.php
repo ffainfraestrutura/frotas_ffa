@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -19,9 +19,9 @@ $tipocota = $_POST["tipocota"];
 
 
 
-$sql = "SELECT valor FROM bdfrota.tbcoord where matricula = '$matriculaf'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT valor FROM bdcorp.tbcoord where matricula = '$matriculaf'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $saldosup = $row[0];
 
 
@@ -32,11 +32,11 @@ if ($valor > $saldosup) {
 } else {
 
 
-    $sql = "UPDATE bdfrota.tbcoord SET valor = valor - $valor, totorccomp = totorccomp - $valor where matricula = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $sql = "UPDATE bdcorp.tbcoord SET valor = valor - $valor, totorccomp = totorccomp - $valor where matricula = '$matriculaf'";
+    $resultado = app_query($sql) or die(app_db_error());
 
-    $sql = "UPDATE bdfrota.tbgerente SET valor = valor + $valor where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $sql = "UPDATE bdcorp.tbgerente SET valor = valor + $valor where matricula = '$matricula'";
+    $resultado = app_query($sql) or die(app_db_error());
 
     $acao = 'Retirou saldo';
     $flag = '2';

@@ -1,21 +1,20 @@
 <?php
 include "conecta.php";
+require_once __DIR__ . '/config/queries.php';
 
-$matricula = $_GET['matricula'];
-$response = array();
-
-$sql = "SELECT motivo, obs, hora, endereco, idtbtoaqui, latitude, longitude FROM bdfrota.tbtoaqui where matricula = '$matricula' and aceite = 0 order by data";
-$resultado = mysql_query($sql) or die (mysql_error());
-while($row = mysql_fetch_array($resultado)){
-    $response[] = array(
-        "motivo" => $row[0],
-        "obs" => $row[1],
-        "hora" => $row[2],
-        "endereco" => $row[3],
-        "idtbtoaqui" => $row[4],
-        "latitude" => $row[5],
-        "longitude" => $row[6]
-    );
+$matricula = (string) ($_GET['matricula'] ?? '');
+$response = [];
+$rows = app_query_detalhes_toaqui_pendentes(app_db('FROTAS'), $matricula);
+foreach ($rows as $row) {
+    $response[] = [
+        'motivo' => $row['motivo'],
+        'obs' => $row['obs'],
+        'hora' => $row['hora'],
+        'endereco' => $row['endereco'],
+        'idtbtoaqui' => $row['idtbtoaqui'],
+        'latitude' => $row['latitude'],
+        'longitude' => $row['longitude'],
+    ];
 }
 
 echo json_encode($response);

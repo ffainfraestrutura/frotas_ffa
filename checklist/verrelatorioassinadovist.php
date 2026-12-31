@@ -8,14 +8,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -148,33 +148,33 @@ header("Content-type: text/html; charset=utf-8");
         <div>
         <?php        
         $sql1 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria'";        
-        $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+        $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
-          $nome = utf8_encode($row['nome']);
+        while($row = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
+          $nome = app_latin1_to_utf8($row['nome']);
           $matricula = $row['matricula'];
           $cpf = $row['cpf'];
           $cnh = $row['cnh'];
-          $categoriacnh = utf8_encode($row['categoriacnh']);
+          $categoriacnh = app_latin1_to_utf8($row['categoriacnh']);
           $validadecnh = $row['validadecnh'];
-          $statusveic= utf8_encode($row['statusveic']);
+          $statusveic= app_latin1_to_utf8($row['statusveic']);
 
           $placa = $row['placa'];
-          $modelo = utf8_encode($row['modelo']);
+          $modelo = app_latin1_to_utf8($row['modelo']);
           $anofabricacao = $row['anofabricacao'];
-          $unidade = utf8_encode($row['unidade']);
-          //$centrocusto = utf8_encode($row['centrocusto']);
-          $centrocusto = utf8_encode($row['centrocusto']);
+          $unidade = app_latin1_to_utf8($row['unidade']);
+          //$centrocusto = app_latin1_to_utf8($row['centrocusto']);
+          $centrocusto = app_latin1_to_utf8($row['centrocusto']);
 
-          $tipo = utf8_encode($row['tipo']);
-          $vistoriador = utf8_encode($row['vistoriador']);
+          $tipo = app_latin1_to_utf8($row['tipo']);
+          $vistoriador = app_latin1_to_utf8($row['vistoriador']);
           $matrvistoriador = $row['matrvistoriador'];
           $datavistoria = $row['datavistoria'];
-          $estado = strtoupper(utf8_encode($row['estado']));
+          $estado = strtoupper(app_latin1_to_utf8($row['estado']));
           $avaria = $row['avaria'];
           $hodometro = $row['hodometro'];
           $niveltanque = $row['niveltanque'];
-          $observacao = utf8_encode($row['observacao']);
+          $observacao = app_latin1_to_utf8($row['observacao']);
 
           $teto= strtoupper($row['teto']);
           $tetoesp= strtoupper($row['tetoesp']);
@@ -235,15 +235,19 @@ header("Content-type: text/html; charset=utf-8");
           $datavistoriareal = $datavistoria2[2] . "/" .$datavistoria2[1] . "/" .$datavistoria2[0];
           
 
-          $validadecnh1 = explode(" ",$validadecnh);
-          $validadecnh2 = explode("-",$validadecnh1[0]);
-          $validadecnhreal = $validadecnh2[2] . "/" .$validadecnh2[1] . "/" .$validadecnh2[0];
+          $validadecnhreal = '';
+          $validadeISO = substr(trim((string) ($validadecnh ?? '')), 0, 10);
+          $dataValidade = DateTimeImmutable::createFromFormat('!Y-m-d', $validadeISO);
+          if ($dataValidade && $dataValidade->format('Y-m-d') === $validadeISO) {
+            $validadecnhreal = $dataValidade->format('d/m/Y');
+          }
+
 
           //tratando status do veiculo
           $sql5="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusveic';";
-          $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-          $row5=mysqli_fetch_array($resultado5, MYSQLI_BOTH);
-            $statusveic = utf8_encode($row5[0]);
+          $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+          $row5=app_fetch_array($resultado5, PDO::FETCH_BOTH);
+            $statusveic = app_latin1_to_utf8($row5[0]);
 
           //tratando NAOOK
           if($frente == 'NAOOK'){
@@ -396,9 +400,9 @@ header("Content-type: text/html; charset=utf-8");
 
         //TRATANDO TIPO
         $sql6="SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist='$tipo' ";
-        $resultado6= mysqli_query($con, $sql6) or die(mysqli_error($con));
-        $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-          $tipo= utf8_encode($row6[0]);
+        $resultado6= app_query($con, $sql6) or die(app_db_error($con));
+        $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
+          $tipo= app_latin1_to_utf8($row6[0]);
 
 
         print "
@@ -705,9 +709,11 @@ header("Content-type: text/html; charset=utf-8");
           //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIAFOTOS PELA PLACA
           $sql4 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria' AND idtbvistfotos not in (1775,1777)";
 
-          $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
+          $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
 
-          while($row = mysqli_fetch_array($resultado4, MYSQLI_ASSOC)){
+          $frontal = $traseira = $direita = $esquerda = $bateria = $selfie = $gps = '';
+          $extra1 = $extra2 = $extra3 = $extra4 = $extra5 = '';
+          while($row = app_fetch_array($resultado4, PDO::FETCH_ASSOC)){
             $placa = $row['placa'];
             $frontal = $row['frontal'];
             $traseira = $row['traseira'];
@@ -719,19 +725,19 @@ header("Content-type: text/html; charset=utf-8");
             $extra1 = $row['extra1'];
             $extra2 = $row['extra2'];
             $extra3 = $row['extra3'];
-            /*$extra4 = $row['extra4'];
-            $extra5 = $row['extra5'];*/
+            $extra4 = $row['extra4'] ?? '';
+            $extra5 = $row['extra5'] ?? '';
           }
 
           if(!empty($frontal)){
-            if(strpos($frontal, "_") === false){
+            if(strpos($frontal, "/docs/checklist/") !== 0 && strpos($frontal, "_") === false){
               $frontal1=explode("/", $frontal);
               $frontal = "/docs_old/".$frontal1[2];
             }
           }
 
           if(!empty($fototraseira)){
-            if(strpos($fototraseira, "_") === false){
+            if(strpos($fototraseira, "/docs/checklist/") !== 0 && strpos($fototraseira, "_") === false){
               $fototraseira1=explode("/", $fototraseira);
               $fototraseira = "/docs_old/".$fototraseira1[2];
             }
@@ -739,14 +745,14 @@ header("Content-type: text/html; charset=utf-8");
 
 
           if(!empty($direita)){
-            if(strpos($direita, "_") === false){
+            if(strpos($direita, "/docs/checklist/") !== 0 && strpos($direita, "_") === false){
               $direita1=explode("/", $direita);
               $direita = "/docs_old/".$direita1[2];
             }
           }
 
           if(!empty($esquerda)){
-            if(strpos($esquerda, "_") === false){
+            if(strpos($esquerda, "/docs/checklist/") !== 0 && strpos($esquerda, "_") === false){
               $esquerda1=explode("/", $esquerda);
               $esquerda = "/docs_old/".$esquerda1[2];
             }
@@ -754,21 +760,21 @@ header("Content-type: text/html; charset=utf-8");
 
           /*if($bateria != ''){
 
-          if(strpos($bateria, "_") === false){
+          if(strpos($bateria, "/docs/checklist/") !== 0 && strpos($bateria, "_") === false){
             $bateria1=explode("/", $bateria);
             $bateria = "/docs_old/".$bateria1[2];
           }
           }*/
 
           if(!empty($selfie)){
-            if(strpos($selfie, "_") === false){
+            if(strpos($selfie, "/docs/checklist/") !== 0 && strpos($selfie, "_") === false){
               $selfie1=explode("/", $selfie);
               $selfie = "/docs_old/".$selfie1[2];
             }
           }
 
           if(!empty($fotocnh)){
-            if(strpos($fotocnh, "_") === false){
+            if(strpos($fotocnh, "/docs/checklist/") !== 0 && strpos($fotocnh, "_") === false){
               $fotocnh1=explode("/", $fotocnh);
               $fotocnh = "/docs_old/".$fotocnh1[2];
             }
@@ -776,7 +782,7 @@ header("Content-type: text/html; charset=utf-8");
 
           //if(file_exists($extra1)){
           if(!empty($extra1)){
-            if(strpos($extra1, "_") === false){
+            if(strpos($extra1, "/docs/checklist/") !== 0 && strpos($extra1, "_") === false){
               $extra1a=explode("/", $extra1);
               $extra1 = "/docs_old/".$extra1a[2];
             }
@@ -785,7 +791,7 @@ header("Content-type: text/html; charset=utf-8");
 
           //if(file_exists($extra2)){
           if(!empty($extra2)){
-            if(strpos($extra2, "_") === false){
+            if(strpos($extra2, "/docs/checklist/") !== 0 && strpos($extra2, "_") === false){
               $extra2a=explode("/", $extra2);
               $extra2 = "/docs_old/".$extra2a[2];
             }
@@ -794,7 +800,7 @@ header("Content-type: text/html; charset=utf-8");
 
           //if(file_exists($extra3)){
           if(!empty($extra3)){
-            if(strpos($extra3, "_") === false){
+            if(strpos($extra3, "/docs/checklist/") !== 0 && strpos($extra3, "_") === false){
               $extra3a=explode("/", $extra3);
               $extra3 = "/docs_old/".$extra3a[2];
             }
@@ -807,86 +813,86 @@ header("Content-type: text/html; charset=utf-8");
             <!-- div foto frontal-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> FRONTAL </p>
-              <img style='width: 90%;' src='.$frontal' alt='foto frontal'>
+              <img style='width: 90%;' src='$frontal' alt='foto frontal'>
             </div>
 
             <!-- div foto traseira-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> TRASEIRA </p>
-              <img style='width: 90%;' src='.$traseira' alt='foto traseira'>
+              <img style='width: 90%;' src='$traseira' alt='foto traseira'>
             </div>
 
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> LATERAL DIREITA </p>
-              <img style='width: 90%;' src='.$direita' alt='foto lateral direita'>
+              <img style='width: 90%;' src='$direita' alt='foto lateral direita'>
             </div>
 
             <!-- div foto lateral esquerda-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> LATERAL ESQUERDA </p>
-              <img style='width: 90%;' src='.$esquerda' alt='foto lateral esuerda'>
+              <img style='width: 90%;' src='$esquerda' alt='foto lateral esuerda'>
             </div>
 
             <!-- div foto bateria
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> BATERIA </p>
-              <img style='width: 90%;' src='.$bateria' alt='foto da bateria'>
+              <img style='width: 90%;' src='$bateria' alt='foto da bateria'>
             </div>-->
 
             <!-- div foto selfie-->
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> SELFIE VISTORIADOR </p>
-              <img style='width: 90%;' src='.$selfie' alt='selfie do vistoriador'>
+              <img style='width: 90%;' src='$selfie' alt='selfie do vistoriador'>
             </div>
 
             <!-- div foto gps
             <div class='col-12 column'>
               <p class='fw-bolder mb-0'> GPS </p>
-              <img style='width: 90%;' src='.$gps' alt='foto do gps'>
+              <img style='width: 90%;' src='$gps' alt='foto do gps'>
             </div>-->";
 
-            if($extra1 <> null){
+            if (!empty($extra1)){
               print"
               <!-- div foto extra1 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 1 </p>
-                  <img style='width: 90%;' src='.$extra1' alt='foto extra1'>
+                  <img style='width: 90%;' src='$extra1' alt='foto extra1'>
                 </div>";
             }
 
-            if($extra2 <> null){
+            if (!empty($extra2)){
               print"
               <!-- div foto extra2 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 2 </p>
-                  <img style='width: 90%;' src='.$extra2' alt='foto extra2'>
+                  <img style='width: 90%;' src='$extra2' alt='foto extra2'>
                 </div>";
             }
             
-            if($extra3 <> null){
+            if (!empty($extra3)){
               print "
               <!-- div foto extra3 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 3 </p>
-                  <img style='width: 90%;' src='.$extra3' alt='selfie extra3'>
+                  <img style='width: 90%;' src='$extra3' alt='selfie extra3'>
                 </div>";
             }
 
-            if($extra4 <> null){
+            if (!empty($extra4)){
               print "
               <!-- div foto extra4-->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 4 </p>
-                  <img style='width: 90%;' src='.$extra4' alt='foto extra4'>
+                  <img style='width: 90%;' src='$extra4' alt='foto extra4'>
                 </div>";
             }
 
-            if($extra5 <> null){
+            if (!empty($extra5)){
               print"
               <!-- div foto extra5 -->
                 <div class='col-12 column'>
                   <p class='fw-bolder mb-0'> EXTRA 5 </p>
-                  <img style='width: 90%;' src='.$extra5' alt='foto extra5'>
+                  <img style='width: 90%;' src='$extra5' alt='foto extra5'>
                 </div>";
             }
           ?>
@@ -903,11 +909,11 @@ header("Content-type: text/html; charset=utf-8");
           /*if(file_exists("../../assinaturas/docs/colass/$matrvistoriador.png") && file_exists(".$imgassinaturavist")){*/
             print"
             <div>
-              <img style='width: 30%; height: 80%;' src='.$imgassinaturavist'>
+              <img style='width: 30%; height: 80%;' src='$imgassinaturavist'>
             <div>
 
             <div class='mt-1 d-flex justify-content-center'>
-              <img style='width: 60%; height: 60%;' class='text-center' src='http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matrvistoriador.png'>
+              <img style='width: 60%; height: 60%;' class='text-center' src='https://files.painel-telecom.com/assinaturas/$matrvistoriador.png'>
             </div>";
           //}
         }
@@ -924,11 +930,11 @@ header("Content-type: text/html; charset=utf-8");
             /*if(file_exists("../../assinaturas/docs/colass/$matricula.png") && file_exists(".$imgassinaturacond")){*/
               print"
               <div>
-                <img style='width: 30%; height: 80%;' src='.$imgassinaturacond'>
+                <img style='width: 30%; height: 80%;' src='$imgassinaturacond'>
               <div>
 
               <div class='mt-1 d-flex justify-content-center'>
-                <img style='width: 60%; height: 60%;' class='text-center' src='http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula.png'>
+                <img style='width: 60%; height: 60%;' class='text-center' src='https://files.painel-telecom.com/assinaturas/$matricula.png'>
               </div>";
             //}
           }
@@ -947,8 +953,8 @@ header("Content-type: text/html; charset=utf-8");
             <div class="col-12 col-md-6 mt-1 text-center">
             <?php
               $sql8 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria';";
-              $resultado8 = mysqli_query($con, $sql8) or die(mysqli_error($con));
-              $linhas = mysqli_num_rows($resultado8);
+              $resultado8 = app_query($con, $sql8) or die(app_db_error($con));
+              $linhas = app_num_rows($resultado8);
 
               if($linhas <= 0){
                 $link = './fpdf/relatorio.php';
@@ -967,7 +973,7 @@ header("Content-type: text/html; charset=utf-8");
 
             <!-- div botão voltar -->
             <div class="col-12 col-md-6 mt-1 text-center">
-              <a href="http://ffasip.ddns.net:4242/frotas-teste/checklist/checklistinicio.php" class="btn btn-danger"> Voltar para página inicial </a>
+              <a href="https://ffa.frotas.painel-telecom.com/checklist/checklistinicio.php" class="btn btn-danger"> Voltar para página inicial </a>
             </div>
           </div>
         

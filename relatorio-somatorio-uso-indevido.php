@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -259,7 +259,7 @@ $precos = [
                                         FROM bdfrota.tbdescontousoindevido td
                                         JOIN bdfrota.tbveiculo tv ON td.placa = tv.placa
                                         JOIN bdfrota.tbconsumocombustivel tc ON tv.tipovel = tc.idtbconsumocombustivel
-                                        LEFT JOIN bdaniel.tbfuncionario f ON td.matricula = f.matricula
+                                        LEFT JOIN bdcorp.tbfuncionario f ON td.matricula = f.matricula
                                         JOIN (
                                             SELECT matricula, COUNT(*) as qtd_por_funcionario
                                             FROM bdfrota.tbdescontousoindevido
@@ -273,8 +273,8 @@ $precos = [
                                         AND td.situacao LIKE '%$situacao%'
                                         AND (f.status IS NULL OR f.status != 'Demitido')";
                             
-                            $resultStats = mysql_query($sqlStats) or die(mysql_error());
-                            $stats = mysql_fetch_array($resultStats);
+                            $resultStats = app_query($sqlStats) or die(app_db_error());
+                            $stats = app_fetch_array($resultStats);
                             ?>
                             
                             <div class="col-md-4">
@@ -334,7 +334,7 @@ $precos = [
                                             FROM bdfrota.tbdescontousoindevido td
                                             JOIN bdfrota.tbveiculo tv ON td.placa = tv.placa
                                             JOIN bdfrota.tbconsumocombustivel tc ON tv.tipovel = tc.idtbconsumocombustivel
-                                            LEFT JOIN bdaniel.tbfuncionario f ON td.matricula = f.matricula
+                                            LEFT JOIN bdcorp.tbfuncionario f ON td.matricula = f.matricula
                                             WHERE td.data_ocorrencia >= '{$diai}' 
                                             AND td.data_ocorrencia <= '{$diaf}'
                                             AND td.situacao LIKE '%$situacao%'
@@ -342,11 +342,11 @@ $precos = [
                                             GROUP BY td.matricula, f.nome, f.ccusto
                                             ORDER BY total_ocorrencias DESC, custo_total DESC";
 
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
                                     $dados = array();
                                     
                                     // Coleta todos os dados
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
                                         // Se filtro de urgência estiver aplicado, precisa verificar cada ocorrência
                                         if ($urgencia_filtro != "") {
                                             $sqlUrgencia = "SELECT COUNT(*) as count_urgencia 
@@ -356,8 +356,8 @@ $precos = [
                                                            AND data_ocorrencia <= '{$diaf}'
                                                            AND situacao LIKE '%$situacao%'";
                                             
-                                            $resultUrgencia = mysql_query($sqlUrgencia);
-                                            $countTotal = mysql_fetch_array($resultUrgencia)['count_urgencia'];
+                                            $resultUrgencia = app_query($sqlUrgencia);
+                                            $countTotal = app_fetch_array($resultUrgencia)['count_urgencia'];
                                             
                                             // Conta quantas ocorrências atendem ao filtro de urgência
                                             $sqlFiltroUrgencia = "SELECT data_ocorrencia 
@@ -367,10 +367,10 @@ $precos = [
                                                                  AND data_ocorrencia <= '{$diaf}'
                                                                  AND situacao LIKE '%$situacao%'";
                                             
-                                            $resultFiltro = mysql_query($sqlFiltroUrgencia);
+                                            $resultFiltro = app_query($sqlFiltroUrgencia);
                                             $countFiltrado = 0;
                                             
-                                            while ($ocorrencia = mysql_fetch_array($resultFiltro)) {
+                                            while ($ocorrencia = app_fetch_array($resultFiltro)) {
                                                 $dataOcorrencia = new DateTime($ocorrencia['data_ocorrencia']);
                                                 $dataAtual = new DateTime();
                                                 $diasDecorridos = $dataAtual->diff($dataOcorrencia)->days;

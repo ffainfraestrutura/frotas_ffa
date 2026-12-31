@@ -1,11 +1,8 @@
 <?php
-$servidor05="10.17.0.5";
-$usuario05="blvp";
-$senha05="@F3r7n6c2";
-$db05 = "bdfrota";
-
-$conexao=mysqli_connect("$servidor05","$usuario05","$senha05","$db05") or die (mysqli_connect_error());
-
-// Define o charset para UTF-8
-mysqli_set_charset($conexao, "utf8mb4");
-?>
+require_once __DIR__ . '/config/database.php';
+$dbConfig = app_db_config('FROTAS');
+$servidor05 = $dbConfig['host'];
+$usuario05 = $dbConfig['user'];
+$senha05 = $dbConfig['password'];
+$db05 = $dbConfig['name'];
+$conexao = app_db('FROTAS');

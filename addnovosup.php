@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -20,9 +20,9 @@ include"conecta.php";
 include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-/*$sql="SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matricula'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+/*$sql="SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matricula'";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
     $ccusto=$row[0];*/
 
 
@@ -99,14 +99,14 @@ $row = mysql_fetch_array($resultado);
                 <?php
 
                     // Consulta SQL para obter as matrículas dos coordenadores
-                    $sql = "SELECT matricula FROM bdfrota.tbcoord";
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $sql = "SELECT matricula FROM bdcorp.tbcoord";
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matcoord = $row["matricula"];
 
-                        $sqlaux = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matcoord'";
-                        $resultadoaux = mysql_query($sqlaux) or die (mysql_error());
-                        $rowaux = mysql_fetch_array($resultadoaux);
+                        $sqlaux = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matcoord'";
+                        $resultadoaux = app_query($sqlaux) or die (app_db_error());
+                        $rowaux = app_fetch_array($resultadoaux);
                         $nome = $rowaux[0];
 
                         echo "<option value='" . $matcoord . "'>" . $nome . "</option>";

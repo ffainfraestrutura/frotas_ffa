@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null) {
+if ($perfil === null) {
         echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }
 $_SESSION['perfil'] = $perfil;
@@ -79,9 +79,9 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                 <option value="">Selecione um gerente...</option>
                                                                                 <?php
                                                                                 // Busca todos os gerentes (sem filtro de centro de custo)
-                                                                                $sql_gerentes = "SELECT g.idtbgerente, g.matricula, f.nome, f.ccusto FROM bdfrota.tbgerente g, bdaniel.tbfuncionario f WHERE g.matricula = f.matricula AND f.status = 'Ativo' ORDER BY f.nome";
-                                                                                $resultado_gerentes = mysql_query($sql_gerentes) or die(mysql_error());
-                                                                                while($row_gerente = mysql_fetch_array($resultado_gerentes)){
+                                                                                $sql_gerentes = "SELECT g.idtbgerente, g.matricula, f.nome, f.ccusto FROM bdcorp.tbgerente g, bdcorp.tbfuncionario f WHERE g.matricula = f.matricula AND f.status = 'Ativo' ORDER BY f.nome";
+                                                                                $resultado_gerentes = app_query($sql_gerentes) or die(app_db_error());
+                                                                                while($row_gerente = app_fetch_array($resultado_gerentes)){
                                                                                         $id_gerente = $row_gerente[0];
                                                                                         $matricula_gerente = $row_gerente[1];
                                                                                         $nome_gerente = $row_gerente[2];
@@ -134,10 +134,10 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                         <tbody>
                                                                 <?php
                                                                 // Busca apenas coordenadores que estão sob este gerente
-                                                                $sql_coord = "SELECT c.matricula, f.nome, f.cargo, c.idtbgerente FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f WHERE c.matricula = f.matricula AND f.status = 'Ativo' AND c.idtbgerente = '$gerente_selecionado'";
+                                                                $sql_coord = "SELECT c.matricula, f.nome, f.cargo, c.idtbgerente FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f WHERE c.matricula = f.matricula AND f.status = 'Ativo' AND c.idtbgerente = '$gerente_selecionado'";
                                                                 
-                                                                $resultado_coord = mysql_query($sql_coord) or die (mysql_error());
-                                                                $total_coords = mysql_num_rows($resultado_coord);
+                                                                $resultado_coord = app_query($sql_coord) or die (app_db_error());
+                                                                $total_coords = app_num_rows($resultado_coord);
                                                                 
                                                                 if ($total_coords == 0) {
                                                                         echo "<tr>";
@@ -147,16 +147,16 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                         echo "</td>";
                                                                         echo "</tr>";
                                                                 } else {
-                                                                        while($row_coord = mysql_fetch_array($resultado_coord)){
+                                                                        while($row_coord = app_fetch_array($resultado_coord)){
                                                                                 $matricula_coord = $row_coord[0];
                                                                                 $nome_coord = $row_coord[1];
                                                                                 $cargo_coord = $row_coord[2];
                                                                                 $idtbgerente_coord = $row_coord[3];
                                                                                 
                                                                                 // Buscar nome do gerente atual do coordenador
-                                                                                $sql_ger = "SELECT f.nome FROM bdfrota.tbgerente g, bdaniel.tbfuncionario f WHERE g.matricula = f.matricula AND g.idtbgerente = '$idtbgerente_coord'";
-                                                                                $resultado_ger = mysql_query($sql_ger) or die(mysql_error());
-                                                                                $row_ger = mysql_fetch_array($resultado_ger);
+                                                                                $sql_ger = "SELECT f.nome FROM bdcorp.tbgerente g, bdcorp.tbfuncionario f WHERE g.matricula = f.matricula AND g.idtbgerente = '$idtbgerente_coord'";
+                                                                                $resultado_ger = app_query($sql_ger) or die(app_db_error());
+                                                                                $row_ger = app_fetch_array($resultado_ger);
                                                                                 $nome_gerente = $row_ger[0];
 
                                                                                 echo "<tr>";
@@ -194,23 +194,23 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                         <tbody>
                                                                 <?php
                                                                 // Busca coordenadores deste gerente para depois buscar supervisores
-                                                                $sql_coords_gerente = "SELECT idtbcoordenador FROM bdfrota.tbcoord WHERE idtbgerente = '$gerente_selecionado'";
-                                                                $resultado_coords_gerente = mysql_query($sql_coords_gerente) or die(mysql_error());
+                                                                $sql_coords_gerente = "SELECT idtbcoordenador FROM bdcorp.tbcoord WHERE idtbgerente = '$gerente_selecionado'";
+                                                                $resultado_coords_gerente = app_query($sql_coords_gerente) or die(app_db_error());
                                                                 
                                                                 $lista_ids = array();
-                                                                while($row_coord_id = mysql_fetch_array($resultado_coords_gerente)){
+                                                                while($row_coord_id = app_fetch_array($resultado_coords_gerente)){
                                                                         $lista_ids[] = $row_coord_id[0];
                                                                 }
                                                                 
                                                                 if (!empty($lista_ids)) {
                                                                         $lista_ids = implode(',', $lista_ids);
-                                                                        $sql_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f, bdfrota.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' AND s.idtbcoordenador IN ($lista_ids)";
+                                                                        $sql_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f, bdcorp.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' AND s.idtbcoordenador IN ($lista_ids)";
                                                                 } else {
-                                                                        $sql_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f, bdfrota.tbsupervisor s WHERE 1=0";
+                                                                        $sql_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f, bdcorp.tbsupervisor s WHERE 1=0";
                                                                 }
                                                                 
-                                                                $resultado_sup = mysql_query($sql_sup) or die (mysql_error());
-                                                                $total_sups = mysql_num_rows($resultado_sup);
+                                                                $resultado_sup = app_query($sql_sup) or die (app_db_error());
+                                                                $total_sups = app_num_rows($resultado_sup);
                                                                 
                                                                 if ($total_sups == 0) {
                                                                         echo "<tr>";
@@ -220,16 +220,16 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                         echo "</td>";
                                                                         echo "</tr>";
                                                                 } else {
-                                                                        while($row_sup = mysql_fetch_array($resultado_sup)){
+                                                                        while($row_sup = app_fetch_array($resultado_sup)){
                                                                                 $matricula_sup = $row_sup[0];
                                                                                 $nome_sup = $row_sup[1];
                                                                                 $cargo_sup = $row_sup[2];
                                                                                 $idtbcoordenador_sup = $row_sup[3];
                                                                                 
                                                                                 // Busca nome do coordenador
-                                                                                $sql_coord_nome = "SELECT c.matricula, f.nome FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f WHERE c.matricula = f.matricula AND c.idtbcoordenador = '$idtbcoordenador_sup'";
-                                                                                $resultado_coord_nome = mysql_query($sql_coord_nome) or die(mysql_error());
-                                                                                $row_coord_nome = mysql_fetch_array($resultado_coord_nome);
+                                                                                $sql_coord_nome = "SELECT c.matricula, f.nome FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f WHERE c.matricula = f.matricula AND c.idtbcoordenador = '$idtbcoordenador_sup'";
+                                                                                $resultado_coord_nome = app_query($sql_coord_nome) or die(app_db_error());
+                                                                                $row_coord_nome = app_fetch_array($resultado_coord_nome);
                                                                                 $nome_coordenador = $row_coord_nome[1];
 
                                                                                 echo "<tr>";
@@ -266,36 +266,36 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                         <tbody>
                                                                 <?php
                                                                 // Busca supervisores dos coordenadores deste gerente
-                                                                $sql_coords_gerente2 = "SELECT idtbcoordenador FROM bdfrota.tbcoord WHERE idtbgerente = '$gerente_selecionado'";
-                                                                $resultado_coords_gerente2 = mysql_query($sql_coords_gerente2) or die(mysql_error());
+                                                                $sql_coords_gerente2 = "SELECT idtbcoordenador FROM bdcorp.tbcoord WHERE idtbgerente = '$gerente_selecionado'";
+                                                                $resultado_coords_gerente2 = app_query($sql_coords_gerente2) or die(app_db_error());
                                                                 
                                                                 $lista_ids_coords = array();
-                                                                while($row_coord_id2 = mysql_fetch_array($resultado_coords_gerente2)){
+                                                                while($row_coord_id2 = app_fetch_array($resultado_coords_gerente2)){
                                                                         $lista_ids_coords[] = $row_coord_id2[0];
                                                                 }
                                                                 
                                                                 if (!empty($lista_ids_coords)) {
                                                                         $lista_ids_coords = implode(',', $lista_ids_coords);
-                                                                        $sql_sups_ids = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor WHERE idtbcoordenador IN ($lista_ids_coords)";
-                                                                        $resultado_sups_ids = mysql_query($sql_sups_ids) or die(mysql_error());
+                                                                        $sql_sups_ids = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor WHERE idtbcoordenador IN ($lista_ids_coords)";
+                                                                        $resultado_sups_ids = app_query($sql_sups_ids) or die(app_db_error());
                                                                         
                                                                         $lista_ids_sups = array();
-                                                                        while($row_sup_id = mysql_fetch_array($resultado_sups_ids)){
+                                                                        while($row_sup_id = app_fetch_array($resultado_sups_ids)){
                                                                                 $lista_ids_sups[] = $row_sup_id[0];
                                                                         }
                                                                         
                                                                         if (!empty($lista_ids_sups)) {
                                                                                 $lista_ids_sups = implode(',', $lista_ids_sups);
-                                                                                $sql_tec = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b WHERE a.matricula = b.matricula AND a.perfil = 0 AND b.status = 'Ativo' AND a.idtbsupervisor IN ($lista_ids_sups)";
+                                                                                $sql_tec = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b WHERE a.matricula = b.matricula AND a.perfil = 0 AND b.status = 'Ativo' AND a.idtbsupervisor IN ($lista_ids_sups)";
                                                                         } else {
-                                                                                $sql_tec = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b WHERE 1=0";
+                                                                                $sql_tec = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b WHERE 1=0";
                                                                         }
                                                                 } else {
-                                                                        $sql_tec = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b WHERE 1=0";
+                                                                        $sql_tec = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b WHERE 1=0";
                                                                 }
                                                                 
-                                                                $resultado_tec = mysql_query($sql_tec) or die (mysql_error());
-                                                                $total_tecs = mysql_num_rows($resultado_tec);
+                                                                $resultado_tec = app_query($sql_tec) or die (app_db_error());
+                                                                $total_tecs = app_num_rows($resultado_tec);
                                                                 $tem_tecnicos = ($total_tecs > 0);
                                                                 
                                                                 if ($total_tecs == 0) {
@@ -306,15 +306,15 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                         echo "</td>";
                                                                         echo "</tr>";
                                                                 } else {
-                                                                        while($row_tec = mysql_fetch_array($resultado_tec)){
+                                                                        while($row_tec = app_fetch_array($resultado_tec)){
                                                                                 $matricula_tec = $row_tec[0];
                                                                                 $nome_tec = $row_tec[1];
                                                                                 $idtbsup = $row_tec[2];
                                                                                 
                                                                                 // Busca nome do supervisor
-                                                                                $sql_sup_nome = "SELECT a.matricula, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b WHERE a.matricula = b.matricula AND a.idtbsupervisor = '$idtbsup'";
-                                                                                $resultado_sup_nome = mysql_query($sql_sup_nome) or die(mysql_error());
-                                                                                $row_sup_nome = mysql_fetch_array($resultado_sup_nome);
+                                                                                $sql_sup_nome = "SELECT a.matricula, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b WHERE a.matricula = b.matricula AND a.idtbsupervisor = '$idtbsup'";
+                                                                                $resultado_sup_nome = app_query($sql_sup_nome) or die(app_db_error());
+                                                                                $row_sup_nome = app_fetch_array($resultado_sup_nome);
                                                                                 $nome_supervisor = $row_sup_nome[1];
 
                                                                                 echo "<tr>";
@@ -379,9 +379,9 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                                 <option value="">Selecione um gerente...</option>
                                                                                                 <?php
                                                                                                 // Busca todos os gerentes
-                                                                                                $sql_gerentes_modal = "SELECT g.idtbgerente, g.matricula, f.nome, f.ccusto FROM bdfrota.tbgerente g, bdaniel.tbfuncionario f WHERE g.matricula = f.matricula AND f.status = 'Ativo' ORDER BY f.nome";
-                                                                                                $resultado_gerentes_modal = mysql_query($sql_gerentes_modal) or die(mysql_error());
-                                                                                                while($row_gerente_modal = mysql_fetch_array($resultado_gerentes_modal)){
+                                                                                                $sql_gerentes_modal = "SELECT g.idtbgerente, g.matricula, f.nome, f.ccusto FROM bdcorp.tbgerente g, bdcorp.tbfuncionario f WHERE g.matricula = f.matricula AND f.status = 'Ativo' ORDER BY f.nome";
+                                                                                                $resultado_gerentes_modal = app_query($sql_gerentes_modal) or die(app_db_error());
+                                                                                                while($row_gerente_modal = app_fetch_array($resultado_gerentes_modal)){
                                                                                                         $id_gerente_modal = $row_gerente_modal[0];
                                                                                                         $matricula_gerente_modal = $row_gerente_modal[1];
                                                                                                         $nome_gerente_modal = $row_gerente_modal[2];
@@ -432,13 +432,13 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                         <tbody>
                                                                                                 <?php
                                                                                                 // Busca coordenadores ativos
-                                                                                                $sql_todos_coord = "SELECT c.matricula, f.nome, f.cargo, c.idtbgerente, c.idtbcoordenador FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f WHERE c.matricula = f.matricula AND f.status = 'Ativo' ORDER BY f.nome";
+                                                                                                $sql_todos_coord = "SELECT c.matricula, f.nome, f.cargo, c.idtbgerente, c.idtbcoordenador FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f WHERE c.matricula = f.matricula AND f.status = 'Ativo' ORDER BY f.nome";
                                                                                                 
-                                                                                                $resultado_todos_coord = mysql_query($sql_todos_coord) or die (mysql_error());
-                                                                                                $total_coord = mysql_num_rows($resultado_todos_coord);
+                                                                                                $resultado_todos_coord = app_query($sql_todos_coord) or die (app_db_error());
+                                                                                                $total_coord = app_num_rows($resultado_todos_coord);
                                                                                                 
                                                                                                 if($total_coord > 0) {
-                                                                                                    while($row_todos_coord = mysql_fetch_array($resultado_todos_coord)){
+                                                                                                    while($row_todos_coord = app_fetch_array($resultado_todos_coord)){
                                                                                                         $matricula_coord_modal = $row_todos_coord[0];
                                                                                                         $nome_coord_modal = $row_todos_coord[1];
                                                                                                         $cargo_coord_modal = $row_todos_coord[2];
@@ -448,9 +448,9 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                                         // Buscar nome do gerente atual do coordenador
                                                                                                         $nomegerente_coord_modal = '';
                                                                                                         if($idtbgerente_coord_modal) {
-                                                                                                                $sql_ger_modal = "SELECT f.nome FROM bdfrota.tbgerente g, bdaniel.tbfuncionario f WHERE g.matricula = f.matricula AND g.idtbgerente = '$idtbgerente_coord_modal'";
-                                                                                                                $resultado_ger_modal = mysql_query($sql_ger_modal) or die (mysql_error());
-                                                                                                                $row_ger_modal = mysql_fetch_array($resultado_ger_modal);
+                                                                                                                $sql_ger_modal = "SELECT f.nome FROM bdcorp.tbgerente g, bdcorp.tbfuncionario f WHERE g.matricula = f.matricula AND g.idtbgerente = '$idtbgerente_coord_modal'";
+                                                                                                                $resultado_ger_modal = app_query($sql_ger_modal) or die (app_db_error());
+                                                                                                                $row_ger_modal = app_fetch_array($resultado_ger_modal);
                                                                                                                 $nomegerente_coord_modal = $row_ger_modal[0] ? $row_ger_modal[0] : 'Sem gerente';
                                                                                                         } else {
                                                                                                                 $nomegerente_coord_modal = 'Sem gerente';
@@ -518,13 +518,13 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                         <tbody>
                                                                                                 <?php
                                                                                                 // Busca supervisores ativos
-                                                                                                $sql_todos_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador, s.idtbsupervisor FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f, bdfrota.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' ORDER BY f.nome";
+                                                                                                $sql_todos_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador, s.idtbsupervisor FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f, bdcorp.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' ORDER BY f.nome";
                                                                                                 
-                                                                                                $resultado_todos_sup = mysql_query($sql_todos_sup) or die (mysql_error());
-                                                                                                $total_sup = mysql_num_rows($resultado_todos_sup);
+                                                                                                $resultado_todos_sup = app_query($sql_todos_sup) or die (app_db_error());
+                                                                                                $total_sup = app_num_rows($resultado_todos_sup);
                                                                                                 
                                                                                                 if($total_sup > 0) {
-                                                                                                    while($row_todos_sup = mysql_fetch_array($resultado_todos_sup)){
+                                                                                                    while($row_todos_sup = app_fetch_array($resultado_todos_sup)){
                                                                                                         $matricula_sup_modal = $row_todos_sup[0];
                                                                                                         $nome_sup_modal = $row_todos_sup[1];
                                                                                                         $cargo_sup_modal = $row_todos_sup[2];
@@ -534,9 +534,9 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                                         // Buscar nome do coordenador atual do supervisor
                                                                                                         $nomecoordenador_sup_modal = '';
                                                                                                         if($idtbcoordenador_sup_modal) {
-                                                                                                                $sql_coord_sup_modal = "SELECT c.matricula, f.nome FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f WHERE c.matricula = f.matricula AND c.idtbcoordenador = '$idtbcoordenador_sup_modal'";
-                                                                                                                $resultado_coord_sup_modal = mysql_query($sql_coord_sup_modal) or die (mysql_error());
-                                                                                                                $row_coord_sup_modal = mysql_fetch_array($resultado_coord_sup_modal);
+                                                                                                                $sql_coord_sup_modal = "SELECT c.matricula, f.nome FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f WHERE c.matricula = f.matricula AND c.idtbcoordenador = '$idtbcoordenador_sup_modal'";
+                                                                                                                $resultado_coord_sup_modal = app_query($sql_coord_sup_modal) or die (app_db_error());
+                                                                                                                $row_coord_sup_modal = app_fetch_array($resultado_coord_sup_modal);
                                                                                                                 $nomecoordenador_sup_modal = $row_coord_sup_modal[1] ? $row_coord_sup_modal[1] : 'Sem coordenador';
                                                                                                         } else {
                                                                                                                 $nomecoordenador_sup_modal = 'Sem coordenador';
@@ -602,13 +602,13 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                         <tbody>
                                                                                                 <?php
                                                                                                 // Busca técnicos ativos com DISTINCT para evitar duplicatas
-                                                                                                $sql_todos_tec = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f WHERE u.matricula = f.matricula AND u.perfil = 0 AND f.status = 'Ativo' ORDER BY f.nome";
+                                                                                                $sql_todos_tec = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f WHERE u.matricula = f.matricula AND u.perfil = 0 AND f.status = 'Ativo' ORDER BY f.nome";
                                                                                                 
-                                                                                                $resultado_todos_tec = mysql_query($sql_todos_tec) or die (mysql_error());
-                                                                                                $total_tec = mysql_num_rows($resultado_todos_tec);
+                                                                                                $resultado_todos_tec = app_query($sql_todos_tec) or die (app_db_error());
+                                                                                                $total_tec = app_num_rows($resultado_todos_tec);
                                                                                                 
                                                                                                 if($total_tec > 0) {
-                                                                                                    while($row_todos_tec = mysql_fetch_array($resultado_todos_tec)){
+                                                                                                    while($row_todos_tec = app_fetch_array($resultado_todos_tec)){
                                                                                                         $matricula_tec_modal = $row_todos_tec[0];
                                                                                                         $nome_tec_modal = $row_todos_tec[1];
                                                                                                         $idtbsupervisor_tec_modal = $row_todos_tec[2];
@@ -616,9 +616,9 @@ $gerente_selecionado = isset($_GET['gerente']) ? $_GET['gerente'] : '';
                                                                                                         // Buscar nome do supervisor atual do técnico
                                                                                                         $nomesupervisor_tec_modal = '';
                                                                                                         if($idtbsupervisor_tec_modal) {
-                                                                                                                $sql_sup_tec_modal = "SELECT s.matricula, f.nome FROM bdfrota.tbsupervisor s, bdaniel.tbfuncionario f WHERE s.matricula = f.matricula AND s.idtbsupervisor = '$idtbsupervisor_tec_modal'";
-                                                                                                                $resultado_sup_tec_modal = mysql_query($sql_sup_tec_modal) or die (mysql_error());
-                                                                                                                $row_sup_tec_modal = mysql_fetch_array($resultado_sup_tec_modal);
+                                                                                                                $sql_sup_tec_modal = "SELECT s.matricula, f.nome FROM bdcorp.tbsupervisor s, bdcorp.tbfuncionario f WHERE s.matricula = f.matricula AND s.idtbsupervisor = '$idtbsupervisor_tec_modal'";
+                                                                                                                $resultado_sup_tec_modal = app_query($sql_sup_tec_modal) or die (app_db_error());
+                                                                                                                $row_sup_tec_modal = app_fetch_array($resultado_sup_tec_modal);
                                                                                                                 $nomesupervisor_tec_modal = $row_sup_tec_modal[1] ? $row_sup_tec_modal[1] : 'Sem supervisor';
                                                                                                         } else {
                                                                                                                 $nomesupervisor_tec_modal = 'Sem supervisor';

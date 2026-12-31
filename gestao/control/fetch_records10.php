@@ -1,22 +1,17 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //header("Content-Type: application/json; charset=utf-8;");
 // db settings
-$hostname = '10.27.0.100';
-$username = 'blvp';
-$password = 'qrdrps';
-$database = 'bdfrota';
-
-$con = mysqli_connect("$hostname", "$username", "$password", "$database") or die("Error a conexão falhou " . mysqli_error($con));
-
-mysqli_set_charset($con, "utf8");
+$con = app_db('FROTAS');
 
 //query que puxa o nome e o id de todos os funcionarios que estão cadastrados na tabela cnh, lista apenas os que tem cnh cadastrada
 $sql = "SELECT idtbmulta, placa, vencimento FROM bdfrota.tbmulta;";
 
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+$resultado = app_query($con, $sql) or die(app_db_error($con));
 
 
-while($row = mysqli_fetch_array($resultado)) {
+while($row = app_fetch_array($resultado)) {
     $array[] = $row;
 }
 
@@ -29,5 +24,5 @@ $dataset = array(
 
 echo json_encode($dataset, JSON_PRETTY_PRINT);
 
-mysql_close($con);
+app_db_close($con);
 ?>

@@ -1,250 +1,298 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil <> '1'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+require_once __DIR__ . '/config/session.php';
+
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = $_SESSION['matricula'] ?? '';
+$perfil = $_SESSION['perfil'] ?? null;
+
+if ($perfil === null || $perfil === '') {
+    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
+    exit;
+} elseif ((string)$perfil !== '1') {
+    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+    exit;
 }
+
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
 
-include"conecta.php";
-include_once"./func/log.php";
+include "conecta.php";
+include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
+
+function normalizarTextoAtividade($valor)
+{
+ return $valor;
+}
+
+$matSupEsc = addslashes((string)$matricula);
+$tecnicosOpcoes = [];
+
+$sql3 = "SELECT DISTINCT a.matricula, b.nome
+         FROM bdcorp.tbusuario a
+         JOIN bdcorp.tbfuncionario b ON a.matricula = b.matricula
+         JOIN bdcorp.tbsupervisor c ON a.idtbsupervisor = c.idtbsupervisor
+         WHERE a.perfil = 0
+           AND c.matricula = '$matSupEsc'
+         ORDER BY b.nome";
+
+$resultado3 = app_query($sql3) or die(app_db_error());
+while ($row3 = app_fetch_array($resultado3)) {
+    if (!is_array($row3)) {
+        continue;
+    }
+    $mattecf = trim(normalizarTextoAtividade($row3['matricula'] ?? ($row3[0] ?? '')));
+    $nometec = trim(normalizarTextoAtividade($row3['nome'] ?? ($row3[1] ?? '')));
+    if ($mattecf !== '') {
+        $tecnicosOpcoes[] = [
+            'matricula' => $mattecf,
+            'nome'      => $nometec,
+        ];
+    }
+}
+
+if (isset($conexao)) {
+    app_db_close($conexao);
+}
+
+$nomeSupSafe = htmlspecialchars(normalizarTextoAtividade($nome), ENT_QUOTES, 'UTF-8');
 ?>
 
 <!DOCTYPE html>
 <html lang="pt-br">
-    <head>
-        <meta charset="utf-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="description" content="FFA" />
-        <meta name="author" content="FFA" />
-        <link rel="icon" type="image/png" href="src/images/favicon.png"/>
-        <title>Portal FFA</title>
-        <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
-        <link href="src/css/styles.css" rel="stylesheet" />
-        <!--link Material Symbols - simbolos do input-->
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@48,400,0,0" />
-        <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-        <!-- vendor jquery js -->
-        <!--<script type='text/javascript' src='src/vendor/jquery/jquery-3.2.1.min.js'></script>
-        <script type='text/javascript' src='src/vendor/jquery/jquery.min.js'></script>-->
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Atividades Complementares" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
+  <title>Atividades Complementares | Portal FFA</title>
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-        <!--data tables - css e js-->
-        <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.1/css/jquery.dataTables.css">
-        <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.js"></script>
-
-        <script language="javascript">   
-function moeda(a, e, r, t) {
-    let n = ""
-      , h = j = 0
-      , u = tamanho2 = 0
-      , l = ajd2 = ""
-      , o = window.Event ? t.which : t.keyCode;
-    if (13 == o || 8 == o)
-        return !0;
-    if (n = String.fromCharCode(o),
-    -1 == "0123456789".indexOf(n))
-        return !1;
-    for (u = a.value.length,
-    h = 0; h < u && ("0" == a.value.charAt(h) || a.value.charAt(h) == r); h++)
-        ;
-    for (l = ""; h < u; h++)
-        -1 != "0123456789".indexOf(a.value.charAt(h)) && (l += a.value.charAt(h));
-    if (l += n,
-    0 == (u = l.length) && (a.value = ""),
-    1 == u && (a.value = "0" + r + "0" + l),
-    2 == u && (a.value = "0" + r + l),
-    u > 2) {
-        for (ajd2 = "",
-        j = 0,
-        h = u - 3; h >= 0; h--)
-            3 == j && (ajd2 += e,
-            j = 0),
-            ajd2 += l.charAt(h),
-            j++;
-        for (a.value = "",
-        tamanho2 = ajd2.length,
-        h = tamanho2 - 1; h >= 0; h--)
-            a.value += ajd2.charAt(h);
-        a.value += r + l.substr(u - 2, u)
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      overflow-x: hidden;
     }
-    return !1
-}
- </script>  
-        
-    </head>
 
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
 
-    <body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
+    .page-wrapper {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
 
-    	<!--nav-->
-    	<?php include"menu.php"; ?>
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
 
-<div id="layoutSidenav_content">
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
 
-<main style="width: 100%;">
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
 
-<div class="container-fluid px-4" style="width: 100%;">
+    .form-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
 
-    	
-    	<h1 class="h1 pt-2 pb-2 mt-4"> Atividades Complementares </h1>
-        <h3 class="text-danger"> SUP - <?php echo "$nome"; ?> </h3>
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
 
-        <form action='./control/atividadecomplementarclarosup.php' method='post'> <!--editar arq action-->
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
 
-        <div class="row align-items-center">
-        <!-- div select coordenador -->
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+    }
+  </style>
+</head>
 
-        <!-- div select tecnico -->
-        <div class="col-sm-6 text-center">
-            <select class="form-select mb-3" name="tecnico" id="selecttecnico">
-                <option value=" "> Selecione o técnico </option>
+<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
+  <!-- nav -->
+  <?php include "menu.php"; ?>
 
-            <?php
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
 
-            $sql3 ="SELECT DISTINCT (a.matricula), b.nome FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbsupervisor c where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor  AND a.perfil = 0 and c.matricula = '$matricula' order by b.nome";
-            echo "$sql3";
-            $resultado3 = mysql_query($sql3) or die(mysql_error());
-            while($row3 = mysql_fetch_array($resultado3)){
-                $mattecf = $row3[0];
-                $nometec = $row3[1];
-                $matsup = $row3[2];
-                $idcoord = $row3[3];
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-clipboard-check me-2"></i>Atividades Complementares
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                SUP: <strong><?= $nomeSupSafe ?></strong>
+              </p>
+            </div>
+            <div>
+              <span class="badge bg-light text-dark px-3 py-2 rounded-pill shadow-sm">
+                <i class="fas fa-users text-primary me-1"></i>
+                Técnicos: <strong><?= count($tecnicosOpcoes) ?></strong>
+              </span>
+            </div>
+          </div>
 
-                print"<option value='$mattecf'>$nometec </option>";
-            }
-            $i++;
+          <!-- Card do Formulário -->
+          <div class="card card-custom mb-4">
+            <div class="card-body p-3 p-md-4">
+              <form action="./control/atividadecomplementarclarosup.php" method="post" onsubmit="return validarAtividadeComplementar();">
+                <div class="row g-3 pb-3 mb-3 border-bottom">
+                  <div class="col-12 col-md-6">
+                    <label class="form-label" for="selecttecnico">Técnico</label>
+                    <select class="form-select mobile-touch-input" name="tecnico" id="selecttecnico">
+                      <option value="">Selecione o técnico</option>
+                      <?php foreach ($tecnicosOpcoes as $tecOpt): ?>
+                        <option value="<?= htmlspecialchars($tecOpt['matricula'], ENT_QUOTES, 'UTF-8') ?>">
+                          <?= htmlspecialchars($tecOpt['nome'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+                </div>
 
-            ?>
+                <div class="row g-3 pb-3 mb-3 border-bottom">
+                  <div class="col-12 col-sm-6 col-lg-5">
+                    <label class="form-label" for="endereco1">
+                      Rua <span class="text-danger">*</span>
+                    </label>
+                    <input class="form-control mobile-touch-input" type="text" name="endereco1" id="endereco1" required />
+                  </div>
 
-            </select>
+                  <div class="col-6 col-sm-3 col-lg-2">
+                    <label class="form-label" for="numero">
+                      N° <span class="text-danger">*</span>
+                    </label>
+                    <input class="form-control mobile-touch-input" type="number" name="numero" id="numero" required />
+                  </div>
+
+                  <div class="col-6 col-sm-3 col-lg-5">
+                    <label class="form-label" for="bairro">
+                      Bairro <span class="text-danger">*</span>
+                    </label>
+                    <input class="form-control mobile-touch-input" type="text" name="bairro" id="bairro" required />
+                  </div>
+
+                  <div class="col-12 col-sm-8 col-lg-8">
+                    <label class="form-label" for="cidade">Cidade</label>
+                    <input class="form-control mobile-touch-input" type="text" name="cidade" id="cidade" />
+                  </div>
+
+                  <div class="col-12 col-sm-4 col-lg-4">
+                    <label class="form-label" for="estado">Estado</label>
+                    <input class="form-control mobile-touch-input" type="text" name="estado" id="estado" maxlength="2" placeholder="Ex.: RJ" />
+                  </div>
+                </div>
+
+                <div class="row g-3 align-items-end">
+                  <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label" for="data">
+                      Data <span class="text-danger">*</span>
+                    </label>
+                    <input class="form-control mobile-touch-input" type="date" name="data" id="data" required />
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label" for="hora">
+                      Hora <span class="text-danger">*</span>
+                    </label>
+                    <input class="form-control mobile-touch-input" type="time" name="hora" id="hora" required />
+                  </div>
+
+                  <div class="col-12 col-lg-6">
+                    <label class="form-label" for="motivo1">Motivo</label>
+                    <input class="form-control mobile-touch-input" type="text" name="motivo1" id="motivo1" />
+                  </div>
+                </div>
+
+                <div class="mt-4">
+                  <button class="btn btn-success mobile-touch-btn px-4 w-100 w-sm-auto" type="submit" id="meuBotao">
+                    <i class="fas fa-check"></i>
+                    <span>Confirmar</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
         </div>
-    </div>
-<!-- div inputs -->
-        <div class="row mb-3 pb-3 justify-content-start border-bottom align-items-center">
-        <!-- Depois procurar com que a pessoa escreva o endereço pelo cep -->
-            <!--input data-->
-            <div class="ms-0 mb-1 me-1 d-flex col-sm-4 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="data">Rua: </label>
-                <input class="ms-1 form-control" style= "width: 400px;" type="text" name="endereco1" id="endereco1" required> 
-            </div>
-            
-            <!--input hora-->
-            <div class="mb-1 d-flex col-sm-1 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="hora">N°: </label>
-                <input class="ms-1 form-control" style= "width: 80px;" type="number" name="numero" id="numero" required> 
-            </div>
+      </div>
+    </main>
 
-            <!--input endereço-->
-            <div class="mb-1 d-flex col-sm-2 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="endereco1">Bairro: </label>
-                <input class="ms-1 form-control" style= "width: 150px;" type="text" name="bairro" id="bairro" required> 
-            </div>
-
-            <!--input endereço-->
-            <div class="mb-1 d-flex col-sm-3 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="motivo1">Cidade: </label>
-                <input class="ms-1 form-control" style= "width: 250px;" type="text" name="cidade" id="cidade"> 
-            </div>
-            <!--input endereço-->
-            <div class="mb-1 d-flex col-sm-1 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="motivo1">Estado: </label>
-                <input class="ms-1 form-control" style= "width: 100px;" type="text" name="estado" id="estado"> 
-            </div>
-
-
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
         </div>
-        <!-- div inputs -->
-        <div class="row mb-3 pb-3 justify-content-start border-bottom align-items-center">
-        <!-- Depois procurar com que a pessoa escreva o endereço pelo cep -->
-            <!--input data-->
-            <div class="ms-0 mb-1 me-1 d-flex col-sm-2 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="data">Data: </label>
-                <input class="ms-1 form-control" style= "width: 200px;" type="date" name="data" id="data" required> 
-            </div>
-            
-            <!--input hora-->
-            <div class="mb-1 d-flex col-sm-2 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="hora">Hora: </label>
-                <input class="ms-1 form-control" style= "width: 200px;" type="time" name="hora" id="hora" required> 
-            </div>
+      </div>
+    </footer>
+  </div>
 
-            <!--input endereço-->
-            <div class="mb-1 d-flex col-sm-6 input-group-sm" style='height: 100%;'>
-                <label class="fw-bolder form-label mt-2" for="motivo1">Motivo: </label>
-                <input class="ms-1 form-control" style= "width: 400px;" type="text" name="motivo1" id="motivo1"> 
-            </div>
+  <script>
+    let atividadeEnviada = false;
 
+    function validarAtividadeComplementar() {
+      if (atividadeEnviada) return false;
+      const btn = document.getElementById('meuBotao');
+      if (btn) {
+        btn.disabled = true;
+      }
+      atividadeEnviada = true;
+      return true;
+    }
+  </script>
 
-            <!--div botão confirmar-->
-            <div class='ms-2 col-sm-1'>
-                <button class='btn btn-success mb-1' type='subimt' id='meuBotao'> Confirmar </button>
-            </div>
-        </div>
-    </form>    	
-
-</div>
-
-
-</main>
-
-                <footer class="py-4 bg-light fixed-bottom">
-                    <div class="container-fluid px-4">
-                        <div class="d-flex align-items-center justify-content-between small">
-                            <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                            <!--<div>
-                                <a href="#">Privacy Policy</a>
-                                &middot;
-                                <a href="#">Terms &amp; Conditions</a>
-                            </div>!-->
-                        </div>
-                    </div>
-                </footer>
-            </div>
-            
-        </div>
-
-        <script>
-            //função data table para criar barra de rolagem
-            $(document).ready(function () {
-                $('#datatablesSimple').DataTable({
-                scrollX: true,
-                });
-            });
-
-            //função para formatar valor do input - moeda
-            function formatarMoeda(i) {
-                var v = i.value.replace(/\D/g,'');
-                v = (v/100).toFixed(2) + '';
-                v = v.replace(".", ",");
-                v = v.replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.');
-                i.value = v;
-            }
-        </script>
-
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-        <script src="src/js/scripts.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-        <script src="assets/demo/chart-area-demo.js"></script>
-        <script src="assets/demo/chart-bar-demo.js"></script>
-        <script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
-        <script src="src/js/datatables-simple-demo.js"></script>
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>   
-    	
-        <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.js"></script>
-
-
-    </body>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
+</body>
 
 </html>

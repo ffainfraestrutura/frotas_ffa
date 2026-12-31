@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0' or ($perfil == '1') or ($perfil == '2')){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -129,8 +129,8 @@ function moeda(a, e, r, t) {
                 $sql = "SELECT data, provedor, endereco, eta, motivo FROM bdfrota.tbosrota WHERE idtbosrota = '$idosforatoa'";
                
                 
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                while($row=app_fetch_array($resultado, PDO::FETCH_BOTH)){
                     $dataf = $row['data'];
                     $provedor = $row['provedor'];
                     $eta = $row['eta'];

@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -69,23 +69,23 @@ header("Content-type: text/html; charset=utf-8");
 <?php
 
     $sql = "SELECT matricula, enderecocasa, enderecoos, km, data FROM bdfrota.tbkmcasaos order by km desc";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
     
-    while ($row = mysql_fetch_array($resultado)) {
+    while ($row = app_fetch_array($resultado)) {
         
         $matriculaf = $row[0];
         $enderecocasa = $row[1];
-        $enderecocasa = utf8_encode($enderecocasa);
+        $enderecocasa = ($enderecocasa);
         $enderecoos = $row[2];
-        $enderecoos = utf8_encode($enderecoos);
+        $enderecoos = ($enderecoos);
         $km = $row[3];
         $data = $row[4];
         $datad = explode(" ", $data);
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nome = $row2[0];
         print"<tr><td>$nome</td>
               <td>$enderecocasa</td>

@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 include"conecta.php";
 include_once"./func/log.php";
 $nome = $_SESSION['nome'];
@@ -8,7 +8,7 @@ $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }
 $_SESSION['perfil'] = $perfil;
@@ -34,9 +34,9 @@ $orcpedido = $_POST["orcpedido"];
 if ($valor == '') {
     $valor = $orcpedido;
 }
-$sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matriculaf'";
-$resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-$rowaux = mysql_fetch_array($resultadoaux);
+$sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matriculaf'";
+$resultadoaux = app_query($sqlaux) or die(app_db_error());
+$rowaux = app_fetch_array($resultadoaux);
 $ccusto = $rowaux[0];
     
 // Valor máximo padrão
@@ -185,8 +185,8 @@ print"                      <input type='hidden' name='valor' value ='$valor'>
 $useg = date('Y-m-d', strtotime('last monday'));
 $hoje = date('Y-m-d');
 $sqlind = "SELECT * FROM bdfrota.tbrelatoriogpsfalta where matricula = '$matriculaf' and data >= '$useg' and data <= '$hoje'";
-$resultadoind = mysql_query($sqlind) or die (mysql_error());
-if (mysql_num_rows($resultadoind)>=1){
+$resultadoind = app_query($sqlind) or die (app_db_error());
+if (app_num_rows($resultadoind)>=1){
 
 print"
 <div class='mt-4'>
@@ -204,9 +204,9 @@ Existe deslocamento fora da escala para esse funcionário <input type='submit' c
 }
 
 $sqlind = "SELECT * FROM bdfrota.tbrelatoriogpsmovind where matricula = '$matriculaf' and data >= '$useg' and data <= '$hoje'";
-$resultadoind = mysql_query($sqlind) or die (mysql_error());
+$resultadoind = app_query($sqlind) or die (app_db_error());
 
-if (mysql_num_rows($resultadoind)>=1){
+if (app_num_rows($resultadoind)>=1){
 
 print"
 <div class='mt-4'>

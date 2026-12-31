@@ -1,10 +1,10 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 
 // Verificar se o usuário está logado
 $perfil = $_SESSION['perfil'] ?? null;
-if ($perfil == null) {
+if ($perfil === null) {
     die('Acesso negado');
 }
 
@@ -47,13 +47,13 @@ header("Content-type: text/html; charset=utf-8");
 
     // Buscar todos os gerentes
     $sql_gerentes = "SELECT g.idtbgerente, g.matricula, f.nome, f.ccusto 
-                     FROM bdfrota.tbgerente g, bdaniel.tbfuncionario f 
+                     FROM bdcorp.tbgerente g, bdcorp.tbfuncionario f 
                      WHERE g.matricula = f.matricula AND f.status = 'Ativo' 
                      ORDER BY f.nome";
     
-    $resultado_gerentes = mysql_query($sql_gerentes) or die(mysql_error());
+    $resultado_gerentes = app_query($sql_gerentes) or die(app_db_error());
     
-    while($row_gerente = mysql_fetch_array($resultado_gerentes)) {
+    while($row_gerente = app_fetch_array($resultado_gerentes)) {
         $gerente_id = $row_gerente[0];
         $gerente_matricula = $row_gerente[1];
         $gerente_nome = $row_gerente[2];
@@ -74,14 +74,14 @@ header("Content-type: text/html; charset=utf-8");
         
         // Buscar coordenadores do gerente
         $sql_coord = "SELECT c.idtbcoordenador, c.matricula, f.nome, f.cargo, f.ccusto 
-                     FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f 
+                     FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f 
                      WHERE c.matricula = f.matricula AND f.status = 'Ativo' 
                      AND c.idtbgerente = '$gerente_id'
                      ORDER BY f.nome";
         
-        $resultado_coord = mysql_query($sql_coord) or die(mysql_error());
+        $resultado_coord = app_query($sql_coord) or die(app_db_error());
         
-        while($row_coord = mysql_fetch_array($resultado_coord)) {
+        while($row_coord = app_fetch_array($resultado_coord)) {
             $coord_id = $row_coord[0];
             $coord_matricula = $row_coord[1];
             $coord_nome = $row_coord[2];
@@ -103,15 +103,15 @@ header("Content-type: text/html; charset=utf-8");
             
             // Buscar supervisores do coordenador
             $sql_sup = "SELECT s.idtbsupervisor, u.matricula, f.nome, f.cargo, f.ccusto 
-                       FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f, bdfrota.tbsupervisor s 
+                       FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f, bdcorp.tbsupervisor s 
                        WHERE u.matricula = f.matricula AND u.matricula = s.matricula 
                        AND u.perfil = 1 AND f.status = 'Ativo' 
                        AND s.idtbcoordenador = '$coord_id'
                        ORDER BY f.nome";
             
-            $resultado_sup = mysql_query($sql_sup) or die(mysql_error());
+            $resultado_sup = app_query($sql_sup) or die(app_db_error());
             
-            while($row_sup = mysql_fetch_array($resultado_sup)) {
+            while($row_sup = app_fetch_array($resultado_sup)) {
                 $sup_id = $row_sup[0];
                 $sup_matricula = $row_sup[1];
                 $sup_nome = $row_sup[2];
@@ -133,14 +133,14 @@ header("Content-type: text/html; charset=utf-8");
                 
                 // Buscar técnicos do supervisor
                 $sql_tec = "SELECT u.matricula, u.nome, f.ccusto 
-                           FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f 
+                           FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f 
                            WHERE u.matricula = f.matricula AND u.perfil = 0 
                            AND f.status = 'Ativo' AND u.idtbsupervisor = '$sup_id'
                            ORDER BY u.nome";
                 
-                $resultado_tec = mysql_query($sql_tec) or die(mysql_error());
+                $resultado_tec = app_query($sql_tec) or die(app_db_error());
                 
-                while($row_tec = mysql_fetch_array($resultado_tec)) {
+                while($row_tec = app_fetch_array($resultado_tec)) {
                     $tec_matricula = $row_tec[0];
                     $tec_nome = $row_tec[1];
                     $tec_ccusto = $row_tec[2];

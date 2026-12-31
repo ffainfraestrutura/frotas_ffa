@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -89,9 +89,9 @@ header("Content-type: text/html; charset=utf-8");
                     </thead>
                     <tbody>
                         <?php     
-        $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+        $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $nome = $row[0];
       $ccusto = $row[1];
 
@@ -109,19 +109,19 @@ header("Content-type: text/html; charset=utf-8");
         }
         $sql = "SELECT data FROM $tabela where matricula = '$mattec' and data >= '$datasem' and data <= '$proximo_domingo 23:59:59' group by data order by data";
         
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       
-      while ($row = mysql_fetch_array($resultado)){
+      while ($row = app_fetch_array($resultado)){
 
         $data = $row[0];
         $datac = explode(" ", $data);
         $datat = $datac[0];
 
-        $endcomp = utf8_encode("$endereco $bairro $cidade");
+        $endcomp = ("$endereco $bairro $cidade");
 
         $sql2 = "SELECT ROUND(kmsrodados,2) FROM bdfrota.tbkmrodadosdia where matricula = '$mattec' and dia = '$data'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         $kmsrodados = $row2[0];
 
@@ -163,9 +163,9 @@ header("Content-type: text/html; charset=utf-8");
                     </thead>
                     <tbody>
                         <?php     
-        $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+        $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $nome = $row[0];
       $ccusto = $row[1];
 
@@ -182,10 +182,10 @@ header("Content-type: text/html; charset=utf-8");
 
 
         $sql = "SELECT endereco, bairro, cidade, data, eta, numero_de_ordem FROM $tabela where matricula = '$mattec' and data >= '$datasem' and data <= '$proximo_domingo 23:59:59' order by data, eta";
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       
               
-      while ($row = mysql_fetch_array($resultado)){
+      while ($row = app_fetch_array($resultado)){
 
         $data = $row[3];
         $datac = explode(" ", $data);
@@ -197,7 +197,7 @@ header("Content-type: text/html; charset=utf-8");
         $eta = $row[4];
         $os = $row[5];
 
-        $endcomp = utf8_encode("$endereco $bairro $cidade");
+        $endcomp = ("$endereco $bairro $cidade");
 
 
         $kmsrodados = $row2[0];

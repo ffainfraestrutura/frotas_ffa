@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -144,9 +144,9 @@ print "<tr>
 
         $sql = "SELECT matricula, orcsemanal, ROUND(kmproj,0), ROUND(kmos,0), gps, sldcartao, totalextra, data, justificativa, valor, valorinserido, dataaceite, matsup, justsup, qtdgasta, qtdretirada FROM bdfrota.tbcotaextraac where dataaceite > '$diai 00:00:00' and dataaceite < '$diaf 23:39:59' and cota_validade = '1' order by data";
         
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       
-      while ($row = mysql_fetch_array($resultado)){
+      while ($row = app_fetch_array($resultado)){
 
         $mattec = $row[0];
         $orcsemanal = $row[1];
@@ -165,19 +165,19 @@ print "<tr>
         $qtdretirada = $row[15];
 
         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $placa = $row2[0];
 
-        $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
-        $ccusto = utf8_encode($row2[1]);
+        $ccusto = ($row2[1]);
 
-        $sql2 = "SELECT nome FROM bdfrota.tbusuario where matricula = '$matsup'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbusuario where matricula = '$matsup'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomesup = $row2[0];
 
 

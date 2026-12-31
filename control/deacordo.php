@@ -2,7 +2,7 @@
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -12,10 +12,10 @@ $_SESSION['usuario'] = $usuariof;
 include("../conecta.php");
 include_once"../func/log.php";
 
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -87,53 +87,53 @@ $dir_finald1 = $dir1.$nome_final;
 // Depois verifica se é possível mover o arquivo para a pasta escolhida
 if (move_uploaded_file($_FILES['arquivo']['tmp_name'], $_UP['pasta'] . $nome_final)) {
 
-    $sql = "SELECT b.matricula FROM bdfrota.tbusuario a, bdfrota.tbsupervisor b where a.idtbsupervisor = b.idtbsupervisor and a.matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT b.matricula FROM bdcorp.tbusuario a, bdcorp.tbsupervisor b where a.idtbsupervisor = b.idtbsupervisor and a.matricula = '$matricula'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
             $matriculasup = $row[0];
 
 
     $sql = "UPDATE bdfrota.tbcotaextraindevida SET actec = 1, docactec = '$dir_finald1', dataac = '$hoje' where idtbcotaextraindevida = '$id'";
 
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
 
 
 
         $sql = "UPDATE bdfrota.tbpedidostec SET flag = '2', valorinserido = valorinserido + $valdesc where idtbpedidostec = $idpedidotec";
 
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
                 $sql = "INSERT INTO bdfrota.tbcotaextraac (matricula, matsup, valor, justificativa, data, flag, dataaceite, dir, valorinserido, kmhodometro, orcsemanal, kmproj, kmos, gps, valordescontado, sldcartao, totalextra, cota_validade, descontar, valdesc) SELECT matricula, '$matriculasup', valor, justificativa, data, '2', '$hoje', dir, valorinserido, kmhodometro, '', '', '', '', '', '', '', '', 'desc', '$valdesc' FROM bdfrota.tbpedidostec WHERE idtbpedidostec = $idpedidotec";
                  echo "$sql <br>";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
 $sql = "SELECT * FROM bdfrota.tbsaldo where matricula = '$matricula' order by idtbsaldo desc limit 1";
 
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $idtbsaldo = $row[0];
 
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valdesc, valoraplicado = valoraplicado + $valdesc, totalextra = totalextra + $valdesc where idtbsaldo = '$idtbsaldo'";
        
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
-$sql = "UPDATE bdfrota.tbsupervisor SET valor = valor - $valdesc where matricula = '$matriculasup'";
+$sql = "UPDATE bdcorp.tbsupervisor SET valor = valor - $valdesc where matricula = '$matriculasup'";
 
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
     
 
                         $sql = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$matricula'";
      
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
 
- $sql = "SELECT codempresa FROM bdaniel.tbfuncionario where matricula = '$matricula'";
+ $sql = "SELECT codempresa FROM bdcorp.tbfuncionario where matricula = '$matricula'";
 
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $codempresa = $row[0];
 
 

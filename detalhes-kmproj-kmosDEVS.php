@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -32,10 +32,10 @@ $gerente_filter = $_POST['gerente_filter'] ?? '';
 $filtro_gerente_sql = '';
 if (!empty($gerente_filter)) {
     $filtro_gerente_sql = " AND EXISTS (
-        SELECT 1 FROM bdfrota.tbusuario u2
-        JOIN bdfrota.tbsupervisor s2 ON u2.idtbsupervisor = s2.idtbsupervisor
-        JOIN bdfrota.tbcoord c2 ON s2.idtbcoordenador = c2.idtbcoordenador
-        JOIN bdfrota.tbgerente g2 ON c2.idtbgerente = g2.idtbgerente
+        SELECT 1 FROM bdcorp.tbusuario u2
+        JOIN bdcorp.tbsupervisor s2 ON u2.idtbsupervisor = s2.idtbsupervisor
+        JOIN bdcorp.tbcoord c2 ON s2.idtbcoordenador = c2.idtbcoordenador
+        JOIN bdcorp.tbgerente g2 ON c2.idtbgerente = g2.idtbgerente
         WHERE u2.matricula = s.matricula AND g2.matricula = '$gerente_filter'
     )";
 }
@@ -80,9 +80,9 @@ header("Content-type: text/html; charset=utf-8");
                                 <select class="form-select" id="inputGroupSelect04" name="useg">
                                     <?php
                                     $sql = "SELECT distinct(data) from bdfrota.tbsaldo order by data desc";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
 
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
                                         $dataa = $row[0];
                                         $usega = explode(" ", $dataa);
                                         $usegf = $usega[0];
@@ -107,15 +107,15 @@ header("Content-type: text/html; charset=utf-8");
                                     <?php
                                     // Buscar todos os gerentes ativos
                                     $sql_gerentes = "SELECT DISTINCT g.matricula, f.nome 
-                                                   FROM bdfrota.tbgerente g
-                                                   JOIN bdaniel.tbfuncionario f ON g.matricula = f.matricula
+                                                   FROM bdcorp.tbgerente g
+                                                   JOIN bdcorp.tbfuncionario f ON g.matricula = f.matricula
                                                    WHERE f.status = 'Ativo'
                                                    ORDER BY f.nome";
-                                    $resultado_gerentes = mysql_query($sql_gerentes) or die(mysql_error());
+                                    $resultado_gerentes = app_query($sql_gerentes) or die(app_db_error());
                                     
                                     $gerente_selecionado = $_POST['gerente_filter'] ?? '';
                                     
-                                    while ($row_gerente = mysql_fetch_array($resultado_gerentes)) {
+                                    while ($row_gerente = app_fetch_array($resultado_gerentes)) {
                                         $matricula_gerente = $row_gerente[0];
                                         $nome_gerente = $row_gerente[1];
                                         $selected = ($matricula_gerente == $gerente_selecionado) ? 'selected' : '';
@@ -178,7 +178,7 @@ header("Content-type: text/html; charset=utf-8");
                                     echo "<tr><td colspan='16' class='text-center'><div class='alert alert-info m-3'>Por favor, selecione um período e clique em <strong>Filtrar</strong> para exibir os dados.</div></td></tr>";
                                 } else {
 
-                                if (strftime('t') >= 21) {
+                                if (date('t') >= 21) {
 
                                     $mesini = date('m');
                                     $anoini = date('y');
@@ -205,14 +205,14 @@ header("Content-type: text/html; charset=utf-8");
 
                                 }
 
-                                $diah = strftime('t');
+                                $diah = date('t');
                                 $ontem = $diah - 1;
 
                                 $dataini = "$anoini-$mesini-21";
                                 $datafim = "$anofim-$mesfim-$ontem";
 
 
-                                if (strftime('%A') == "segunda") {
+                                if (app_strftime('%A') == "segunda") {
 
                                     // Otimização: Buscar cota extra em uma única consulta
                                     $sql_cota_extra_all = "SELECT matricula, COALESCE(SUM(valorinserido), 0) as total_cota_extra 
@@ -220,9 +220,9 @@ header("Content-type: text/html; charset=utf-8");
                                                           WHERE data >= '$useg 00:00:00' 
                                                           AND data <= '$datam1 23:59:59'
                                                           GROUP BY matricula";
-                                    $resultado_cota_extra_all = mysql_query($sql_cota_extra_all) or die(mysql_error());
+                                    $resultado_cota_extra_all = app_query($sql_cota_extra_all) or die(app_db_error());
                                     $cota_extra_map = array();
-                                    while ($row_ce = mysql_fetch_array($resultado_cota_extra_all)) {
+                                    while ($row_ce = app_fetch_array($resultado_cota_extra_all)) {
                                         $cota_extra_map[$row_ce[0]] = $row_ce[1];
                                     }
 
@@ -252,13 +252,13 @@ header("Content-type: text/html; charset=utf-8");
                                             tv2.km_litro_previsto as km_litro_vc,
                                             tv2.idtbtipoveiculo as id_tipo_vc
                                         FROM bdfrota.tbsaldo s
-                                        LEFT JOIN bdfrota.tbusuario u ON s.matricula = u.matricula
-                                        LEFT JOIN bdfrota.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
-                                        LEFT JOIN bdaniel.tbfuncionario fs ON sup.matricula = fs.matricula
-                                        LEFT JOIN bdfrota.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
-                                        LEFT JOIN bdaniel.tbfuncionario fc ON coord.matricula = fc.matricula AND fc.status = 'Ativo'
-                                        LEFT JOIN bdfrota.tbgerente ger ON coord.idtbgerente = ger.idtbgerente
-                                        LEFT JOIN bdaniel.tbfuncionario fg ON ger.matricula = fg.matricula AND fg.status = 'Ativo'
+                                        LEFT JOIN bdcorp.tbusuario u ON s.matricula = u.matricula
+                                        LEFT JOIN bdcorp.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
+                                        LEFT JOIN bdcorp.tbfuncionario fs ON sup.matricula = fs.matricula
+                                        LEFT JOIN bdcorp.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
+                                        LEFT JOIN bdcorp.tbfuncionario fc ON coord.matricula = fc.matricula AND fc.status = 'Ativo'
+                                        LEFT JOIN bdcorp.tbgerente ger ON coord.idtbgerente = ger.idtbgerente
+                                        LEFT JOIN bdcorp.tbfuncionario fg ON ger.matricula = fg.matricula AND fg.status = 'Ativo'
                                         LEFT JOIN bdfrota.tbcarrosxcolaborador cxc ON s.matricula = cxc.id_colaborador
                                         LEFT JOIN bdfrota.tbveiculo v ON cxc.ds_placa = v.placa
                                         LEFT JOIN bdfrota.tbatipovel atv ON v.tipovel = atv.idtbatipovel
@@ -270,9 +270,9 @@ header("Content-type: text/html; charset=utf-8");
                                         $filtro_gerente_sql
                                         GROUP BY s.matricula
                                         ORDER BY diferenca DESC";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
 
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
 
                                         $mattec = $row[0];
                                         $kmproj = $row[1];
@@ -354,13 +354,13 @@ header("Content-type: text/html; charset=utf-8");
                                             $usuario5 = "blvp";
                                             $senha5 = "@F3r7n6c2";
                                             $db5 = "bdfrota";
-                                            $conexao5 = mysqli_connect("$servidor5", "$usuario5", "$senha5", "$db5") or die(mysqli_connect_error());
+                                            $conexao5 = app_db('FROTAS');
 
                                             $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$useg' and datagps <= '$datam1' group by placa";
-                                            $resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-                                            $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                                            $resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+                                            $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                                             $kmgps = $row5[0];
-                                            mysqli_close($conexao5);
+                                            app_db_close($conexao5);
                                         }
 
                                         if ($nomesup <> '') {
@@ -407,9 +407,9 @@ header("Content-type: text/html; charset=utf-8");
                                                           WHERE data >= '$useg 00:00:00' 
                                                           AND data <= '$datam1 23:59:59'
                                                           GROUP BY matricula";
-                                    $resultado_cota_extra_all = mysql_query($sql_cota_extra_all) or die(mysql_error());
+                                    $resultado_cota_extra_all = app_query($sql_cota_extra_all) or die(app_db_error());
                                     $cota_extra_map = array();
-                                    while ($row_ce = mysql_fetch_array($resultado_cota_extra_all)) {
+                                    while ($row_ce = app_fetch_array($resultado_cota_extra_all)) {
                                         $cota_extra_map[$row_ce[0]] = $row_ce[1];
                                     }
 
@@ -439,13 +439,13 @@ header("Content-type: text/html; charset=utf-8");
                                             tv2.km_litro_previsto as km_litro_vc,
                                             tv2.idtbtipoveiculo as id_tipo_vc
                                         FROM bdfrota.tbsaldo s
-                                        LEFT JOIN bdfrota.tbusuario u ON s.matricula = u.matricula
-                                        LEFT JOIN bdfrota.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
-                                        LEFT JOIN bdaniel.tbfuncionario fs ON sup.matricula = fs.matricula
-                                        LEFT JOIN bdfrota.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
-                                        LEFT JOIN bdaniel.tbfuncionario fc ON coord.matricula = fc.matricula AND fc.status = 'Ativo'
-                                        LEFT JOIN bdfrota.tbgerente ger ON coord.idtbgerente = ger.idtbgerente
-                                        LEFT JOIN bdaniel.tbfuncionario fg ON ger.matricula = fg.matricula AND fg.status = 'Ativo'
+                                        LEFT JOIN bdcorp.tbusuario u ON s.matricula = u.matricula
+                                        LEFT JOIN bdcorp.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
+                                        LEFT JOIN bdcorp.tbfuncionario fs ON sup.matricula = fs.matricula
+                                        LEFT JOIN bdcorp.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
+                                        LEFT JOIN bdcorp.tbfuncionario fc ON coord.matricula = fc.matricula AND fc.status = 'Ativo'
+                                        LEFT JOIN bdcorp.tbgerente ger ON coord.idtbgerente = ger.idtbgerente
+                                        LEFT JOIN bdcorp.tbfuncionario fg ON ger.matricula = fg.matricula AND fg.status = 'Ativo'
                                         LEFT JOIN bdfrota.tbcarrosxcolaborador cxc ON s.matricula = cxc.id_colaborador
                                         LEFT JOIN bdfrota.tbveiculo v ON cxc.ds_placa = v.placa
                                         LEFT JOIN bdfrota.tbatipovel atv ON v.tipovel = atv.idtbatipovel
@@ -457,9 +457,9 @@ header("Content-type: text/html; charset=utf-8");
                                         $filtro_gerente_sql
                                         GROUP BY s.matricula
                                         ORDER BY diferenca DESC";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
+                                    $resultado = app_query($sql) or die(app_db_error());
 
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    while ($row = app_fetch_array($resultado)) {
 
                                         $mattec = $row[0];
                                         $kmproj = $row[1];
@@ -541,13 +541,13 @@ header("Content-type: text/html; charset=utf-8");
                                             $usuario5 = "blvp";
                                             $senha5 = "@F3r7n6c2";
                                             $db5 = "bdfrota";
-                                            $conexao5 = mysqli_connect("$servidor5", "$usuario5", "$senha5", "$db5") or die(mysqli_connect_error());
+                                            $conexao5 = app_db('FROTAS');
 
                                             $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$domingo' and datagps <= '$hoje' group by placa";
-                                            $resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-                                            $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                                            $resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+                                            $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                                             $kmgps = $row5[0];
-                                            mysqli_close($conexao5);
+                                            app_db_close($conexao5);
                                         }
 
                                         if ($nomesup <> '') {

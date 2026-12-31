@@ -485,19 +485,19 @@ try {
         $dataConsulta
     );
 
-    $transacoesValecard = buscarTransacoesValecard(
-        $dataConsulta
-    );
+    // $transacoesValecard = buscarTransacoesValecard(
+    //     $dataConsulta
+    // );
 
     $mediasTicketlog = calcularMediasPorPlaca(
         $transacoesTicketlog,
         'ticketlog'
     );
 
-    $mediasValecard = calcularMediasPorPlaca(
-        $transacoesValecard,
-        'valecard'
-    );
+    // $mediasValecard = calcularMediasPorPlaca(
+    //     $transacoesValecard,
+    //     'valecard'
+    // );
 
     $precos = buscarPrecosCombustivel();
 
@@ -526,13 +526,13 @@ try {
                 CASE
                     WHEN EXISTS (
                         SELECT 1
-                        FROM bdcombustivel.tbcotafixa c
+                        FROM bdfrota.tbcotafixa c
                         WHERE c.placa = v.placa
                     ) THEN 'Cota Fixa'
 
                     WHEN EXISTS (
                         SELECT 1
-                        FROM bdfrota.tbsupervisor s
+                        FROM bdcorp.tbsupervisor s
                         WHERE s.matricula = v.matcond
                     ) THEN 'Supervisor'
 
@@ -559,12 +559,12 @@ try {
 
             FROM bdfrota.tbkmrodadosdia tkd
 
-            INNER JOIN bdaniel.tbfuncionario tf
+            INNER JOIN bdcorp.tbfuncionario tf
                 ON tf.matricula = tkd.matricula
 
             WHERE EXISTS (
                 SELECT 1
-                FROM bdfrota.tbusuario u
+                FROM bdcorp.tbusuario u
                 WHERE u.matricula = tkd.matricula
                   AND u.perfil = 0
             )
@@ -622,7 +622,7 @@ try {
             INNER JOIN bdfrota.tbatipovel tvel
                 ON tv.tipovel = tvel.idtbatipovel
 
-            INNER JOIN bdaniel.tbfuncionario tf
+            INNER JOIN bdcorp.tbfuncionario tf
                 ON tf.matricula = c.matricula
 
             INNER JOIN classificacao_cte class
@@ -635,7 +635,7 @@ try {
 
               AND EXISTS (
                   SELECT 1
-                  FROM bdfrota.tbusuario u
+                  FROM bdcorp.tbusuario u
                   WHERE u.matricula = c.matricula
                     AND u.perfil = 0
               )
@@ -668,7 +668,7 @@ try {
         ORDER BY c.matricula
     ";
 
-    $stmt = $pdo->query($sqlTecnicos);
+    $stmt = app_query_strict($pdo, $sqlTecnicos);
     $usuarios = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     /*
@@ -681,10 +681,10 @@ try {
             descricao,
             km_litro_previsto
 
-        FROM bdcombustivel.tbtipoveiculo
+        FROM tbtipoveiculo
     ";
 
-    $stmtTipos = $pdo->query($sqlTipos);
+    $stmtTipos = app_query_strict($pdo, $sqlTipos);
     $tiposVeiculo = $stmtTipos->fetchAll(PDO::FETCH_ASSOC);
 
     $arrayTipos = [];
@@ -744,7 +744,7 @@ try {
             valorcomb = IF(status_insercao = 0, VALUES(valorcomb), valorcomb)
     ";
 
-    $stmtInsert = $pdo->prepare($sqlInsert);
+    $stmtInsert = app_prepare_strict($pdo, $sqlInsert);
 
     $resultados = [];
 
@@ -804,13 +804,10 @@ try {
          * Seleciona a integração de acordo com a unidade.
          */
 
-        if (in_array($unidade, ['RJ', 'ES'])) {
-            $fonte = $mediasTicketlog;
-            $integracao = 'Ticketlog';
-        } else {
-            $fonte = $mediasValecard;
-            $integracao = 'ValeCard';
-        }
+
+        $fonte = $mediasTicketlog;
+        $integracao = 'Ticketlog';
+
 
         /*
          * Preço e combustível.
@@ -916,7 +913,7 @@ try {
          * Grava ou atualiza o saldo.
          */
 
-        $stmtInsert->execute([
+        app_stmt_execute($stmtInsert, [
             ':matricula' => $matricula,
             ':data' => $dataGravacao,
             ':sldprjtd' => $valorSemanal,
@@ -976,9 +973,9 @@ try {
             'total_inseridos' => $totalInseridos,
             'total_atualizados' => $totalAtualizados,
             'total_ticketlog_transacoes' => count($transacoesTicketlog),
-            'total_valecard_transacoes' => count($transacoesValecard),
+            // 'total_valecard_transacoes' => count($transacoesValecard),
             'total_ticketlog_placas' => count($mediasTicketlog),
-            'total_valecard_placas' => count($mediasValecard),
+            // 'total_valecard_placas' => count($mediasValecard),
             'saldos' => $resultados,
         ]
     );

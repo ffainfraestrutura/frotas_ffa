@@ -126,7 +126,7 @@ header("Content-type: text/html; charset=utf-8");
          * Volta ao menu principal
          */
         function voltarMenuPrincipal() {
-            window.location.href = 'https://ffa.painel-telecom.com:4242/frotas/gerenciar-equipe-coord.php';
+            window.location.href = 'https://ffa.frotas.painel-telecom.com/gerenciar-equipe-coord.php';
         }
     </script>
 

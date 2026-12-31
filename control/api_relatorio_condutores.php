@@ -4,7 +4,7 @@ error_reporting(E_ALL);
 
 require "../func/funcoes.php";
 
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 if (!isset($_SESSION['perfil']) || $_SESSION['perfil'] == '0') {
     http_response_code(403);

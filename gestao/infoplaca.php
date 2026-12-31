@@ -10,14 +10,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo= $_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -95,28 +95,28 @@ header("Content-type: text/html; charset=utf-8");
             <?php
             $sql = "SELECT * FROM bdfrota.tbveiculo WHERE placa= '$placa';";
 
-            $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+            $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
            
-            while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+            while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
               $idtbveiculo = $row['idtbveiculo'];
               $placa = $row['placa'];
               $marca = $row['marca'];
               $modelo = $row['modelo'];
-              $versao = utf8_encode($row['versao']);
-              $categoria = utf8_encode($row['categoria']);
+              $versao = ($row['versao']);
+              $categoria = ($row['categoria']);
               $anofabr = $row['anofabr'];
               $anomodelo = $row['anomodelo'];
-              $tipo = utf8_encode($row['tipo']);
-              $aplicacao = utf8_encode($row['aplicacao']);
+              $tipo = ($row['tipo']);
+              $aplicacao = ($row['aplicacao']);
               $zerokm = $row['zerokm'];
               $renavam = $row['renavam'];
               $chassi = $row['chassi'];
               $nummotor = $row['nummotor'];
-              $uf = utf8_encode($row['uf']);
-              $combustivel = utf8_encode($row['combustivel']);
+              $uf = ($row['uf']);
+              $combustivel = ($row['combustivel']);
               $tanque = $row['tanque'];
               $motorizacao = $row['motorizacao'];
-              $cor = utf8_encode($row['cor']);
+              $cor = ($row['cor']);
               $nportas = $row['nportas'];
               $npassageiros = $row['npassageiros'];
               $qtdeixos = $row['qtdeixos'];
@@ -130,10 +130,10 @@ header("Content-type: text/html; charset=utf-8");
               $tagpedagio = $row['tagpedagio'];
               $status = $row['status'];
               $hodometro = $row['hodometro'];
-              $tipoposse = utf8_encode($row['tipoposse']);
+              $tipoposse = ($row['tipoposse']);
               $idlocador = $row['idlocador'];
               $hodometroinicial = $row['hodometroinicial'];
-              $obsveiculo = utf8_encode($row['obsveiculo']);
+              $obsveiculo = ($row['obsveiculo']);
 
               $statusvel = $row['statusvel'];
               $datamov = $row['datamovimentacao'];
@@ -245,11 +245,11 @@ header("Content-type: text/html; charset=utf-8");
                   <option value=''>Selecione... </option>
                   <?php 
                     $sql = "SELECT * FROM bdfrota.tbaplicacaoveic ORDER BY aplicacao";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));                   
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));                   
                     
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                       $idtbaplicacaoveic = $row['idtbaplicacaoveic'];
-                      $aplicacaof = utf8_encode($row['aplicacao']);
+                      $aplicacaof = ($row['aplicacao']);
                       $selected = ($aplicacao == $idtbaplicacaoveic) ? "selected=\"selected\"" : null;
 
                       print "<option value='$idtbaplicacaoveic' $selected> $aplicacaof </option>
@@ -318,20 +318,20 @@ header("Content-type: text/html; charset=utf-8");
 
                       //$sql = "SELECT * FROM bdfrota.tbmarcaveic WHERE idtbmarcaveic<>'16'  ORDER BY marca";
                       $sql="SELECT * FROM bdfrota.tbmarcaveic where idtbmarcaveic<>'16' and idtbmarcaveic<>1 AND idtbmarcaveic not between 40 and 1055 ORDER BY marca";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
                       $sql1 = "SELECT marca FROM bdfrota.tbveiculo where idtbveiculo = '$idtbveiculo'";
-                      $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+                      $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
-                       while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+                       while($row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
                         $marca1 = $row1['marca'];//retorna o tipo
 
                         //print "<option> $marca </option>";
                        }
                       
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                      while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                         $idtbmarcaveic = $row['idtbmarcaveic'];
-                        $marca = utf8_encode($row['marca']);
+                        $marca = ($row['marca']);
                         $selected = ($marca1 == $idtbmarcaveic) ? "selected=\"selected\"" : null;
 
                         $addmatriz = [$idtbmarcaveic => $i];
@@ -366,21 +366,21 @@ header("Content-type: text/html; charset=utf-8");
                       $idselect;
 
                       $sql = "SELECT * FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic<>'135' and idtbmodeloveic not between 159 AND 1438 ORDER BY modelo";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
                       $sql1 = "SELECT modelo FROM bdfrota.tbveiculo where idtbveiculo = '$idtbveiculo'";
-                      $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+                      $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
-                       while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+                       while($row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
                         $modelo1 = $row1['modelo'];//retorna o tipo
 
                         //print "<option> $marca </option>";
                        }
                       
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                      while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                         $idtbmodeloveic = $row['idtbmodeloveic'];
-                        $modelo = utf8_encode($row['modelo']);
-                        $marca = utf8_encode($row['marca']);
+                        $modelo = ($row['modelo']);
+                        $marca = ($row['marca']);
                         $selected = ($modelo1 == $idtbmodeloveic) ? "selected=\"selected\"" : null;
 
                         $addmatriz = array($modelo => $i );
@@ -441,10 +441,10 @@ header("Content-type: text/html; charset=utf-8");
                     <option value=" ">Selecione...</option>
                     <?php
                       $sql = "SELECT * FROM bdfrota.tbastatusvel ORDER BY status";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));                  
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));                  
                       
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $statusvel1 = utf8_encode($row['status']);
+                      while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                        $statusvel1 = ($row['status']);
                         $idtbastatusvel = $row['idtbastatusvel'];
 
                         $selected = ($idtbastatusvel == $statusvel) ? "selected=\"selected\"" : null;
@@ -492,10 +492,10 @@ description
                     <option value=" ">Selecione...</option>
                     <?php
                       $sql = "SELECT * FROM bdfrota.tbatipovel ORDER BY tipo";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                       
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $tipoveic = utf8_encode($row['tipo']);
+                      while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                        $tipoveic = ($row['tipo']);
                         $idtbatipovel = $row['idtbatipovel'];
 
                         $selected = ($tipovel == $idtbatipovel) ? "selected=\"selected\"" : null;
@@ -518,16 +518,16 @@ description
                   <option value=" ">Selecione...</option>
                   <?php
                     $sql = "SELECT DISTINCT(situacao) FROM bdfrota.tbveiculo ORDER BY situacao";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
                     $sql1 = "SELECT situacao FROM bdfrota.tbveiculo where idtbveiculo = '$idtbveiculo'";
-                    $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+                    $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
-                     $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
+                     $row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC);
                       $situacao1 = $row1['situacao'];
                     
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                      $situacao = utf8_encode($row['situacao']);
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                      $situacao = ($row['situacao']);
                       $selected = ($situacao1 == $situacao) ? "selected=\"selected\"" : null;
 
                       print "<option value='$situacao' $selected> $situacao </option>
@@ -746,9 +746,9 @@ description
                     <option value=''> Selecione... </option>
                     <?php
                       $sql = "SELECT fantasia FROM bdfrota.tbfornecedor where tipo = 5";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));    
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $gpsemp1 = utf8_encode($row['fantasia']);
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));    
+                      while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                        $gpsemp1 = ($row['fantasia']);
                         $selected = ($gpsemp1 == $gpsemp) ? "selected=\"selected\"" : null;
                         print "<option value='$gpsemp1' $selected> $gpsemp1 </option>
                         ";
@@ -795,9 +795,9 @@ description
                   <option value=''> Selecione... </option>
                     <?php
                       $sql = "SELECT DISTINCT(blindagem) FROM bdfrota.tbveiculo";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $blindagem1 = utf8_encode($row['blindagem']);
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                      while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                        $blindagem1 = ($row['blindagem']);
                         $selected = ($blindagem1 == $blindagem) ? "selected=\"selected\"" : null;
                         print "<option value='$blindagem1' $selected> $blindagem1 </option>";
                       }
@@ -874,11 +874,11 @@ description
                   <option value=' '>Selecione...</option>";
 
                     $sql = "SELECT idtbfornecedor, fantasia FROM bdfrota.tbfornecedor WHERE tipo='4' AND status='1'";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                     
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                       $idtbfornecedor = $row['idtbfornecedor'];
-                      $fantasia = utf8_encode($row['fantasia']);
+                      $fantasia = ($row['fantasia']);
                       $selected = ($idlocador == $idtbfornecedor) ? "selected=\"selected\"" : null;
 
                       print "<option value='$idtbfornecedor' $selected> $fantasia </option>
@@ -894,12 +894,12 @@ description
                 <select name="baseffa" id='baseffa'  class="mb-3 form-select" disabled>
                   <option value=" ">Selecione... </option>
                   <?php 
-                    $sql = "SELECT * FROM bdaniel.tbfilial";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $sql = "SELECT * FROM bdcorp.tbfilial";
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                     
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                       $cnpj = $row['cnpj'];
-                      $nome = utf8_encode($row['nome']);
+                      $nome = ($row['nome']);
 
                       print "<option value='$cnpj'> $cnpj </option>
                       ";

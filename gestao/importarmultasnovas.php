@@ -8,7 +8,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -140,7 +140,7 @@ header("Content-type: text/html; charset=utf-8");
           <iframe id="iframeImport" title="Importar Novas Multas" style="width: 100%; height: 75vh; border: none;"></iframe>
           <script>
             // Construir a URL do iframe com parâmetros de sessão
-            const iframeUrl = "https://ffa.painel-telecom.com:4545/frotas/gestao/importarmultasnovas.php?" +
+            const iframeUrl = "https://ffa.frotas.painel-telecom.com/gestao/importarmultasnovas.php?" +
               "nome=" + encodeURIComponent("<?php echo isset($_SESSION['nome']) ? $_SESSION['nome'] : ''; ?>") +
               "&usuario=" + encodeURIComponent("<?php echo isset($_SESSION['usuario']) ? $_SESSION['usuario'] : ''; ?>") +
               "&mat=" + encodeURIComponent("<?php echo isset($_SESSION['matricula']) ? $_SESSION['matricula'] : ''; ?>") +
@@ -166,3 +166,4 @@ header("Content-type: text/html; charset=utf-8");
 
 </body>
 </html>
+<!--  -->

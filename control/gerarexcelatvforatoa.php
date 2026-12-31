@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 include("../conecta2.php");
 
@@ -47,8 +47,8 @@ header("Content-type: text/html; charset=utf-8");
                     $sql = "SELECT data, provedor, operador, motivo, endereco, eta FROM bdfrota.tbosrota WHERE data >= '$inicio' and data <= '$fim' and foratoa = 1 order by data, eta";
                     $todas = 1;
                 }
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                while($row=app_fetch_array($resultado, PDO::FETCH_BOTH)){
                     $dataf = $row['data'];
                     $provedor = $row['provedor'];
                     $operador = $row['operador'];
@@ -60,9 +60,9 @@ header("Content-type: text/html; charset=utf-8");
                     $dataf2 = explode("-", $dataf1[0]);
                     $datafinal= $dataf2[2]."/".$dataf2[1]."/".$dataf2[0];
 
-                    $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$operador'";
-                    $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                    $row2=mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                    $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$operador'";
+                    $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                    $row2=app_fetch_array($resultado2, PDO::FETCH_BOTH);
 
                     $nomeop = $row2['nome'];
                     $ccusto = $row2['ccusto'];
@@ -80,8 +80,8 @@ header("Content-type: text/html; charset=utf-8");
                         </tr>";
                 } if ($todas == 1) {
                     $sql = "SELECT data, provedor, operador, motivo, endereco, eta FROM bdfrota.tbosrotalatlong WHERE data >= '$inicio' and data <= '$fim' and foratoa = 1 order by data, eta";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                while($row=app_fetch_array($resultado, PDO::FETCH_BOTH)){
                     $dataf = $row['data'];
                     $provedor = $row['provedor'];
                     $operador = $row['operador'];
@@ -93,9 +93,9 @@ header("Content-type: text/html; charset=utf-8");
                     $dataf2 = explode("-", $dataf1[0]);
                     $datafinal= $dataf2[2]."/".$dataf2[1]."/".$dataf2[0];
 
-                    $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$operador'";
-                    $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                    $row2=mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                    $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$operador'";
+                    $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                    $row2=app_fetch_array($resultado2, PDO::FETCH_BOTH);
 
                     $nomeop = $row2['nome'];
                     $ccusto = $row2['ccusto'];

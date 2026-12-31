@@ -7,14 +7,14 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
   $nome1 = $_SESSION['nome'];
   $usuariof = $_SESSION['usuario'];
   $matricula1 = $_SESSION['matricula'];
   $perfil = $_SESSION['perfil'];
   $tipo=$_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -74,9 +74,9 @@
 
             //$sql = "SELECT * FROM bdfrota.tbfornecedor WHERE idtbfornecedor= 1;";
 
-            $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+            $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
            
-            while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+            while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
               $idtbfornecedor = $row['idtbfornecedor'];
               $status = $row['status'];
               $tipo = $row['tipo'];
@@ -119,7 +119,7 @@
                 </div>
               </div>";
 
-              //mysqli_close($conexao);
+              //app_db_close($conexao);
              ?>              
 
             <!-- div tipo e status -->
@@ -132,18 +132,18 @@
                 <select name="tipo" class="mb-3 form-select" aria-label="Default select example" required>
                 <?php 
                   $sql = "SELECT * FROM bdfrota.tbtipofornec ORDER BY descricao";
-                  $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                  $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
                   $sql1 = "SELECT tipo FROM bdfrota.tbfornecedor where idtbfornecedor = '$idtbfornecedor'";
-                  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+                  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
-                   while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+                   while($row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
                     $tipo = $row1['tipo'];//retorna o tipo 
 
                     //print "<option> $tipo </option>";
                    }
                   
-                  while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                  while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                     $idtbtipofornec = $row['idtbtipofornec'];
                     $descricao = $row['descricao'];
                     $selected = ($tipo == $idtbtipofornec) ? "selected=\"selected\"" : null;
@@ -165,9 +165,9 @@
 
                 //$sql = "SELECT * FROM bdfrota.tbfornecedor WHERE idtbfornecedor= 1;";
 
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                
-                while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                   $telefone = $row['telefone'];
                   $telefone2 = $row['telefone2'];
                   $email = $row['email'];

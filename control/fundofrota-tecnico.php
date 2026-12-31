@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -72,8 +72,8 @@ if($valor>$saldofrota){
 }else{
     //nivel tecnico
     $sql1 = "SELECT saldo, valoraplicado, totalextra FROM bdfrota.tbsaldo WHERE idtbsaldo = '$idtbsaldo';";
-    $resultado1 = mysql_query($sql1) or die (mysql_error());
-    $row1 = mysql_fetch_array($resultado1);
+    $resultado1 = app_query($sql1) or die (app_db_error());
+    $row1 = app_fetch_array($resultado1);
         $saldoant = $row1[0];
         $valoraplicadoant = $row1[1];
         $totalextraant = $row1[2];
@@ -101,13 +101,13 @@ if($valor>$saldofrota){
     //print"$saldonovo, $valoraplicadonovo, $totalextranovo<br>";
 
     $sql2 = "UPDATE bdfrota.tbsaldo SET saldo = $saldonovo, valoraplicado = $valoraplicadonovo, totalextra = $totalextranovo WHERE idtbsaldo = '$idtbsaldo'";
-    $resultado = mysql_query($sql2) or die (mysql_error());
+    $resultado = app_query($sql2) or die (app_db_error());
     //print $sql2;
 
     //tirar da frota
     $sql3="SELECT saldoatual, idtbsaldofrota FROM bdfrota.tbsaldofrota WHERE data_e_hora='$ultdom'; ";
-    $resultado3 = mysql_query($sql3) or die (mysql_error());
-    $row3 = mysql_fetch_array($resultado3);
+    $resultado3 = app_query($sql3) or die (app_db_error());
+    $row3 = app_fetch_array($resultado3);
         $saldofrotaant = $row3[0];
         $idtbsaldofrota = $row3[1];
     //print "$saldofrotaant, $idtbsaldofrota<br>";
@@ -118,15 +118,15 @@ if($valor>$saldofrota){
     }
 
     $sql4 = "UPDATE bdfrota.tbsaldofrota SET saldoatual=$saldofrotanovo, modificadoem='$hoje' WHERE idtbsaldofrota='$idtbsaldofrota';";
-    $resultado4 = mysql_query($sql4) or die (mysql_error());
+    $resultado4 = app_query($sql4) or die (app_db_error());
     //print "$saldofrotaant,$valor, $saldofrotanovo<br>";
 
     $sql2="INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES ('$hoje', '$matriculatec', '$mat_autor', '$valor', 4,1, '$sldcartao');";
-    $resultado2 = mysql_query($sql2) or die (mysql_error());
+    $resultado2 = app_query($sql2) or die (app_db_error());
 
-    $sql = "SELECT codempresa FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT codempresa FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $codempresa = $row[0];
 
     if ($codempresa == '2') {

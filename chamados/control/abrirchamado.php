@@ -25,35 +25,25 @@ $observacao = $_POST['observacao'];
 // =========================================================================
 // VERIFICA��O: Impedir mais de dois chamados consecutivos da mesma matr�cula
 // =========================================================================
-$sqlUltimos = "SELECT matricula FROM bdfrota.tbchamados ORDER BY idtbchamados DESC LIMIT 2";
-$resultadoUltimos = mysql_query($sqlUltimos);
+$pdo = app_db('FROTAS');
+$sqlUltimos = 'SELECT matricula FROM bdfrota.tbchamados ORDER BY idtbchamados DESC LIMIT 2';
+$stmtUltimos = app_prepare_strict($pdo, $sqlUltimos);
+app_stmt_execute($stmtUltimos);
+$chamados = $stmtUltimos->fetchAll(PDO::FETCH_COLUMN);
 
-if ($resultadoUltimos && mysql_num_rows($resultadoUltimos) >= 2) {
-    $chamados = array();
-    while ($row = mysql_fetch_assoc($resultadoUltimos)) {
-        $chamados[] = $row['matricula'];
-    }
-    
-    // Verifica se os 2 últimos chamados são da mesma matrícula que está tentando abrir
-    if (count($chamados) >= 2 && $chamados[0] == $matricula && $chamados[1] == $matricula) {
-        echo "<script>alert('N�o � permitido criar mais de dois chamados consecutivos da mesma matr�cula!\\n�ltimos chamados criados: Matr�cula $matricula\\n\\nPor favor, aguarde outro chamado de outra matr�cula ser criado antes de abrir um novo para esta matr�cula.');</script>";
-        echo "<script>window.history.back();</script>";
-        exit();
-    }
+if (count($chamados) >= 2 && $chamados[0] == $matricula && $chamados[1] == $matricula) {
+    echo "<script>alert('N\u00e3o é permitido criar mais de dois chamados consecutivos da mesma matrícula!');</script>";
+    echo "<script>window.history.back();</script>";
+    exit();
 }
-
-// =========================================================================
 // PARTE 2: PROCESSAR O UPLOAD DAS IMAGENS
 // =========================================================================
 
-// Define o caminho para a pasta de upload. '..' significa 'subir um n�vel'.
-// Como este script est� em /control/, ../img/ aponta para a pasta /img/ na raiz.
-$caminhoUpload = '../image/';
-
-
-// Garante que o diret�rio de upload exista. Se n�o, tenta cri�-lo.
-if (!is_dir($caminhoUpload)) {
-    mkdir($caminhoUpload, 0775, true);
+// Mesmo diretorio docs do tecnico, com a subpasta chamados/image.
+$caminhoUpload = __DIR__ . '/../../docs/chamados/image/';
+if (!empty($_FILES['fotos']['name'][0]) && (!is_dir($caminhoUpload) || !is_writable($caminhoUpload))) {
+    http_response_code(500);
+    exit('A pasta de fotos dos chamados nao esta acessivel para escrita pelo PHP: ' . htmlspecialchars($caminhoUpload, ENT_QUOTES, 'UTF-8'));
 }
 
 // Inicializa as vari�veis que guardar�o os nomes dos arquivos. � importante come�ar com elas vazias.
@@ -92,6 +82,9 @@ if (isset($_FILES['fotos']) && !empty($_FILES['fotos']['name'][0])) {
                 } elseif ($i == 2) {
                     $nomeImg3 = $novoNomeArquivo;
                 }
+            } else {
+                http_response_code(500);
+                exit('Nao foi possivel salvar a foto do chamado.');
             }
         }
     }
@@ -103,13 +96,30 @@ if (isset($_FILES['fotos']) && !empty($_FILES['fotos']['name'][0])) {
 // =========================================================================
 
 // SQL modificado para incluir as novas colunas img1, img2, img3 e suas vari�veis
-$sql1 = "INSERT INTO bdfrota.tbchamados 
-    (matricula, nome, telefone, ccusto, placa, hodometro, tipodechamado, tiposinistro, tipomanuprev, prevcord, tipomanucor, status, ciente, data_abert, enderecog, observacao, img1, img2, img3) 
-    VALUES 
-	('$matricula', '$nome', '$telefone', '$ccusto', '$placa', '$hodometro', '$tipochamado', '$tiposinistro', '$manuprev', '$prevcor', '$manucor', 1, '$corientesini', '$hoje', '$enderecog', '$observacao', '$nomeImg1', '$nomeImg2', '$nomeImg3')";
-
-$resultado1 = mysqli_query($con, $sql1) or die("Erro ao inserir no banco de dados: " . mysqli_error($con));
-
+$sql1 = "INSERT INTO bdfrota.tbchamados
+    (matricula, nome, telefone, ccusto, placa, hodometro, tipodechamado, tiposinistro, tipomanuprev, prevcord, tipomanucor, status, ciente, data_abert, resposta, enderecog, observacao, img1, img2, img3)
+    VALUES (:matricula, :nome, :telefone, :ccusto, :placa, :hodometro, :tipodechamado, :tiposinistro, :tipomanuprev, :prevcord, :tipomanucor, 1, :ciente, :data_abert, '', :enderecog, :observacao, :img1, :img2, :img3)";
+$stmt = app_prepare_strict($pdo, $sql1);
+app_stmt_execute($stmt, [
+    ':matricula' => $matricula,
+    ':nome' => $nome,
+    ':telefone' => $telefone,
+    ':ccusto' => $ccusto,
+    ':placa' => $placa,
+    ':hodometro' => $hodometro,
+    ':tipodechamado' => $tipochamado,
+    ':tiposinistro' => $tiposinistro,
+    ':tipomanuprev' => $manuprev,
+    ':prevcord' => $prevcor,
+    ':tipomanucor' => $manucor,
+    ':ciente' => $corientesini,
+    ':data_abert' => $hoje,
+    ':enderecog' => $enderecog,
+    ':observacao' => $observacao,
+    ':img1' => $nomeImg1,
+    ':img2' => $nomeImg2,
+    ':img3' => $nomeImg3,
+]);
 // Enviar log (seu c�digo original)
 $acao = 'Abriu chamado';
 $tipo = 'chamado';
@@ -117,5 +127,5 @@ $logresult = enviarlognovo($hoje, $acao, '', $matricula, $tipo, $placa);
 
 echo "<script language='javascript' type='text/javascript'> alert ('Chamado cadastrado com sucesso.');window.location=\"../listagemchamadoscliente.php\"	</script>";
 
-mysqli_close($con);
+app_db_close($con);
 ?>

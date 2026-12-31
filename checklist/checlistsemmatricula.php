@@ -1,29 +1,44 @@
 
 <?php
-$sql5="SELECT nome, matricula, codempresa, codfilial, ccusto FROM bdaniel.tbfuncionario WHERE cpf='$cpf1' AND status<>'Demitido' ";
-$resultado5=mysqli_query($con, $sql5) or die(mysqli_error($con));
-$row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
-  $condutor2=utf8_encode($row5['nome']);
-  $matrcond2=$row5['matricula'];
-  $codempresa2=$row5['codempresa'];
-  $codfilial2=$row5['codfilial'];
-  $ccusto2=utf8_encode($row5['ccusto']);
+require_once __DIR__ . '/../config/bootstrap.php';
+
+$sql5="SELECT nome, matricula, codempresa, codfilial, ccusto, status FROM bdcorp.tbfuncionario WHERE cpf='$cpf1' ORDER BY (LOWER(TRIM(status))='ativo') DESC, matricula DESC LIMIT 1";
+$resultado5=app_query($con, $sql5) or die(app_db_error($con));
+$row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
+$statusCondutor = strtolower(trim((string)($row5['status'] ?? '')));
+$statusCondutorExibicao = $statusCondutor === 'ativo' ? 'Ativo' : ($statusCondutor !== '' ? 'Inativo' : '');
+
+  $condutor2=app_latin1_to_utf8(($row5['nome'] ?? ''));
+  $matrcond2=$row5['matricula'] ?? '';
+  $codempresa2=$row5['codempresa'] ?? '';
+  $codfilial2=$row5['codfilial'] ?? '';
+  $ccusto2=app_latin1_to_utf8(($row5['ccusto'] ?? ''));
   
 $sql6="SELECT numcnh, categoria, validade FROM bdfrota.tbcnh WHERE matricula='$matrcond2' ";
-$resultado6=mysqli_query($con, $sql6) or die(mysqli_error($con));
-$row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-  $cnh2=$row6['numcnh'];
-  $categoria2=$row6['categoria'];
-  $validade2=$row6['validade'];
+$resultado6=app_query($con, $sql6) or die(app_db_error($con));
+$row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
+$cnh2 = '';
+$categoria2 = '';
+$validade2 = '';
+$validade2f = '';
+if (is_array($row6)) {
+  $cnh2 = (string) ($row6['numcnh'] ?? '');
+  $categoria2 = (string) ($row6['categoria'] ?? '');
+  $validade2 = (string) ($row6['validade'] ?? '');
+  $validadeISO = substr($validade2, 0, 10);
+  $dataValidade = DateTimeImmutable::createFromFormat('!Y-m-d', $validadeISO);
+  if ($dataValidade && $dataValidade->format('Y-m-d') === $validadeISO) {
+    $validade2f = $dataValidade->format('d/m/Y');
+  }
+}
+if ($matrcond2 !== '' && ($cnh2 === '' || $categoria2 === '' || $validade2f === '')) {
+  echo '<div class="alert alert-warning" role="alert"><strong>Atenção!</strong> CNH não cadastrada ou incompleta para este condutor. Preencha o número, a categoria e a validade da CNH para continuar.</div>';
+}
 
-  $validade2a= explode(" ",$validade2);
-  $validade2b = explode("-", $validade2a[0]);
-  $validade2f = $validade2b[2]."/".$validade2b[1]."/".$validade2b[0];
-
-$sql7="SELECT * FROM bdaniel.tbfilial WHERE codfilial='$codfilial2' AND codempresa='$codempresa2' ";
-$resultado7=mysqli_query($con, $sql7) or die(mysqli_error($con));
-$row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
-  $filial2=$row7['nome'];
+$sql7="SELECT * FROM bdfrota.tbfilial WHERE codfilial='$codfilial2' AND codempresa='$codempresa2' ";
+$resultado7=app_query($con, $sql7) or die(app_db_error($con));
+$row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
+  $filial2=$row7['nome'] ?? '';
 
 print "
 <!--div informações do condutor-->
@@ -102,7 +117,13 @@ print "
                 <div class='col-6'>
                   <input type='text' name='centrocusto' id='centrocusto' class='form-control inputtexto' placeholder='Centro Custo' required value='$ccusto2'>
                 </div>
-              </div>                       
+              </div>
+          <div class='row mt-2'>
+            <label class='col-5 col-form-label' for='status_condutor'> Status do condutor: </label>
+            <div class='col-6'>
+              <input type='text' id='status_condutor' class='form-control' value='$statusCondutorExibicao' readonly disabled>
+            </div>
+          </div>
             
           </div>
         </div>";
@@ -118,9 +139,9 @@ print "
               <option value=''> Selecione a opção </option>
               <?php
 	              $sql="SELECT DISTINCT (basegestao) FROM bdfrota.tbveiculo ORDER BY basegestao;";
-	              $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+	              $resultado = app_query($con, $sql) or die(app_db_error($con));
                 
-	              while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+	              while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
 	                $basegestao = $row['basegestao'];
                   $selected = ($unidade == $basegestao) ? "selected=\"selected\"" : null;
 	                
@@ -187,11 +208,13 @@ print"
                 <select name="tipo" id='tipo' class="form-select inputtexto" required>
                     <option value=''> Selecione a opção </option>
                     <?php
-                      $sql="SELECT * FROM bdfrota.tbatipovist /*WHERE idtbatipovist<>'1';*/";
-                      $resultado=mysqli_query($con, $sql) or die(mysqli_error($con));
-                      while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                      $sql= $statusCondutor !== '' && $statusCondutor !== 'ativo'
+                  ? "SELECT * FROM bdfrota.tbatipovist WHERE idtbatipovist = '3'"
+                  : "SELECT * FROM bdfrota.tbatipovist";
+                      $resultado=app_query($con, $sql) or die(app_db_error($con));
+                      while($row=app_fetch_array($resultado, PDO::FETCH_BOTH)){
                         $idtbatipovist=$row['idtbatipovist'];
-                        $tipo=utf8_encode($row['tipo']);
+                        $tipo=app_latin1_to_utf8($row['tipo']);
 
                         print"
                         <option value='$idtbatipovist'> $tipo </option>";
@@ -204,12 +227,12 @@ print"
               <!--div vistoriador -->
               <?php
 
-                $sql = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula = '$matricula1';";
+                $sql = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula = '$matricula1';";
                   
-                $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+                $resultado = app_query($con, $sql) or die(app_db_error($con));
 
-                while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                  $nomevist = utf8_encode($row['nome']);                
+                while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                  $nomevist = app_latin1_to_utf8($row['nome']);                
                 }
 
                 print "
@@ -247,11 +270,11 @@ print"
                       <option value=''> Selecione a opção </option>
                     <?php
                       $sql3="SELECT * FROM bdfrota.tbastatusvel WHERE idtbastatusvel in ('1','2','5','18','36', '32')"; //idtbastatusvel, status
-                      $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+                      $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-                      while($row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC)){
+                      while($row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC)){
                         $idtbastatusvel = $row3['idtbastatusvel'];
-                        $statusveic = utf8_encode($row3['status']);
+                        $statusveic = app_latin1_to_utf8($row3['status']);
                         
                         print"<option value='$idtbastatusvel'> $statusveic </option>";
                       }
@@ -991,6 +1014,7 @@ print"
 
             <!-- div botão-->
             <div class="mt-4 col-12 text-center">
-              <button id='primeirobotao' class="col-4 btn btn-success" type='button'> Próximo </button>
+              <button id='primeirobotao' onclick='return avancarChecklist()' class="col-4 btn btn-success" type='button'> Próximo </button>
             </div>
           <!--</form>-->
+</form>

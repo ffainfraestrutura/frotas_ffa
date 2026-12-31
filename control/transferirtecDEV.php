@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -13,18 +13,18 @@ include_once"../func/log.php";
 
 $matriculaf = $_POST['matriculatec'];
 
-$sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
+$sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
 //echo "$sql";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $idtbsupervisor = $row[0];
 
-    $sql = "UPDATE bdfrota.tbusuario SET idtbsupervisor = $idtbsupervisor where matricula = '$matriculaf'";
+    $sql = "UPDATE bdcorp.tbusuario SET idtbsupervisor = $idtbsupervisor where matricula = '$matriculaf'";
     //echo "$sql";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
 
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
             $acao = 'Transferiu tecnico';
             $flag = '7';
             $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, '', '');

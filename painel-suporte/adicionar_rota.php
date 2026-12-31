@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 header('Content-Type: application/json; charset=utf-8');
 
 // Verificar se o usuário está logado
@@ -51,9 +51,9 @@ if (count($partes) == 1) {
 }
 
 // Buscar informações do técnico para obter o provedor
-$sqlTec = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matricula'";
-$resultadoTec = mysql_query($sqlTec);
-$rowTec = mysql_fetch_array($resultadoTec);
+$sqlTec = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matricula'";
+$resultadoTec = app_query($sqlTec);
+$rowTec = app_fetch_array($resultadoTec);
 $nomeTecnico = $rowTec[0] ?? '';
 $ccusto = $rowTec[1] ?? '';
 
@@ -70,17 +70,17 @@ if (strpos($ccusto, 'TIM') !== false) {
 }
 
 // Escapar strings para prevenir SQL injection
-$matricula = mysql_real_escape_string($matricula);
-$endereco = mysql_real_escape_string($endereco);
-$bairro = mysql_real_escape_string($bairro);
-$cidade = mysql_real_escape_string($cidade);
-$data = mysql_real_escape_string($data);
-$eta = mysql_real_escape_string($eta);
-$os = mysql_real_escape_string($os);
-$latitude = mysql_real_escape_string($latitude);
-$longitude = mysql_real_escape_string($longitude);
-$kmrota = mysql_real_escape_string($kmrota);
-$provedor = mysql_real_escape_string($provedor);
+$matricula = app_escape_string($matricula);
+$endereco = app_escape_string($endereco);
+$bairro = app_escape_string($bairro);
+$cidade = app_escape_string($cidade);
+$data = app_escape_string($data);
+$eta = app_escape_string($eta);
+$os = app_escape_string($os);
+$latitude = app_escape_string($latitude);
+$longitude = app_escape_string($longitude);
+$kmrota = app_escape_string($kmrota);
+$provedor = app_escape_string($provedor);
 
 // Montar a query de inserção
 $sql = "INSERT INTO bdfrota.$tabelaSemBanco 
@@ -88,30 +88,30 @@ $sql = "INSERT INTO bdfrota.$tabelaSemBanco
      latitude, longitude, kmrota, foratoa, operador, dataenvio, processado) 
     VALUES 
     ('$endereco', '$bairro', '$cidade', '$provedor', '$data $eta', '$eta', '$os', '$matricula', 
-     '$latitude', '$longitude', '$kmrota', 1, '".mysql_real_escape_string($_SESSION['matricula'])."', NOW(), 0)";
+     '$latitude', '$longitude', '$kmrota', 1, '".app_escape_string($_SESSION['matricula'])."', NOW(), 0)";
 
 error_log('[adicionar_rota] SQL insert: ' . $sql);
 
 // Executar a query
-$resultado = mysql_query($sql);
+$resultado = app_query($sql);
 
 if (!$resultado) {
-    error_log('[adicionar_rota] Erro ao executar INSERT: ' . mysql_error() . ' -- SQL: ' . $sql);
+    error_log('[adicionar_rota] Erro ao executar INSERT: ' . app_db_error() . ' -- SQL: ' . $sql);
 }
 
 if ($resultado) {
-    $novoId = mysql_insert_id();
+    $novoId = app_insert_id();
     
     // Buscar snapshot do registro inserido
     if ($tabelaSemBanco == 'tbosrotalatlong') {
-        $sqlNew = "SELECT * FROM bdfrota.tbosrotalatlong WHERE idtbosrotalatlong = '".mysql_real_escape_string($novoId)."'";
+        $sqlNew = "SELECT * FROM bdfrota.tbosrotalatlong WHERE idtbosrotalatlong = '".app_escape_string($novoId)."'";
         $campoId = 'idtbosrotalatlong';
     } else {
-        $sqlNew = "SELECT * FROM bdfrota.$tabelaSemBanco WHERE idtbosrota = '".mysql_real_escape_string($novoId)."'";
+        $sqlNew = "SELECT * FROM bdfrota.$tabelaSemBanco WHERE idtbosrota = '".app_escape_string($novoId)."'";
         $campoId = 'idtbosrota';
     }
-    $resNew = mysql_query($sqlNew);
-    $dadosNovo = mysql_fetch_assoc($resNew);
+    $resNew = app_query($sqlNew);
+    $dadosNovo = app_fetch_assoc($resNew);
     
     // Gravar histórico (antes = null)
     gravar_historico_rotas($tabelaSemBanco, $campoId, $novoId, 'INSERT', null, $dadosNovo);
@@ -121,7 +121,7 @@ if ($resultado) {
     $nomeOp = $_SESSION['nome'];
     $sqlLog = "INSERT INTO bdfrota.tblog (matricula, nome, acao, data) 
                VALUES ('$matriculaOp', '$nomeOp', 'Adicionou nova rota (ID: $novoId) para matrícula $matricula na tabela $tabelaSemBanco', NOW())";
-    mysql_query($sqlLog);
+    app_query($sqlLog);
     
     echo json_encode([
         'success' => true, 
@@ -131,9 +131,9 @@ if ($resultado) {
 } else {
     echo json_encode([
         'success' => false, 
-        'message' => 'Erro ao adicionar: ' . mysql_error()
+        'message' => 'Erro ao adicionar: ' . app_db_error()
     ]);
 }
 
-mysql_close();
+app_db_close();
 ?>

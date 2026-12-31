@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../config/queries.php';
 ini_set('log_errors', '1');
 ini_set('error_log', '/tmp/auditoria-vistorias-php.log');
 error_reporting(E_ALL);
@@ -77,15 +78,10 @@ try {
         throw new RuntimeException('Configure MYSQL_USER e as demais variáveis de ambiente do banco de dados.');
     }
 
-    $pdo = new PDO(
+    $pdo = app_db_connect(
         "mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4",
         $username,
-        $password,
-        [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]
+        $password
     );
 
     $where = ['tv.datavistoria >= :data_inicio'];
@@ -116,8 +112,8 @@ try {
         WHERE {$whereSql}
     ";
 
-    $countStmt = $pdo->prepare("SELECT COUNT(*) {$fromSql}");
-    $countStmt->execute($params);
+    $countStmt = app_prepare_strict($pdo, "SELECT COUNT(*) {$fromSql}");
+    app_stmt_execute($countStmt, $params);
     $total = (int)$countStmt->fetchColumn();
 
     $summarySql = "
@@ -128,8 +124,8 @@ try {
             SUM(aud.id_auditoria IS NULL OR aud.status IN ('PENDENTE','PROCESSANDO','INCONCLUSIVA','ERRO')) AS pendentes
         {$fromSql}
     ";
-    $summaryStmt = $pdo->prepare($summarySql);
-    $summaryStmt->execute($params);
+    $summaryStmt = app_prepare_strict($pdo, $summarySql);
+    app_stmt_execute($summaryStmt, $params);
     $summaryRow = $summaryStmt->fetch() ?: [];
     $summary = [
         'total' => (int)($summaryRow['total'] ?? 0),
@@ -163,8 +159,8 @@ try {
         ORDER BY tv.datavistoria DESC, tv.idtbvistoria DESC
         LIMIT {$perPage} OFFSET {$offset}
     ";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
+    $stmt = app_prepare_strict($pdo, $sql);
+    app_stmt_execute($stmt, $params);
     $rows = $stmt->fetchAll();
 } catch (Throwable $e) {
     // O detalhe técnico fica no log do servidor, não é exibido ao usuário.
@@ -373,13 +369,13 @@ function detailsSummary($json): array
                         <td><?= h($row['analisado_em'] ?? '—') ?></td>
                         <td>
                             <div class="actions">
-                                <form class="inline" method="post" action="https://ffa.painel-telecom.com:4242/frotas/checklist/fpdf/relatoriocomfotos.php" target="_blank" rel="noopener">
+                                <form class="inline" method="post" action="https://ffa.frotas.painel-telecom.com/checklist/fpdf/relatoriocomfotos.php" target="_blank" rel="noopener">
                                     <input type="hidden" name="idtbvistoria" value="<?= h($row['idtbvistoria']) ?>">
                                     <input type="hidden" name="datavistoria" value="<?= h($row['datavistoria']) ?>">
                                     <input type="hidden" name="placa" value="<?= h($row['placa']) ?>">
                                     <button class="btn btn-success" type="submit">Visualizar PDF</button>
                                 </form>
-                                <form class="inline" method="post" action="https://ffa.painel-telecom.com:4242/frotas/checklist/verfotos.php" target="_blank" rel="noopener">
+                                <form class="inline" method="post" action="https://ffa.frotas.painel-telecom.com/checklist/verfotos.php" target="_blank" rel="noopener">
                                     <input type="hidden" name="idtbvistoria" value="<?= h($row['idtbvistoria']) ?>">
                                     <input type="hidden" name="datavistoria" value="<?= h($row['datavistoria']) ?>">
                                     <input type="hidden" name="placa" value="<?= h($row['placa']) ?>">

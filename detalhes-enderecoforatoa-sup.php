@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -26,8 +26,8 @@ $idtbpedidostec = $_POST["idtbpedido"];
 
 $sql = "SELECT matricula, data FROM bdfrota.tbpedidostec where idtbpedidostec = '$idtbpedidostec'";
 
-        $resultado = mysql_query($sql) or die (mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $resultado = app_query($sql) or die (app_db_error());
+        $row = app_fetch_array($resultado);
         $mattec = $row[0];
         $dataac = $row[1];
 
@@ -48,8 +48,8 @@ $idtbpedidostec = $_POST["idtbpedido"];
 
 $sql = "SELECT matricula, data FROM bdfrota.tbpedidostec where idtbpedidostec = '$idtbpedidostec'";
 
-        $resultado = mysql_query($sql) or die (mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $resultado = app_query($sql) or die (app_db_error());
+        $row = app_fetch_array($resultado);
         $mattec = $row[0];
         $dataac = $row[1];
 $dataAtual = date('Y-m-d'); // Data atual
@@ -133,11 +133,11 @@ header("Content-type: text/html; charset=utf-8");
                         <?php   
         
 
-        $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
-        $nometec = utf8_encode($row[0]);
-        $ccusto = utf8_encode($row[1]);
+        $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
+        $nometec = ($row[0]);
+        $ccusto = ($row[1]);
 
          // Verifica se o valor de $ccusto contém "TIM"
         if (strpos($ccusto, 'TIM') !== false) {
@@ -153,8 +153,8 @@ header("Content-type: text/html; charset=utf-8");
         }
 
          
-      $resultado = mysql_query($sql) or die (mysql_error());     
-      while ($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());     
+      while ($row = app_fetch_array($resultado)){
 
         $dataf = $row['data'];
         $provedor = $row['provedor'];
@@ -167,9 +167,9 @@ header("Content-type: text/html; charset=utf-8");
         $dataf2 = explode("-", $dataf1[0]);
         $datafinal= $dataf2[2]."/".$dataf2[1]."/".$dataf2[0];
 
-        $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$operador'";
-        $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-        $row2=mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+        $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$operador'";
+        $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+        $row2=app_fetch_array($resultado2, PDO::FETCH_BOTH);
 
         $nomeop = $row2['nome'];
         $ccusto = $row2['ccusto'];

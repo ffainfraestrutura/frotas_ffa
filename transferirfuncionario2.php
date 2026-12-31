@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null) {
+if ($perfil === null) {
         echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil != '1' && $perfil != '2' && $perfil != '3') {
         echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -87,9 +87,9 @@ header("Content-type: text/html; charset=utf-8");
 
                                                         <tbody>
                                                                 <?php
-                                                                $sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                                                                $resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-                                                                $rowaux = mysql_fetch_array($resultadoaux);
+                                                                $sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                                                                $resultadoaux = app_query($sqlaux) or die(app_db_error());
+                                                                $rowaux = app_fetch_array($resultadoaux);
                                                                 $ccusto = $rowaux[0];
 
                                                                 // Verifica se o valor de $ccusto contém "TIM"
@@ -103,18 +103,18 @@ header("Content-type: text/html; charset=utf-8");
                                                                         $ccusto = 'LIGGA';
                                                                 }
 
-                                                                $sql = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.perfil = 0 and b.status = 'Ativo' and (b.ccusto like '%$ccusto%' or b.ccusto is null or a.idtbsupervisor = 0 or b.ccusto REGEXP '^[0-9]+$')";
+                                                                $sql = "SELECT a.matricula, a.nome, a.idtbsupervisor FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.perfil = 0 and b.status = 'Ativo' and (b.ccusto like '%$ccusto%' or b.ccusto is null or a.idtbsupervisor = 0 or b.ccusto REGEXP '^[0-9]+$')";
 
 
-                                                                $resultado = mysql_query($sql) or die(mysql_error());
-                                                                while ($row = mysql_fetch_array($resultado)) {
+                                                                $resultado = app_query($sql) or die(app_db_error());
+                                                                while ($row = app_fetch_array($resultado)) {
                                                                         $matriculatec = $row[0];
                                                                         $nometec = $row[1];
                                                                         $idtbsup = $row[2];
 
-                                                                        $sql2 = "SELECT a.matricula, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsup'"; // CONSULTA PRODUÇÃO - linha 120
-                                                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                                                        $row2 = mysql_fetch_array($resultado2);
+                                                                        $sql2 = "SELECT a.matricula, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsup'"; // CONSULTA PRODUÇÃO - linha 120
+                                                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                                                        $row2 = app_fetch_array($resultado2);
                                                                         $nomesup = $row2[1];
 
 
@@ -165,9 +165,9 @@ header("Content-type: text/html; charset=utf-8");
 
                                                         <tbody>
                                                                 <?php
-                                                                $sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                                                                $resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-                                                                $rowaux = mysql_fetch_array($resultadoaux);
+                                                                $sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                                                                $resultadoaux = app_query($sqlaux) or die(app_db_error());
+                                                                $rowaux = app_fetch_array($resultadoaux);
                                                                 $ccusto = $rowaux[0];
 
                                                                 // Verifica se o valor de $ccusto contém "IHS"
@@ -182,10 +182,10 @@ header("Content-type: text/html; charset=utf-8");
                                                                 }
 
                                                                 // Consulta para buscar supervisores da tabela tbusuario com perfil = 1
-                                                                $sql_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f, bdfrota.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' AND (f.ccusto LIKE '%$ccusto%' OR f.ccusto IS NULL OR s.idtbcoordenador = 0 OR f.ccusto REGEXP '^[0-9]+$')";
+                                                                $sql_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f, bdcorp.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' AND (f.ccusto LIKE '%$ccusto%' OR f.ccusto IS NULL OR s.idtbcoordenador = 0 OR f.ccusto REGEXP '^[0-9]+$')";
                                                                 
-                                                                $resultado_sup = mysql_query($sql_sup) or die (mysql_error());
-                                                                while($row_sup = mysql_fetch_array($resultado_sup)){
+                                                                $resultado_sup = app_query($sql_sup) or die (app_db_error());
+                                                                while($row_sup = app_fetch_array($resultado_sup)){
                                                                         $matricula_sup = $row_sup[0];
                                                                         $nome_sup = $row_sup[1];
                                                                         $cargo_sup = $row_sup[2];
@@ -195,16 +195,16 @@ header("Content-type: text/html; charset=utf-8");
                                                                         $nomecoordenador_sup = '';
                                                                         if($idtbcoordenador_sup) {
                                                                                 // Busca matrícula do coordenador na tbcoord
-                                                                                $sql_coord = "SELECT c.matricula FROM bdfrota.tbcoord c WHERE c.idtbcoordenador = '$idtbcoordenador_sup'";
-                                                                                $resultado_coord = mysql_query($sql_coord) or die (mysql_error());
-                                                                                $row_coord = mysql_fetch_array($resultado_coord);
+                                                                                $sql_coord = "SELECT c.matricula FROM bdcorp.tbcoord c WHERE c.idtbcoordenador = '$idtbcoordenador_sup'";
+                                                                                $resultado_coord = app_query($sql_coord) or die (app_db_error());
+                                                                                $row_coord = app_fetch_array($resultado_coord);
                                                                                 
                                                                                 if($row_coord[0]) {
                                                                                         $matricula_coord = $row_coord[0];
                                                                                         // Busca nome na tbfuncionario
-                                                                                        $sql_nome = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula = '$matricula_coord'";
-                                                                                        $resultado_nome = mysql_query($sql_nome) or die (mysql_error());
-                                                                                        $row_nome = mysql_fetch_array($resultado_nome);
+                                                                                        $sql_nome = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula = '$matricula_coord'";
+                                                                                        $resultado_nome = app_query($sql_nome) or die (app_db_error());
+                                                                                        $row_nome = app_fetch_array($resultado_nome);
                                                                                         $nomecoordenador_sup = $row_nome[0] ? $row_nome[0] : 'Sem coordenador';
                                                                                 } else {
                                                                                         $nomecoordenador_sup = 'Sem coordenador';
@@ -258,9 +258,9 @@ header("Content-type: text/html; charset=utf-8");
 
                                                         <tbody>
                                                                 <?php
-                                                                $sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                                                                $resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-                                                                $rowaux = mysql_fetch_array($resultadoaux);
+                                                                $sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                                                                $resultadoaux = app_query($sqlaux) or die(app_db_error());
+                                                                $rowaux = app_fetch_array($resultadoaux);
                                                                 $ccusto = $rowaux[0];
 
                                                                 // Verifica se o valor de $ccusto contém "IHS"
@@ -275,10 +275,10 @@ header("Content-type: text/html; charset=utf-8");
                                                                 }
 
                                                                 // Consulta para buscar coordenadores da tabela tbcoord
-                                                                $sql_coord = "SELECT c.matricula, f.nome, f.cargo, c.idtbgerente FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f WHERE c.matricula = f.matricula AND f.status = 'Ativo' AND (f.ccusto LIKE '%$ccusto%' OR f.ccusto IS NULL OR c.idtbgerente = 0 OR f.ccusto REGEXP '^[0-9]+$')";
+                                                                $sql_coord = "SELECT c.matricula, f.nome, f.cargo, c.idtbgerente FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f WHERE c.matricula = f.matricula AND f.status = 'Ativo' AND (f.ccusto LIKE '%$ccusto%' OR f.ccusto IS NULL OR c.idtbgerente = 0 OR f.ccusto REGEXP '^[0-9]+$')";
                                                                 
-                                                                $resultado_coord = mysql_query($sql_coord) or die (mysql_error());
-                                                                while($row_coord = mysql_fetch_array($resultado_coord)){
+                                                                $resultado_coord = app_query($sql_coord) or die (app_db_error());
+                                                                while($row_coord = app_fetch_array($resultado_coord)){
                                                                         $matricula_coord = $row_coord[0];
                                                                         $nome_coord = $row_coord[1];
                                                                         $cargo_coord = $row_coord[2];
@@ -287,9 +287,9 @@ header("Content-type: text/html; charset=utf-8");
                                                                         // Buscar nome do gerente atual do coordenador
                                                                         $nomegerente_coord = '';
                                                                         if($idtbgerente_coord) {
-                                                                                $sql_ger = "SELECT f.nome FROM bdfrota.tbgerente g, bdaniel.tbfuncionario f WHERE g.matricula = f.matricula AND g.idtbgerente = '$idtbgerente_coord'";
-                                                                                $resultado_ger = mysql_query($sql_ger) or die (mysql_error());
-                                                                                $row_ger = mysql_fetch_array($resultado_ger);
+                                                                                $sql_ger = "SELECT f.nome FROM bdcorp.tbgerente g, bdcorp.tbfuncionario f WHERE g.matricula = f.matricula AND g.idtbgerente = '$idtbgerente_coord'";
+                                                                                $resultado_ger = app_query($sql_ger) or die (app_db_error());
+                                                                                $row_ger = app_fetch_array($resultado_ger);
                                                                                 $nomegerente_coord = $row_ger[0] ? $row_ger[0] : 'Sem gerente';
                                                                         } else {
                                                                                 $nomegerente_coord = 'Sem gerente';

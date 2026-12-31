@@ -8,7 +8,7 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
 
   $hoje=('Y-m-d H:i:s');
 
@@ -18,7 +18,7 @@
   $perfil = $_SESSION['perfil'];
   $tipo=$_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil <> '4' && $perfil <> '5' && $perfil <> '11'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";  
@@ -45,9 +45,9 @@
   $statusa =  $_POST['statusa'];
   $statusi =  $_POST['statusi'];
 
-  $sqla = "SELECT estado FROM bdaniel.tbfuncionario WHERE matricula='$matricula1';";
-  $resultadoa = mysqli_query($conexao, $sqla) or die(mysqli_error($conexao));
-  $rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+  $sqla = "SELECT estado FROM bdcorp.tbfuncionario WHERE matricula='$matricula1';";
+  $resultadoa = app_query($conexao, $sqla) or die(app_db_error($conexao));
+  $rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
     $estadofunc = $rowa['estado'];
 
   $unidade = $_POST['unidade'];
@@ -68,23 +68,23 @@
   }
 
   $sqlb = "SELECT max(idtblog) as idtblog FROM bdfrota.tblog WHERE acao='Importou excel de veiculos' AND mat_autor<>'003535' /*AND matricula<>''*/;";
-  $resultadob = mysqli_query($conexao, $sqlb) or die(mysqli_error($conexao));
-  $rowb = mysqli_fetch_array($resultadob, MYSQLI_BOTH);
+  $resultadob = app_query($conexao, $sqlb) or die(app_db_error($conexao));
+  $rowb = app_fetch_array($resultadob, PDO::FETCH_BOTH);
     $maxidb = $rowb['idtblog'];
 
   $sql8="SELECT mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$maxidb' ";
-    $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
+    $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
 
-    $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+    $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
       $autor1=$row8['mat_autor'];
       $datahr=$row8['data_e_hora'];
 
   $datahr = DateTime::createFromFormat('Y-m-d H:i:s', $datahr)->format('d/m/Y H:i:s');
 
 
-  $sql6 = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor1'; ";
-  $resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-  $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
+  $sql6 = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor1'; ";
+  $resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+  $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
     $nomed = $row6['nome'];
 
 
@@ -163,7 +163,7 @@
                 <div class='mt-1 text-rigth d-flex justify-content-start'>
                 <!--<a class='btn btn-success text-rigth' href='./cadastroveiculo.php' target='_blank'> Cadastro Unitário </a>-->
 
-                <form action='https://ffa.painel-telecom.com:4545/frotas/gestao/cadastroveiculo.php' method='post' target='_blank'>              
+                <form action='https://ffa.frotas.painel-telecom.com/gestao/cadastroveiculo.php' method='post' target='_blank'>              
                   <input type='hidden' name='matr_autor' value='$matricula1'>
                   <input type='hidden' name='perfil_autor' value='$perfil'>             
                   <button class='btn btn-success text-rigth'> Cadastro Unitário </button>
@@ -171,18 +171,18 @@
 
                 <!--<a class='ms-2 btn btn-primary text-rigth' style='width: 150px;' href='./importveiculo.php'> Importar Excel </a>
                 
-                <form action='https://ffa.painel-telecom.com:4545/frotas/gestao/importveiculo.php' method='post' target='_blank'>              
+                <form action='https://ffa.frotas.painel-telecom.com/gestao/importveiculo.php' method='post' target='_blank'>              
                   <input type='hidden' name='matr_autor' value='$matricula1'>
                   <input type='hidden' name='perfil_autor' value='$perfil'>             
                   <button class='ms-2 btn btn-primary text-rigth'> Importar Excel </button>
                 </form>
 
-                <a class='ms-2 btn btn-secondary text-rigth' style='width: 150px;' href='https://ffa.painel-telecom.com:4545/frotas/gestao/control/docs/modelos/ImportModeloVeiculos.xlsx'> Modelo Excel </a>-->
+                <a class='ms-2 btn btn-secondary text-rigth' style='width: 150px;' href='https://ffa.frotas.painel-telecom.com/gestao/control/docs/modelos/ImportModeloVeiculos.xlsx'> Modelo Excel </a>-->
 
               </div>
 
               <div class='mt-1 text-rigth d-flex justify-content-star'>
-                <form class='' method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/relinventario.php' target='_blank'> 
+                <form class='' method='post' action='https://ffa.frotas.painel-telecom.com/gestao/relinventario.php' target='_blank'> 
                   <input type='hidden' name='matricula' value='$matricula1'>
                   <input type='hidden' name='perfil' value='$perfil'>              
 
@@ -191,7 +191,7 @@
                 
                 <!--<a class='ms-2 btn btn-primary text-rigth' style='width: 200px;' href='./importhodometro.php'> Atualizar Hodômetro </a>-->
 
-                <form action='https://ffa.painel-telecom.com:4545/frotas/gestao/importhodometro.php' method='post' target='_blank'>              
+                <form action='https://ffa.frotas.painel-telecom.com/gestao/importhodometro.php' method='post' target='_blank'>              
                   <input type='hidden' name='matr_autor' value='$matricula1'>
                   <input type='hidden' name='perfil_autor' value='$perfil'>             
                   <button class='ms-2 btn btn-primary text-rigth'> Atualizar Hodômetro </button>
@@ -201,7 +201,7 @@
               print"
               <div class='mt-1 text-rigth d-flex justify-content-star'>
                 <div class='mt-1 text-rigth d-flex justify-content-star'>
-                <form class='' method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/relinventario.php' target='_blank'> 
+                <form class='' method='post' action='https://ffa.frotas.painel-telecom.com/gestao/relinventario.php' target='_blank'> 
                   <input type='hidden' name='matricula' value='$matricula1'>
                   <input type='hidden' name='perfil' value='$perfil'>              
 
@@ -240,11 +240,11 @@
                       //$sql="SELECT DISTINCT(basegestao) FROM bdfrota.tbveiculo WHERE status=1 AND basegestao IS NOT NULL AND basegestao<>'' ORDER BY basegestao;";
 
                       $sql="SELECT basegestao, unidade FROM bdfrota.tbveiculo WHERE basegestao IS NOT NULL AND basegestao<>'' GROUP BY basegestao ORDER BY basegestao;";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                      $totalbase = mysqli_num_rows($resultado);
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                      $totalbase = app_num_rows($resultado);
 
                       $j=1;
-                      while($row = mysqli_fetch_array($resultado, MYSQL_BOTH)) {
+                      while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                         $basegestaof = $row['basegestao'];
                         $unid = $row['unidade'];
                         
@@ -441,9 +441,9 @@
                     }
                   }
 
-                  $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                  $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-                  while($row = mysqli_fetch_array($resultado, MYSQL_BOTH)) {
+                  while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                     $statusvel = $row['statusvel'] ?? 1;
                     $aplicacao = $row['aplicacao'];
                     $tipoposse = $row['tipoposse'];
@@ -460,24 +460,24 @@
 
                     //selecionando statusvel
                     $sql2="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusvel'; ";
-                    $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                    $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                       $status1=$row2['status'] ?? 'CONDUTOR FIXO';
 
                     //selecionando aplicação
                     $sql3="SELECT aplicacao FROM bdfrota.tbaplicacaoveic WHERE idtbaplicacaoveic='$aplicacao'; ";
-                    $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-                    $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                    $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+                    $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                       $aplicacao1= $row3['aplicacao'];
 
 
                     //definindo se está em manutenção
                     $sql1 = "SELECT * FROM bdfrota.tbmanprev WHERE placa='$placa' AND status='ABERTO'; ";
-                    $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                    $linhas = mysqli_num_rows($resultado1);
+                    $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                    $linhas = app_num_rows($resultado1);
 
                     if($linhas > 0){
-                      $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+                      $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                       $dataentrada = $row1['dataentrada'];
                       $dataretirada = $row1['dataretirada'];
                       $status = $row1['status'];
@@ -500,32 +500,32 @@
 
                     //selecionando modelo
                     $sql4="SELECT modelo FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic='$modelo';";
-                    $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-                    $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+                    $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+                    $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
                       $modelof=$row4['modelo'];
 
                     //selecionando nome locadora
                     $sql5="SELECT fantasia FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador'; ";
-                    $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-                    $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                    $resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
+                    $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                       $fantasia=$row5['fantasia'];
 
                     //seleciona nome do condutor
-                    $sql6 = "SELECT nome, cargo FROM bdaniel.tbfuncionario WHERE matricula = '$matcond'; ";
-                    $resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-                    $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
+                    $sql6 = "SELECT nome, cargo FROM bdcorp.tbfuncionario WHERE matricula = '$matcond'; ";
+                    $resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+                    $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
                       $nomecond = $row6['nome'];
                       $cargoCond = $row6['cargo'];
 
                     //seleciona ult movimentação
                     $sql7="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE placa='$placa' AND (tipo='cadastro' OR tipo='edição' OR tipo='checklist') ";
-                    $resultado7 = mysqli_query($conexao, $sql7) or die(mysqli_error($conexao));
-                    $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
+                    $resultado7 = app_query($conexao, $sql7) or die(app_db_error($conexao));
+                    $row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
                       $idtblog=$row7['idtblog'];
                     
                     $sql8="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog' ";
-                    $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-                    $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+                    $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+                    $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
                       $acao=$row8['acao'];
                       $autor =$row8['mat_autor'];
                       $datamov =$row8['data_e_hora'];
@@ -538,9 +538,9 @@
                     if($autor=='003535' || $autor=='003427'){
                       $autor = 'EQUIPE TI';
                     }else{
-                      $sql9 = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor'; ";
-                      $resultado9 = mysqli_query($conexao, $sql9) or die(mysqli_error($conexao));
-                      $row9 = mysqli_fetch_array($resultado9, MYSQLI_BOTH);
+                      $sql9 = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor'; ";
+                      $resultado9 = app_query($conexao, $sql9) or die(app_db_error($conexao));
+                      $row9 = app_fetch_array($resultado9, PDO::FETCH_BOTH);
                         $autor=$row9['nome'];
                     }
 
@@ -632,7 +632,7 @@
 
                     if($perfil==4){
                       /*./historicoplacachecklist.php ./dadosplaca.php*/
-                      $infoplaca = "<form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/dadosplaca.php' target='_blank'>
+                      $infoplaca = "<form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/dadosplaca.php' target='_blank'>
 
                         <input type='hidden' name='placa' value='$placa'/>
                         <input type='hidden' name='perfil' value='$perfil'/> 
@@ -643,7 +643,7 @@
 
                       /*./historicocondchecklist.php*/
                       if($matcond!=''){
-                        $infocon = "<form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/dadoscondutor.php' target='_blank'> 
+                        $infocon = "<form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/dadoscondutor.php' target='_blank'> 
                           
                           <input type='hidden' name='matcond' value='$matcond'/> 
                           
@@ -658,7 +658,7 @@
 
                       /*$editar = "
                         <td style='padding-left: 45px;'>
-                          <form action='https://ffa.painel-telecom.com:4545/frotas/gestao/editarcadveiculo.php' method='post' target='_blank'>              
+                          <form action='https://ffa.frotas.painel-telecom.com/gestao/editarcadveiculo.php' method='post' target='_blank'>              
                             <input type='hidden' name='matr_autor' value='$matricula1'>
                             <input type='hidden' name='perfil_autor' value='$perfil'>
                             <input type='hidden' name='idtbveiculo' value='$idtbveiculo'>           
@@ -671,7 +671,7 @@
                         if($linhas<=0 ){//./cadastromanpreventiva.php
                           $cadmanutencao = "
                             <td class='text-center'> 
-                              <form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/cadastromanpreventiva.php' target='_blank'>
+                              <form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/cadastromanpreventiva.php' target='_blank'>
                                 <input type='hidden' name='placa' id='placa' value='$placa'>
                                 <input type='hidden' name='placa' id='placa' value='$placa'>
                                 <input type='hidden' name='matr_autor' value='$matricula1'>
@@ -680,13 +680,13 @@
                               </form> 
                             </td>";
                         } else {
-                          $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                          $row1 = mysqli_fetch_array($resultado1, MYSQL_BOTH);
+                          $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                          $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                             $idtbmanprev = $row1['idtbmanprev'];
 
                           $cadmanutencao = "
                           <td class='text-center'> 
-                            <form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/editarmanutencao.php' target='_blank'>
+                            <form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/editarmanutencao.php' target='_blank'>
                               <input type='hidden' name='idtbmanprev' id='nome' value='$idtbmanprev'>
                               <input type='hidden' name='matr_autor' value='$matricula1'>                      
                               <input type='hidden' name='perfil_autor' value='$perfil'>
@@ -706,7 +706,7 @@
 
                           $editar="
                           <td style='padding-left: 45px;'> 
-                            <form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/editarcadveiculo.php' target='_blank'>
+                            <form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/editarcadveiculo.php' target='_blank'>
                               <input type='hidden' name='idtbveiculo' id='nome' value='$idtbveiculo'>
                               <input type='hidden' name='matr_autor' value='$matricula1'>
                               <input type='hidden' name='perfil_autor' value='$perfil'>
@@ -717,7 +717,7 @@
 
                           $docs="
                           <td style='padding-left: 45px;'> 
-                            <form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/enviardocumento.php' target='_blank'>
+                            <form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/enviardocumento.php' target='_blank'>
                               <input type='hidden' name='idtbveiculo' id='nome' value='$idtbveiculo'>
                               <input type='hidden' name='placa' id='placa' value='$placa'>
                               <input type='hidden' name='placa' id='placa' value='$placa'>
@@ -809,7 +809,7 @@
           <div class="mt-5 text-rigth d-flex justify-content-end">
             <a class="btn btn-secondary text-rigth" href="./listagemmanutencaoaberta.php"> Veículos em Manutenção </a>
 
-            <!--<form class="ms-1" action='https://ffa.painel-telecom.com:4545/frotas/gestao/control/gerarexcelveicativos.php' method='post'>            
+            <!--<form class="ms-1" action='https://ffa.frotas.painel-telecom.com/gestao/control/gerarexcelveicativos.php' method='post'>            
               <?php
               print "<input type='hidden' name='matr_autor' value='$matricula' />
               <input type='hidden' name='unidades' value=\"$unidadef\" />
@@ -822,7 +822,7 @@
           </div>
 
           <div class="mt-1 text-rigth d-flex justify-content-end">
-            <form class="ms-1" action='https://ffa.painel-telecom.com:4545/frotas/gestao/control/gerarexcelveicativoscompleto.php' method='post'>            
+            <form class="ms-1" action='https://ffa.frotas.painel-telecom.com/gestao/control/gerarexcelveicativoscompleto.php' method='post'>            
               <?php
               print "<input type='hidden' name='matr_autor' value='$matricula' />
               <input type='hidden' name='unidades' value=\"$unidadef\" />

@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -15,9 +15,9 @@ include"../conecta.php";
 include_once"../func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-/*$sql="SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matricula'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+/*$sql="SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matricula'";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
     $ccusto=$row[0];*/
 
 
@@ -85,21 +85,21 @@ $row = mysql_fetch_array($resultado);
 
                 <tbody>
                     <?php
-                    $sql = "SELECT a.matricula, b.nome, a.idtbsupervisor, b.ccusto FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.perfil in ('0', '1', '2') and b.status <> 'demitido' order by a.nome";
+                    $sql = "SELECT a.matricula, b.nome, a.idtbsupervisor, b.ccusto FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.perfil in ('0', '1', '2') and b.status <> 'demitido' order by a.nome";
 
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
-                        $nometec = utf8_encode($row[1]);
+                        $nometec = ($row[1]);
                         $idtbsup = $row[2];  
-                        $ccusto = utf8_encode($row[3]);
+                        $ccusto = ($row[3]);
                         if ($ccusto == '') {
                             $ccusto = 'Sem centro de custo';
                         }
                         $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $placa = $row2[0];
                         if ($placa == '') {
                             $placa = 'Sem placa';

@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -9,7 +9,7 @@ $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
 // Validação de sessão
-if ($perfil == null) {
+if ($perfil === null) {
   echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
   exit();
 }
@@ -47,8 +47,8 @@ $pdomingo = $dataInicial->format('Y-m-d');
 
 // Buscar todos os funcionários do centro de custo
 $sqlFuncs = "SELECT DISTINCT f.matricula, u.nome 
-             FROM bdaniel.tbfuncionario f
-             INNER JOIN bdfrota.tbusuario u ON f.matricula = u.matricula
+             FROM bdcorp.tbfuncionario f
+             INNER JOIN bdcorp.tbusuario u ON f.matricula = u.matricula
              WHERE TRIM(f.ccusto) = '$ccusto'
              AND f.matricula IS NOT NULL 
              AND f.matricula != ''
@@ -67,13 +67,13 @@ $sqlFuncs = "SELECT DISTINCT f.matricula, u.nome
              ORDER BY u.nome";
 
 
-$resultFuncs = mysql_query($sqlFuncs) or die(mysql_error());
+$resultFuncs = app_query($sqlFuncs) or die(app_db_error());
 
 $dados = array();
 $totalGeralSemanal = 0;
 
 // Para cada funcionário, calcular o total semanal
-while ($rowFunc = mysql_fetch_array($resultFuncs)) {
+while ($rowFunc = app_fetch_array($resultFuncs)) {
   $mat = $rowFunc[0];
   $nomeFunc = $rowFunc[1];
   
@@ -87,15 +87,15 @@ while ($rowFunc = mysql_fetch_array($resultFuncs)) {
     
     // Buscar KMs rodados do dia
     $sql = "SELECT ROUND(kmsrodados,1) FROM bdfrota.tbkmrodadosdia WHERE matricula = '$mat' AND dia = '$dataDia'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $resultado = app_query($sql) or die(app_db_error());
+    $row = app_fetch_array($resultado);
     $kmsrodados = floatval($row[0]);
     
     // Verificar edições de KM
     $sql = "SELECT kmsedit, posneg FROM bdfrota.tbkmdiarioedit WHERE matricula = '$mat' AND dataedit = '$dataDia'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    if (mysql_num_rows($resultado) >= 1) {
-      $row = mysql_fetch_array($resultado);
+    $resultado = app_query($sql) or die(app_db_error());
+    if (app_num_rows($resultado) >= 1) {
+      $row = app_fetch_array($resultado);
       $kmsedit = $row[0];
       $posneg = $row[1];
       if ($posneg == 1) {

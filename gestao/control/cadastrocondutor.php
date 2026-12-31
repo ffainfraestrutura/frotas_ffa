@@ -9,15 +9,15 @@ include("../../conecta2.php");
 
 $hoje=date('Y-m-d H:i:s');
 
-$id= utf8_decode($_POST['idtbcnh']);
+$id= app_utf8_to_latin1($_POST['idtbcnh']);
 $escolha=$_POST['escolha'];
 $matr_autor=$_POST['matr_autor'];
 
 //print "$id, $escolha";
 
 $sql="SELECT doc1, doc2, matricula FROM bdfrota.tbcnh WHERE idtbcnh='$id';";
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-$row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+$row = app_fetch_array($resultado, PDO::FETCH_BOTH);
   $doc1 = $row['doc1'];
   $doc2 = $row['doc2'];
   $matricula = $row['matricula'];
@@ -30,7 +30,7 @@ if($escolha == 1){
     $sql1 = "UPDATE bdfrota.tbcnh SET  doc1='' WHERE idtbcnh = '$id'";
   }
 
-$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
   //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
   $acao='Apagou arquivo de cnh';

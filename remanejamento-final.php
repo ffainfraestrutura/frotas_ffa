@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 $ultseg = date('Y-m-d',strtotime('-1 Monday'));
 
@@ -19,9 +19,9 @@ include_once"./func/consultacartao.php";
 
 header("Content-type: text/html; charset=utf-8");
 
-/*$sql="SELECT codempresa FROM bdaniel.tbfuncionario WHERE matricula='$matricula'; ";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+/*$sql="SELECT codempresa FROM bdcorp.tbfuncionario WHERE matricula='$matricula'; ";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $codempresa = $row[0];
 
 if($codempresa == 2){
@@ -87,9 +87,9 @@ if($codempresa == 2){
                     <h2>Saldo Retirado:    
                             
                         <?php 
-                            $sql = "SELECT saldorem FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql = "SELECT saldorem FROM bdcorp.tbsupervisor where matricula = '$matricula'";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $saldosup = $row[0]; 
                             print"R$ $saldosup";
                         ?>
@@ -118,23 +118,23 @@ if($codempresa == 2){
 
                                 <tbody>
                                 <?php
-                                $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
+                                $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
                                 
-                                $resultado = mysql_query($sql) or die (mysql_error());
-                                $row = mysql_fetch_array($resultado);
+                                $resultado = app_query($sql) or die (app_db_error());
+                                $row = app_fetch_array($resultado);
                                 $idtbsupervisor = $row[0];
 
-                                $sql = "SELECT a.matricula, b.nome, b.codempresa, b.status FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupervisor' and a.perfil = 0 AND b.status<>'Demitido'";                                
-                                $resultado = mysql_query($sql) or die (mysql_error());
-                                while($row = mysql_fetch_array($resultado)){
+                                $sql = "SELECT a.matricula, b.nome, b.codempresa, b.status FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupervisor' and a.perfil = 0 AND b.status<>'Demitido'";                                
+                                $resultado = app_query($sql) or die (app_db_error());
+                                while($row = app_fetch_array($resultado)){
                                     $matriculatec = $row[0];
                                     $nometec = $row[1];
                                     $codemptec = $row[2];
                                     $statustec = $row[3];
 
                                     $sql2 = "SELECT totalextra, idtbsaldo, saldo, orcsemanal FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                                    $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $resultado2 = app_query($sql2) or die (app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
                                     $totalextra = $row2[0];
                                     $idtbsaldo = $row2[1];
                                     $orcsemanal = $row2[3];
@@ -142,8 +142,8 @@ if($codempresa == 2){
                                     $orcsemanal = str_replace(".", ",", $orcsemanal);
 
                                     $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$matriculatec'";
-                                    $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $resultado2 = app_query($sql2) or die (app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
                                     $placa = $row2[0];                        
 
                                     if ($placa <> '') {

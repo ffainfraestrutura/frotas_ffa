@@ -37,14 +37,14 @@ header("Content-type: text/html; charset=utf-8");
     //$sql="SELECT DISTINCT(matricula) FROM bdfrota.tbcnh WHERE matricula<>'003535' AND doc1='' AND doc2='';";
     $sql="SELECT DISTINCT(matricula) AS matricula FROM bdfrota.tbcnh WHERE matricula<>'003535' AND (doc1='' OR doc1 IS NULL);";
 
-    $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+    $resultado = app_query($con, $sql) or die(app_db_error($con));
 
-    while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+    while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
       $matcond = $row['matricula'];
 
-      $sql1="SELECT nome, ccusto, status FROM bdaniel.tbfuncionario WHERE matricula='$matcond'; ";
-      $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-      $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+      $sql1="SELECT nome, ccusto, status FROM bdcorp.tbfuncionario WHERE matricula='$matcond'; ";
+      $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
+      $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
         $nomecond = $row1['nome'];
         $ccusto = $row1['ccusto'];
         $statusfunc = $row1['status'];

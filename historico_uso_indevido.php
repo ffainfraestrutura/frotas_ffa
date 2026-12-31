@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -27,6 +27,7 @@ $matsup = $_POST["matsupf"];
 
 include "conecta.php";
 include_once "./func/log.php";
+require_once __DIR__ . '/config/queries.php';
 header("Content-type: text/html; charset=utf-8");
 $curl = curl_init();
 curl_setopt($curl, CURLOPT_URL, "https://combustivelapi.com.br/api/precos/");
@@ -40,20 +41,7 @@ $precos = [
 
 $matricula = $_GET['matricula'];
 
-$stmt_historico = "
-SELECT 
-    f.matricula, f.nome, dui.data_ocorrencia, dui.placa, dui.kmtotal, f.ccusto, dui.tipo_uso_indevido, dui.valor_desconto
-FROM
-    bdfrota.tbdescontousoindevido dui
-        JOIN
-    bdaniel.tbfuncionario f ON f.matricula = dui.matricula
-WHERE
-    f.matricula = $matricula
-        AND DATE(data_ocorrencia) BETWEEN CURDATE() - INTERVAL 180 DAY AND CURDATE()
-        AND aval_coordenador = 1
-ORDER BY data_ocorrencia DESC";
-
-$result = mysql_query($stmt_historico)
+$result = app_query_historico_uso_indevido(app_db('FROTAS'), (string) $matricula);
 ?>
 
 <!DOCTYPE html>
@@ -127,7 +115,7 @@ $result = mysql_query($stmt_historico)
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php while ($uso = mysql_fetch_assoc($result)): ?>
+                                <?php foreach ($result as $uso): ?>
                                     <tr>
                                         <td><?= $uso['matricula'] ?></td>
                                         <td><?= $uso['nome'] ?></td>

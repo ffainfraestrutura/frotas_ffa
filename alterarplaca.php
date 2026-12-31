@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -84,20 +84,20 @@ header("Content-type: text/html; charset=utf-8");
                     <?php
                     $sql = "SELECT id_colaborador, ds_placa FROM bdfrota.tbcarrosxcolaborador order by id_colaborador desc";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $placa = $row[1];
 
                         $sql2 = "SELECT totalextra, idtbsaldo FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $totalextra = $row2[0];
                         $idtbsaldo = $row2[1];
 
-                        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matriculatec'";
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $nometec = $row2[0];
                                    
 

@@ -2,7 +2,7 @@
 header('Content-Type: application/json; charset=utf-8');
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $matriculaLogada = isset($_SESSION['matricula']) ? $_SESSION['matricula'] : '';
 
@@ -122,19 +122,19 @@ if ($idtbtoaqui == '' || !is_numeric($idtbtoaqui)) {
     responderJson(false, 'ID do To Aqui inválido.');
 }
 
-$idtbtoaquiSql = mysql_real_escape_string($idtbtoaqui);
+$idtbtoaquiSql = app_escape_string($idtbtoaqui);
 $sql = "SELECT idtbtoaqui, matricula, latitude, longitude, endereco FROM bdfrota.tbtoaqui WHERE idtbtoaqui = '$idtbtoaquiSql' LIMIT 1";
-$resultado = mysql_query($sql);
+$resultado = app_query($sql);
 
 if (!$resultado) {
-    responderJson(false, 'Erro ao buscar To Aqui: ' . mysql_error());
+    responderJson(false, 'Erro ao buscar To Aqui: ' . app_db_error());
 }
 
-if (mysql_num_rows($resultado) == 0) {
+if (app_num_rows($resultado) == 0) {
     responderJson(false, 'To Aqui não encontrado.');
 }
 
-$row = mysql_fetch_assoc($resultado);
+$row = app_fetch_assoc($resultado);
 if (trim($row['endereco']) != '') {
     responderJson(true, 'Endereço já estava preenchido.', array('endereco' => $row['endereco']));
 }
@@ -145,12 +145,12 @@ if (isset($conversao['erro'])) {
     responderJson(false, $conversao['erro']);
 }
 
-$endereco = mysql_real_escape_string($conversao['endereco']);
+$endereco = app_escape_string($conversao['endereco']);
 $sqlUpdate = "UPDATE bdfrota.tbtoaqui SET endereco = '$endereco' WHERE idtbtoaqui = '$idtbtoaquiSql'";
-$resultadoUpdate = mysql_query($sqlUpdate);
+$resultadoUpdate = app_query($sqlUpdate);
 
 if (!$resultadoUpdate) {
-    responderJson(false, 'Endereço convertido, mas não foi possível salvar: ' . mysql_error());
+    responderJson(false, 'Endereço convertido, mas não foi possível salvar: ' . app_db_error());
 }
 
 $hoje = date('Y-m-d H:i:s');

@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -32,13 +32,13 @@ $saldocartao = str_replace(",", ".", $saldocartao);
 
 
 $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
- $sql = "SELECT codempresa FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+ $sql = "SELECT codempresa FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $codempresa = $row[0];
 
 if ($codempresa == '2') {
@@ -178,13 +178,13 @@ $curl = curl_init();
                             $result = json_decode(curl_exec($curl));
                             
             $sql = "UPDATE bdfrota.tbsaldo SET valoraplicado = valoraplicado - $valor where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
             $sql = "UPDATE bdfrota.tbsaldo SET kmproj = ROUND(( kmorcsem / orcsemanal ) * valoraplicado, 2) where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
-            $sql = "UPDATE bdfrota.tbsupervisor SET valor = valor + $valor, totorccomp = totorccomp + $valor where matricula = '$matricula'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "UPDATE bdcorp.tbsupervisor SET valor = valor + $valor, totorccomp = totorccomp + $valor where matricula = '$matricula'";
+            $resultado = app_query($sql) or die (app_db_error());
 }
             $acao = 'Retirou saldo';
             $flag = '2';

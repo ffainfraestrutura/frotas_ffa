@@ -763,7 +763,7 @@ $hoje = date('Y-m-d');
                                 </nav>-->
 
                                 <nav class='sb-sidenav-menu-nested nav'>
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
                                 </nav>
 
                                 <!--<nav class='sb-sidenav-menu-nested nav'>
@@ -771,7 +771,7 @@ $hoje = date('Y-m-d');
                                 </nav>-->
 
                                 <nav class='sb-sidenav-menu-nested nav'>
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
                                 </nav>
 
                                 <nav class='sb-sidenav-menu-nested nav'>
@@ -806,7 +806,7 @@ $hoje = date('Y-m-d');
                                     </nav>
 
                                     <nav class='sb-sidenav-menu-nested nav'>
-                                        <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gestao/importmultas.php' target='_blank'> Importar Multas </a>
+                                        <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gestao/importmultas.php' target='_blank'> Importar Multas </a>
                                     </nav>
                                      
                                     <!--<nav class='sb-sidenav-menu-nested nav'>
@@ -1027,7 +1027,7 @@ $hoje = date('Y-m-d');
                                     </nav>-->
 
                                     <nav class='sb-sidenav-menu-nested nav'>
-                                        <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
+                                        <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
                                     </nav>
 
                                     <!--<nav class='sb-sidenav-menu-nested nav'>
@@ -1035,7 +1035,7 @@ $hoje = date('Y-m-d');
                                     </nav>-->
 
                                     <nav class='sb-sidenav-menu-nested nav'>
-                                        <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
+                                        <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
                                     </nav>
 
                                 </div>
@@ -1185,7 +1185,7 @@ $hoje = date('Y-m-d');
                                     </nav>
 
                                     <nav class='sb-sidenav-menu-nested nav'>
-                                        <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
+                                        <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
                                     </nav>
 
                                     <nav class='sb-sidenav-menu-nested nav'>
@@ -1193,7 +1193,7 @@ $hoje = date('Y-m-d');
                                     </nav>
 
                                     <nav class='sb-sidenav-menu-nested nav'>
-                                        <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
+                                        <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
                                     </nav>
                                 </div>-->
 

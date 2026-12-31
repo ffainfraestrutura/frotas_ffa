@@ -7,7 +7,7 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
 
   $hoje = date('Y-m-d');
 
@@ -17,7 +17,7 @@
   $perfil = $_SESSION['perfil'];
   $tipo= $_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -128,68 +128,68 @@
                 //idtbmanprev, placa, data, tipo, hodometro
                 $sql = "SELECT placa, matcond, hodometro, idlocador, dtdisponivelloc, dtdevolucaoloc, uf, basegestao, statusvel FROM bdfrota.tbveiculo WHERE placa NOT IN ('ABC112','ABC1122','ABC1245') AND placa<>'' /*AND statusvel NOT IN (5,13,18)*/ AND status='1' AND tipoposse<>'AGREGADO' AND tipoposse<>'TERCEIRO' AND tipoposse<>'PARTICULAR' /*AND dtdevolucaoloc>'$hoje'*/ ;";
                 
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-                while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+                while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                   $placa=$row['placa'];
                   $hodometro=$row['hodometro'];
                   $matcond = $row['matcond'];
                   $idlocador = $row['idlocador'];
                   $dtdevolucaoloc = $row['dtdevolucaoloc'];
                   $uf = $row['uf'];
-                  //$basegestao = utf8_encode($row['basegestao']);
+                  //$basegestao = ($row['basegestao']);
                   $basegestao = $row['basegestao'];
                   $statusvel = $row['statusvel'];
 
-                  $sql1="SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matcond';";
-                  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                  $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-                    /*$nomecond = utf8_encode($row1['nome']);
-                    $ccusto = utf8_encode($row1['ccusto']);*/
+                  $sql1="SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matcond';";
+                  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                  $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
+                    /*$nomecond = ($row1['nome']);
+                    $ccusto = ($row1['ccusto']);*/
                     $nomecond = $row1['nome'];
                     $ccusto = $row1['ccusto'];
 
                   /*$sql1a = "SELECT max(idtbpedidostec) as idtbpedidostec FROM bdfrota.tbpedidostec WHERE matricula='$matcond';";
-                  $resultado1a = mysqli_query($conexao, $sql1a) or die(mysqli_error($conexao));
-                  $row1a = mysqli_fetch_array($resultado1a, MYSQLI_BOTH);
-                    $idtbpedidostec = utf8_encode($row1a['idtbpedidostec']);
+                  $resultado1a = app_query($conexao, $sql1a) or die(app_db_error($conexao));
+                  $row1a = app_fetch_array($resultado1a, PDO::FETCH_BOTH);
+                    $idtbpedidostec = ($row1a['idtbpedidostec']);
 
                   $sql1b = "SELECT kmhodometro FROM bdfrota.tbpedidostec WHERE idtbpedidostec='$idtbpedidostec';";
-                  $resultado1b = mysqli_query($conexao, $sql1b) or die(mysqli_error($conexao));
-                  $row1b = mysqli_fetch_array($resultado1b, MYSQLI_BOTH);
-                    $hodometro = utf8_encode($row1b['kmhodometro']);*/
+                  $resultado1b = app_query($conexao, $sql1b) or die(app_db_error($conexao));
+                  $row1b = app_fetch_array($resultado1b, PDO::FETCH_BOTH);
+                    $hodometro = ($row1b['kmhodometro']);*/
 
 
                   $sql2="SELECT max(idtbmanprev) as idtbmanprev FROM bdfrota.tbmanprev WHERE placa='$placa' AND tipo='MP' ";
-                  $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                  $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                  $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                  $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                     $idtbmanprev = $row2['idtbmanprev'];
 
                   $sql3 = "SELECT dataocorrencia,hodometro,observacao, status FROM bdfrota.tbmanprev WHERE idtbmanprev='$idtbmanprev' ";
-                  $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-                  $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                  $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+                  $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                     $dataocorrencia = $row3['dataocorrencia'];
                     $hodometroman = $row3['hodometro'];
-                    //$obsultman = utf8_encode($row3['observacao']);
+                    //$obsultman = ($row3['observacao']);
                     $obsultman = $row3['observacao'];
                     $statusman = $row3['status'];
                     
 
                   $sql4="SELECT fantasia FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador' ";
-                  $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-                  $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
-                    //$fantasia = utf8_encode($row4['fantasia']);
+                  $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+                  $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
+                    //$fantasia = ($row4['fantasia']);
                     $fantasia = $row4['fantasia'];
 
                   $sql5 = "SELECT * FROM bdfrota.tbmanprev WHERE placa='$placa' and tipo='MP' AND status='ABERTO' ORDER BY dataagendamento DESC LIMIT 1;";
-                  $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-                  $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                  $resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
+                  $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                     $dataagendamento = $row5['dataagendamento'];
 
                   $sql6="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusvel';";
-                  $resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-                  $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-                    //$statusvel = utf8_encode($row6['status']);
+                  $resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+                  $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
+                    //$statusvel = ($row6['status']);
                     $statusvel = $row6['status'];
 
                   $dif = $hodometro - $hodometroman;
@@ -249,14 +249,14 @@
 
                   if($perfil==4 && empty($npode)){
                     $infoplaca="
-                    <form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/dadosplaca.php' target='_blank'> 
+                    <form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/dadosplaca.php' target='_blank'> 
                       
                       <input type='hidden' name='placa' value='$placa'/> 
                       <button type='submitt' style='border: none; background-color: transparent;' title='Histórico Placa'> <span style='font-size:12px;' class='material-symbols-outlined'>info</span></button> 
                     </form>";
 
                     $acao= "
-                    <form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/cadastromanpreventiva.php' target='_blank'>
+                    <form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/cadastromanpreventiva.php' target='_blank'>
 
                       <input type='hidden' name='placa' id='nome' value='$placa'>
                       <input type='hidden' name='matr_autor' id='matr_autor' value='$matricula'>
@@ -303,7 +303,7 @@
           <!-- div listar veículos cadastrados -->
           <div class="mt-5 text-rigth d-flex justify-content-end">
             <!--<a class="btn btn-secondary text-rigth" href="./listagemveiculos.php"> Veículos Cadastrados </a>-->
-            <form method="post" action='https://ffa.painel-telecom.com:4545/frotas/gestao/control/gerarexcelfarol.php'>
+            <form method="post" action='https://ffa.frotas.painel-telecom.com/gestao/control/gerarexcelfarol.php'>
               <?php print"<input type='hidden' name='matricula' value='$matricula'>";?>
               <button class='btn btn-success' type='submit'>Gerar Excel</button>
             </form>

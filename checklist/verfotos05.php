@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'4'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -121,20 +121,20 @@ header("Content-type: text/html; charset=utf-8");
         <div>
           <?php 
             $sql="SELECT tipo FROM bdfrota.tbvistoria WHERE idtbvistoria='$idtbvistoria';";
-            $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-            $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+            $resultado = app_query($con, $sql) or die(app_db_error($con));
+            $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
               $tipo = $row['tipo'];
 
             $sql2 ="SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist = '$tipo' ";
-            $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-            $row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC);
+            $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+            $row2 = app_fetch_array($resultado2, PDO::FETCH_ASSOC);
               $tipofinal = $row2['tipo'];
 
             $sql1 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria='$idtbvistoria' AND idtbvistfotos NOT IN (40,41,42,43,44,45,47,1265, 1268, 2639,2640,2641,2642,2643,2644,2645,2646,2647, 3198,3199,3201,4175);";
 
-            $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+            $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-            $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
+            $row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC);
               $idtbvistoria = $row1['idtbvistoria'];
               $placa = $row1['placa'];
               $datavistoria = $row1['datavistoriaf'];
@@ -158,22 +158,22 @@ header("Content-type: text/html; charset=utf-8");
               $datavistoria2 = explode("-", $datavistoria1[0]);
               $datavistoriareal = $datavistoria2[2] . "/" .$datavistoria2[1] . "/" .$datavistoria2[0];
 
-              $hreff = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$frontal;
-              $hreft = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$traseira;
-              $hrefd = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$direita;
-              $hrefe = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$esquerda;
-              $hrefs = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$selfie;
-              $hrefc = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$cnh;
+              $hreff = 'https://ffa.frotas.painel-telecom.com/checklist'.$frontal;
+              $hreft = 'https://ffa.frotas.painel-telecom.com/checklist'.$traseira;
+              $hrefd = 'https://ffa.frotas.painel-telecom.com/checklist'.$direita;
+              $hrefe = 'https://ffa.frotas.painel-telecom.com/checklist'.$esquerda;
+              $hrefs = 'https://ffa.frotas.painel-telecom.com/checklist'.$selfie;
+              $hrefc = 'https://ffa.frotas.painel-telecom.com/checklist'.$cnh;
 
 
-              $href1 = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$extra1;
-              $href2 = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$extra2;
-              $href3 = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$extra3;
-              $href4 = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$extra4;
-              $href5 = 'https://ffa.painel-telecom.com:4545/frotas/checklist'.$extra5;
+              $href1 = 'https://ffa.frotas.painel-telecom.com/checklist'.$extra1;
+              $href2 = 'https://ffa.frotas.painel-telecom.com/checklist'.$extra2;
+              $href3 = 'https://ffa.frotas.painel-telecom.com/checklist'.$extra3;
+              $href4 = 'https://ffa.frotas.painel-telecom.com/checklist'.$extra4;
+              $href5 = 'https://ffa.frotas.painel-telecom.com/checklist'.$extra5;
               $hrefp = 'http://ffasip.ddns.net:4242/frotas/checklist'.$painel;
 
-              $link = 'https://ffa.painel-telecom.com:4545/frotas/checklist/fpdf/relatoriocomfotos.php';
+              $link = 'https://ffa.frotas.painel-telecom.com/checklist/fpdf/relatoriocomfotos.php';
 
             $relatoriopdf = "
               <form method='post' action='$link' target='_blank'>

@@ -1,12 +1,12 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 include("../conecta.php");
 
 // Verificar se o usuário tem permissão
 $perfil = $_SESSION['perfil'];
-if ($perfil == null || $perfil == '0') {
+if ($perfil === null || $perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.history.back();</script>";
     exit;
 }
@@ -20,27 +20,13 @@ $gerente_filter = $_POST['gerente_filter'] ?? '';
 $filtro_gerente_sql = '';
 if (!empty($gerente_filter)) {
     $filtro_gerente_sql = " AND EXISTS (
-        SELECT 1 FROM bdfrota.tbusuario u2
-        JOIN bdfrota.tbsupervisor s2 ON u2.idtbsupervisor = s2.idtbsupervisor
-        JOIN bdfrota.tbcoord c2 ON s2.idtbcoordenador = c2.idtbcoordenador
-        JOIN bdfrota.tbgerente g2 ON c2.idtbgerente = g2.idtbgerente
+        SELECT 1 FROM bdcorp.tbusuario u2
+        JOIN bdcorp.tbsupervisor s2 ON u2.idtbsupervisor = s2.idtbsupervisor
+        JOIN bdcorp.tbcoord c2 ON s2.idtbcoordenador = c2.idtbcoordenador
+        JOIN bdcorp.tbgerente g2 ON c2.idtbgerente = g2.idtbgerente
         WHERE u2.matricula = s.matricula AND g2.matricula = '$gerente_filter'
     )";
 }
-
-header("Content-type: text/html; charset=utf-8");
-?>
-<!--**
-  * gera excel - Orçamento Semanal
- *-->
-<!DOCTYPE html>
-<html lang="pt-br">
-  <head>
-    <meta charset="utf-8">
-    <title>Orçamento Semanal</title>
-  </head>
-  <body>
-    <?php
 
     // Definimos o nome do arquivo que será exportado
     $arquivo = "Orcamento-Semanal-" . date('Y-m-d_H-i-s') . ".xls";
@@ -58,9 +44,9 @@ header("Content-type: text/html; charset=utf-8");
     // Nome do gerente se filtrado
     $nome_gerente_filtro = '';
     if (!empty($gerente_filter)) {
-        $sql_nome_gerente = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula = '$gerente_filter' AND status = 'Ativo'";
-        $resultado_nome_gerente = mysql_query($sql_nome_gerente) or die(mysql_error());
-        $row_nome_gerente = mysql_fetch_array($resultado_nome_gerente);
+        $sql_nome_gerente = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula = '$gerente_filter' AND status = 'Ativo'";
+        $resultado_nome_gerente = app_query($sql_nome_gerente) or die(app_db_error());
+        $row_nome_gerente = app_fetch_array($resultado_nome_gerente);
         $nome_gerente_filtro = $row_nome_gerente[0] ?? '';
     }
 
@@ -96,14 +82,15 @@ header("Content-type: text/html; charset=utf-8");
                           WHERE data >= '$useg 00:00:00' 
                           AND data <= '$datam1 23:59:59'
                           GROUP BY matricula";
-    $resultado_cota_extra_all = mysql_query($sql_cota_extra_all) or die(mysql_error());
+    $resultado_cota_extra_all = app_query($sql_cota_extra_all) or die(app_db_error());
     $cota_extra_map = array();
-    while ($row_ce = mysql_fetch_array($resultado_cota_extra_all)) {
+    while ($row_ce = app_fetch_array($resultado_cota_extra_all)) {
         $cota_extra_map[$row_ce[0]] = $row_ce[1];
     }
 
     // Query otimizada com JOINs
-    $sql = "SELECT 
+    $sql = "SELECT * FROM (
+        SELECT
             s.matricula,
             s.kmproj,
             s.kmosatual,
@@ -126,32 +113,36 @@ header("Content-type: text/html; charset=utf-8");
             tv.km_litro_previsto,
             v.combustivel,
             tv2.km_litro_previsto as km_litro_vc,
-            tv2.idtbtipoveiculo as id_tipo_vc
+            tv2.idtbtipoveiculo as id_tipo_vc,
+            ROW_NUMBER() OVER (
+                PARTITION BY s.matricula
+                ORDER BY s.data DESC, s.idtbsaldo DESC, cxc.ds_placa ASC, tv2.idtbtipoveiculo ASC
+            ) AS ordem_matricula
         FROM bdfrota.tbsaldo s
-        LEFT JOIN bdfrota.tbusuario u ON s.matricula = u.matricula
-        LEFT JOIN bdfrota.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
-        LEFT JOIN bdaniel.tbfuncionario fs ON sup.matricula = fs.matricula
-        LEFT JOIN bdfrota.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
-        LEFT JOIN bdaniel.tbfuncionario fc ON coord.matricula = fc.matricula AND fc.status = 'Ativo'
-        LEFT JOIN bdfrota.tbgerente ger ON coord.idtbgerente = ger.idtbgerente
-        LEFT JOIN bdaniel.tbfuncionario fg ON ger.matricula = fg.matricula AND fg.status = 'Ativo'
+        LEFT JOIN bdcorp.tbusuario u ON s.matricula = u.matricula
+        LEFT JOIN bdcorp.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
+        LEFT JOIN bdcorp.tbfuncionario fs ON sup.matricula = fs.matricula
+        LEFT JOIN bdcorp.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
+        LEFT JOIN bdcorp.tbfuncionario fc ON coord.matricula = fc.matricula AND fc.status = 'Ativo'
+        LEFT JOIN bdcorp.tbgerente ger ON coord.idtbgerente = ger.idtbgerente
+        LEFT JOIN bdcorp.tbfuncionario fg ON ger.matricula = fg.matricula AND fg.status = 'Ativo'
         LEFT JOIN bdfrota.tbcarrosxcolaborador cxc ON s.matricula = cxc.id_colaborador
         LEFT JOIN bdfrota.tbveiculo v ON cxc.ds_placa = v.placa
         LEFT JOIN bdfrota.tbatipovel atv ON v.tipovel = atv.idtbatipovel
-        LEFT JOIN bdcombustivel.tbtipoveiculo tv ON v.tipovel = tv.idtbtipoveiculo
-        LEFT JOIN bdcombustivel.tbtipoveiculo tv2 ON UPPER(atv.tipo) = UPPER(tv2.descricao) 
+        LEFT JOIN bdfrota.tbtipoveiculo tv ON v.tipovel = tv.idtbtipoveiculo
+        LEFT JOIN bdfrota.tbtipoveiculo tv2 ON UPPER(atv.tipo) = UPPER(tv2.descricao) 
             AND UPPER(CASE WHEN v.combustivel = 'ALCOOL' THEN 'ETANOL' ELSE v.combustivel END) = UPPER(tv2.tipo_combustivel)
         WHERE s.data >= '$useg' 
         AND s.data <= '$datam1' 
         $filtro_gerente_sql
-        GROUP BY s.matricula
+        ) AS orcamento
+        WHERE ordem_matricula = 1
         ORDER BY diferenca DESC";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $resultado = app_query($sql) or die(app_db_error());
 
     $contador_registros = 0;
 
-    while ($row = mysql_fetch_array($resultado)) {
-        $row = array_map("utf8_decode", $row);
+    while ($row = app_fetch_array($resultado)) {
         $mattec = $row[0];
         $kmproj = $row[1];
         $kmos = $row[2];
@@ -248,6 +239,3 @@ header("Content-type: text/html; charset=utf-8");
     
     // Envia o conteúdo do arquivo
     echo $html;
-    ?>
-  </body>
-</html>

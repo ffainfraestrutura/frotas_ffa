@@ -1,13 +1,13 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo= $_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -101,19 +101,19 @@ header("Content-type: text/html; charset=utf-8");
 
               $sql="SELECT DISTINCT(matricula) FROM `bdfrota-teste`.tbcondutor;";
               
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($con));
+              $resultado = app_query($conexao, $sql) or die(app_db_error($con));
 
-              while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+              while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                 $matricula = $row['matricula'];
 
                 $sql2="SELECT MAX(dataassoc) AS dataassoc FROM bdfrota.tbcondutor WHERE matricula='$matricula' ";
-                $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($con));
-                $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                $resultado2 = app_query($conexao, $sql2) or die(app_db_error($con));
+                $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                   $dataassoc = $row2['dataassoc'];
 
                 $sql3 = "SELECT * FROM bdfrota.tbcondutor WHERE matricula='$matricula' AND dataassoc = '$dataassoc' ";
-                $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($con));
-                $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                $resultado3 = app_query($conexao, $sql3) or die(app_db_error($con));
+                $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                   $idtbcondutor = $row3['idtbcondutor'];
                   $nomecond = $row3['nome'];
                   $datadissoc = $row3['datadissoc'];
@@ -129,10 +129,10 @@ header("Content-type: text/html; charset=utf-8");
                 $datad = explode("-", $datadissoc1[0]);
                 $datadfim = $datad[2]."/".$datad[1]."/".$datad[0];
 
-                $sql2="SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matricula'; ";
-                $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($con));
-                $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
-                  $ccusto= utf8_encode($row2['ccusto']);
+                $sql2="SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matricula'; ";
+                $resultado2 = app_query($conexao, $sql2) or die(app_db_error($con));
+                $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
+                  $ccusto= ($row2['ccusto']);
 
                 //tratando ativo
                 if($ativo == 1){

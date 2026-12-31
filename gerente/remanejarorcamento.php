@@ -1,16 +1,19 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
+require_once __DIR__ . '/../config/session.php';
+if (empty($_SESSION['matricula']) || !isset($_SESSION['perfil'])) {
+    header('Location: ../index.php');
+    exit;
+}
+if ((string) $_SESSION['perfil'] !== '3') {
+    http_response_code(403);
+    exit('Você não tem permissão para acessar esta tela.');
+}
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-$filial = $_SESSION['filial'];
-if ($perfil == null) {
-    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil <> '3') {
-    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
-}
+$filial = $_SESSION['filial'] ?? '';
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
@@ -20,8 +23,8 @@ $_SESSION['filial'] = $filial;
 $data = date('Y-m-d');
 $useg = date('Y-m-d', strtotime('last monday'));
 
-include "../conecta.php";
-include_once "./func/log.php";
+require_once __DIR__ . '/../conecta.php';
+require_once __DIR__ . '/../func/log.php';
 header("Content-type: text/html; charset=utf-8");
 ?>
 
@@ -74,10 +77,10 @@ header("Content-type: text/html; charset=utf-8");
                 <div class="card mb-4">
                     <div class="card-header">
                         <i class="fas fa-table"></i>
-                        Saldo Coordenador: <?php $sql = "SELECT valor FROM bdfrota.tbgerente where matricula = '$matricula'";
-                        $resultado = mysql_query($sql) or die(mysql_error());
-                        $row = mysql_fetch_array($resultado);
-                        $saldocoord = $row[0];
+                        Saldo Coordenador: <?php $sql = "SELECT valor FROM bdcorp.tbgerente where matricula = '$matricula'";
+                        $resultado = app_query($sql) or die(app_db_error());
+                        $row = app_fetch_array($resultado);
+                        $saldocoord = (float) ($row[0] ?? 0);
                         print "R$ $saldocoord"; ?>
                     </div>
 
@@ -98,35 +101,35 @@ header("Content-type: text/html; charset=utf-8");
 
                             <tbody>
                                 <?php
-                                $sql = "SELECT idtbgerente FROM bdfrota.tbgerente where matricula = '$matricula'";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                $row = mysql_fetch_array($resultado);
-                                $idtbcoord = $row[0];
+                                $sql = "SELECT idtbgerente FROM bdcorp.tbgerente where matricula = '$matricula'";
+                                $resultado = app_query($sql) or die(app_db_error());
+                                $row = app_fetch_array($resultado);
+                                $idtbcoord = (int) ($row[0] ?? 0);
 
                                 $sql2 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matricula' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4; ";
-                                $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                $row2 = mysql_fetch_array($resultado2);
-                                $ffrota = $row2[0];
+                                $resultado2 = app_query($sql2) or die(app_db_error());
+                                $row2 = app_fetch_array($resultado2);
+                                $ffrota = (string) ($row2[0] ?? 0);
                                 $ffrota = str_replace(".", ",", $ffrota);
 
                                 $sql = "SELECT 
                                             c.matricula, b.nome, c.valor, c.totorccomp
                                         FROM
-                                            bdfrota.tbgerente g
+                                            bdcorp.tbgerente g
                                                 JOIN
-                                            bdfrota.tbcoord c ON g.idtbgerente = c.idtbgerente
+                                            bdcorp.tbcoord c ON g.idtbgerente = c.idtbgerente
                                                 JOIN
-                                            bdaniel.tbfuncionario b ON c.matricula = b.matricula
+                                            bdcorp.tbfuncionario b ON c.matricula = b.matricula
                                         WHERE
                                             g.idtbgerente = '$idtbcoord'
                                             AND b.status != 'demitido'";
 
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $matriculasup = $row[0];
                                     $nomesup = $row[1];
-                                    $saldosup = round($row[2], 2);
-                                    $totalsup = round($row[3], 2);
+                                    $saldosup = round((float) ($row[2] ?? 0), 2);
+                                    $totalsup = round((float) ($row[3] ?? 0), 2);
 
 
                                     print "                        

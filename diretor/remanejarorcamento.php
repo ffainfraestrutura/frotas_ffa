@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '3') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -74,9 +74,9 @@ header("Content-type: text/html; charset=utf-8");
                 <div class="card mb-4">
                     <div class="card-header">
                         <i class="fas fa-table"></i>
-                        Saldo Coordenador: <?php $sql = "SELECT valor FROM bdfrota.tbgerente where matricula = '$matricula'";
-                        $resultado = mysql_query($sql) or die(mysql_error());
-                        $row = mysql_fetch_array($resultado);
+                        Saldo Coordenador: <?php $sql = "SELECT valor FROM bdcorp.tbgerente where matricula = '$matricula'";
+                        $resultado = app_query($sql) or die(app_db_error());
+                        $row = app_fetch_array($resultado);
                         $saldocoord = $row[0];
                         print "R$ $saldocoord"; ?>
                     </div>
@@ -98,31 +98,31 @@ header("Content-type: text/html; charset=utf-8");
 
                             <tbody>
                                 <?php
-                                $sql = "SELECT idtbgerente FROM bdfrota.tbgerente where matricula = '$matricula'";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                $row = mysql_fetch_array($resultado);
+                                $sql = "SELECT idtbgerente FROM bdcorp.tbgerente where matricula = '$matricula'";
+                                $resultado = app_query($sql) or die(app_db_error());
+                                $row = app_fetch_array($resultado);
                                 $idtbcoord = $row[0];
 
                                 $sql2 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matricula' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4; ";
-                                $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                $row2 = mysql_fetch_array($resultado2);
+                                $resultado2 = app_query($sql2) or die(app_db_error());
+                                $row2 = app_fetch_array($resultado2);
                                 $ffrota = $row2[0];
                                 $ffrota = str_replace(".", ",", $ffrota);
 
                                 $sql = "SELECT 
                                             c.matricula, b.nome, c.valor, c.totorccomp
                                         FROM
-                                            bdfrota.tbgerente g
+                                            bdcorp.tbgerente g
                                                 JOIN
-                                            bdfrota.tbcoord c ON g.idtbgerente = c.idtbgerente
+                                            bdcorp.tbcoord c ON g.idtbgerente = c.idtbgerente
                                                 JOIN
-                                            bdaniel.tbfuncionario b ON c.matricula = b.matricula
+                                            bdcorp.tbfuncionario b ON c.matricula = b.matricula
                                         WHERE
                                             g.idtbgerente = '$idtbcoord'
                                             AND b.status != 'demitido'";
 
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $matriculasup = $row[0];
                                     $nomesup = $row[1];
                                     $saldosup = round($row[2], 2);

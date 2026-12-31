@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -65,9 +65,9 @@ header("Content-type: text/html; charset=utf-8");
     	<h1 class="h1 pt-2 pb-2"> Orçamento Supervisores </h1>
   	<?php
 
-$sql1 = "SELECT orcrecebido, valor FROM bdfrota.tbcoord where matricula = '$matricula'";
-                    $resultado1 = mysql_query($sql1) or die (mysql_error());
-                    $row1 = mysql_fetch_array($resultado1);
+$sql1 = "SELECT orcrecebido, valor FROM bdcorp.tbcoord where matricula = '$matricula'";
+                    $resultado1 = app_query($sql1) or die (app_db_error());
+                    $row1 = app_fetch_array($resultado1);
                     $orccomp = $row1[0];
                     $valorc = $row1[1];
 
@@ -95,15 +95,15 @@ $sql1 = "SELECT orcrecebido, valor FROM bdfrota.tbcoord where matricula = '$matr
 
                     <?php
                       
-$sql1 = "SELECT idtbcoordenador FROM bdfrota.tbcoord where matricula = '$matricula'";
-                    $resultado1 = mysql_query($sql1) or die (mysql_error());
-                    $row1 = mysql_fetch_array($resultado1);
+$sql1 = "SELECT idtbcoordenador FROM bdcorp.tbcoord where matricula = '$matricula'";
+                    $resultado1 = app_query($sql1) or die (app_db_error());
+                    $row1 = app_fetch_array($resultado1);
                     $idtbcoord = $row1[0];
 
-                  $sql = "SELECT a.matricula, b.nome, a.valor, a.totorccomp from bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula=b.matricula and a.idtbcoordenador = '$idtbcoord'";
+                  $sql = "SELECT a.matricula, b.nome, a.valor, a.totorccomp from bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula=b.matricula and a.idtbcoordenador = '$idtbcoord'";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculasup = $row[0];
                         $nomesup = $row[1];
                         $saldo = $row[2];

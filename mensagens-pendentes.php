@@ -1,7 +1,7 @@
 <?php
 // Tela avulsa da fila utilizada pelo worker de respostas de chamados.
 date_default_timezone_set('America/Sao_Paulo');
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) require_once __DIR__ . '/config/session.php';
 if (empty($_SESSION['usuario']) || empty($_SESSION['matricula'])) {
     header('Location: index.php');
     exit;
@@ -45,24 +45,9 @@ $urlFiltro = 'mensagens-pendentes.php' . ($filtrou ? '?' . http_build_query([
     'status' => $statusFiltro, 'data_inicio' => $dataInicio, 'data_fim' => $dataFim
 ]) : '');
 try {
-    // Usa a mesma conexão do script Python (bdfrota), priorizando conecta.php do projeto.
-    $conexao = null;
-    $arquivoConecta = __DIR__ . '/conecta.php';
-    if (is_file($arquivoConecta)) {
-        require $arquivoConecta;
-        if (isset($conn) && $conn instanceof mysqli) {
-            $conexao = $conn;
-        }
-    }
-    if (!$conexao instanceof mysqli) {
-        $conexao = @mysqli_connect('10.17.0.5', 'blvp', '@F3r7n6c2', 'bdfrota');
-    }
-    if (!$conexao instanceof mysqli) {
-        throw new RuntimeException('Conexao MySQLi nao encontrada: ' . mysqli_connect_error());
-    }
-    mysqli_set_charset($conexao, 'utf8mb4');
-
-    // Mesmas tabelas do worker Python (sem schema explícito).
+    // Usa a conexão PDO configurada para o banco da Frota.
+    require_once __DIR__ . '/config/queries.php';
+    $conexao = app_db('FROTAS');
     $tabelaFila = 'queue_ocorrencia_resposta';
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -71,73 +56,20 @@ try {
         }
         $messageId = filter_var($_POST['mensagem_id'] ?? null, FILTER_VALIDATE_INT);
         if (!$messageId || $messageId < 1) throw new RuntimeException('Mensagem invalida.');
-        $stmt = mysqli_prepare($conexao, "UPDATE {$tabelaFila}
-            SET processed_at = NOW() WHERE id = ? AND processed_at IS NULL");
-        if (!$stmt) {
-            throw new RuntimeException('Falha ao preparar UPDATE: ' . mysqli_error($conexao));
-        }
-        mysqli_stmt_bind_param($stmt, 'i', $messageId);
-        if (!mysqli_stmt_execute($stmt)) {
-            throw new RuntimeException('Falha ao executar UPDATE: ' . mysqli_stmt_error($stmt));
-        }
-        $_SESSION['fila_frotas_notice'] = mysqli_stmt_affected_rows($stmt) > 0
+        $affectedRows = app_query_update_queue_processed($conexao, (int) $messageId);
+        $_SESSION['fila_frotas_notice'] = $affectedRows > 0
             ? 'Mensagem marcada como processada.' : 'Mensagem ja processada ou indisponivel.';
-        mysqli_stmt_close($stmt);
         header('Location: ' . $urlFiltro, true, 303);
         exit;
     }
 
     if ($filtrou) {
-        $condicoes = [];
-        $tipos = '';
-        $binds = [];
-
-        if ($statusFiltro === 'pendentes') {
-            $condicoes[] = 'q.processed_at IS NULL';
-        } elseif ($statusFiltro === 'processados') {
-            $condicoes[] = 'q.processed_at IS NOT NULL';
-        }
-
-        $condicoes[] = "TRIM(COALESCE(q.resposta, '')) <> ''";
-        $condicoes[] = "q.telefone IS NOT NULL AND TRIM(COALESCE(q.telefone, '')) <> ''";
-
-        if ($dataInicio !== '') {
-            $condicoes[] = 'DATE(q.created_at) >= ?';
-            $tipos .= 's';
-            $binds[] = $dataInicio;
-        }
-        if ($dataFim !== '') {
-            $condicoes[] = 'DATE(q.created_at) <= ?';
-            $tipos .= 's';
-            $binds[] = $dataFim;
-        }
-
-        $sql = "SELECT q.*, o.tipodechamado, o.observacao, o.data_fech FROM {$tabelaFila} q LEFT JOIN tbchamados o ON o.idtbchamados = q.idtbchamados";
-        if ($condicoes !== []) {
-            $sql .= ' WHERE ' . implode(' AND ', $condicoes);
-        }
-        $sql .= ' ORDER BY q.id DESC';
-
-        $stmt = mysqli_prepare($conexao, $sql);
-        if (!$stmt) {
-            throw new RuntimeException('Falha ao preparar SELECT: ' . mysqli_error($conexao));
-        }
-        if ($binds !== []) {
-            $refs = [];
-            foreach ($binds as $key => $valor) {
-                $refs[$key] = &$binds[$key];
-            }
-            mysqli_stmt_bind_param($stmt, $tipos, ...$refs);
-        }
-        if (!mysqli_stmt_execute($stmt)) {
-            throw new RuntimeException('Falha ao executar SELECT: ' . mysqli_stmt_error($stmt));
-        }
-        $result = mysqli_stmt_get_result($stmt);
-        if (!$result) {
-            throw new RuntimeException('Falha ao obter resultado SELECT: ' . mysqli_stmt_error($stmt));
-        }
-        $rows = mysqli_fetch_all($result, MYSQLI_ASSOC);
-        mysqli_stmt_close($stmt);
+        $rows = app_query_list_queue_messages(
+            $conexao,
+            $statusFiltro,
+            $dataInicio,
+            $dataFim
+        );
         foreach ($rows as $row) {
             $row['whatsapp_url'] = frotas_fila_whatsapp_url($row);
             $messages[] = $row;

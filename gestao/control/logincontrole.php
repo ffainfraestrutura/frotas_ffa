@@ -1,15 +1,17 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
 
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $servidor="10.27.0.100";
 $usuario="blvp";
-$senha="qrdrps";
+$senha=app_env('DB_PASSWORD', '');
 //$db="bdfrota";,'$db';
 
-$conexao=mysqlI_connect($servidor,$usuario,$senha) or die(mysqli_error());
+$conexao=mysqlI_connect($servidor,$usuario,$senha) or die(app_db_error());
 
 //include"../conecta.php";
 //include_once"../func/log.php";
@@ -19,17 +21,17 @@ $pass = $_POST['pass'];
 
 //echo $hoje, $usuariof, $pass;
 
-    $sql = "SELECT nome, matricula, perfil, pacesso FROM bdfrota.tbusuario WHERE usuario = '$usuariof' AND senha = '$pass';";
-    $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-      if (mysqli_num_rows($resultado)<=0)
+    $sql = "SELECT nome, matricula, perfil, pacesso FROM bdcorp.tbusuario WHERE usuario = '$usuariof' AND senha = '$pass';";
+    $resultado = app_query($conexao, $sql) or die (app_db_error());
+      if (app_num_rows($resultado)<=0)
       {
-        $sql = "SELECT matricula FROM bdfrota.tbusuario WHERE usuario = '$usuariof';";
-        $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-        if (mysqli_num_rows($resultado)<=0)
+        $sql = "SELECT matricula FROM bdcorp.tbusuario WHERE usuario = '$usuariof';";
+        $resultado = app_query($conexao, $sql) or die (app_db_error());
+        if (app_num_rows($resultado)<=0)
         {
-          $sql = "SELECT idtbfuncionario FROM bdaniel.tbfuncionario where matricula = '$usuariof';";
-          $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-          if (mysqli_num_rows($resultado)>=1)
+          $sql = "SELECT idtbfuncionario FROM bdcorp.tbfuncionario where matricula = '$usuariof';";
+          $resultado = app_query($conexao, $sql) or die (app_db_error());
+          if (app_num_rows($resultado)>=1)
           {
             $_SESSION['matricula'] = $usuariof;
             echo"<script language='javascript' type='text/javascript'>alert('PRIMEIRO ACESSO: Criar usuário');window.location=\"../cadastro.php\"</script>";
@@ -43,7 +45,7 @@ $pass = $_POST['pass'];
         }
       } else {
 
-        $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+        $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
         $pacesso = $row['pacesso'];
         if ($pacesso == 0) {
           echo"<script language='javascript' type='text/javascript'>alert('PRIMEIRO ACESSO. É necessário alterar a sua senha para acesso ao sistema.');window.location=\"../altsenha.php\"</script>";

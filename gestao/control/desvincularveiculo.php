@@ -16,17 +16,17 @@ $matricula = $_POST['matricula'];
 
 //print $idtbcondutor."<br>".$datadissoc."<br>";
 /*$sql1="SELECT placaassoc FROM bdfrota.tbcondutor WHERE idtbcondutor = '".$idtbcondutor."'; ";
-$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-$row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+$row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
 $placa = $row1[0];*/
 
 //print "$idtbcondutor; $datadissoc; $matr_autor";
 
 $sql="UPDATE bdfrota.tbcondutor SET datadissoc ='$datadissoc', ativo = 0 WHERE idtbcondutor='$idtbcondutor'; ";
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
 $sql4 = "UPDATE bdfrota.tbveiculo SET datamovimentacao='$hoje', dtdevolucao='$datadissoc', matcond='', statusvel='2' WHERE placa ='$placa' ";
-$resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
+$resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
 
 //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 $acao='Desvinculou veículo';

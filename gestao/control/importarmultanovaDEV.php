@@ -23,7 +23,7 @@ $_UP['pasta'] = '../docs/multas/';
 
 $matr_autor = $_POST['matr_autor'];
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 include_once "../../func/log3.php";
 include("../../conecta03.php"); // Assuming $con is established here
 
@@ -196,10 +196,10 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
 
 
             // TRAVAS //
-            $sql1 = "SELECT placa FROM bdfrota.tbveiculo WHERE placa='" . mysqli_real_escape_string($con, $placa) . "'; ";
-            $resultado1 = mysqli_query($con, $sql1);
-            if (!$resultado1) { $resposta .= "- Erro DB Placa: " . mysqli_error($con) . ";\n"; $gravar = FALSE; }
-            else if (mysqli_num_rows($resultado1) <= 0) {
+            $sql1 = "SELECT placa FROM bdfrota.tbveiculo WHERE placa='" . app_escape_string($con, $placa) . "'; ";
+            $resultado1 = app_query($con, $sql1);
+            if (!$resultado1) { $resposta .= "- Erro DB Placa: " . app_db_error($con) . ";\n"; $gravar = FALSE; }
+            else if (app_num_rows($resultado1) <= 0) {
                 $gravar = FALSE;
                 $resposta = $resposta . "- Placa não encontrada no sistema ($placa);\n";
             }
@@ -322,10 +322,10 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
             }
 
             if (!empty($nomecond)) {
-                $sql2 = "SELECT nome FROM bdaniel.tbfuncionario WHERE nome = '" . mysqli_real_escape_string($con, $nomecond) . "'; ";
-                $resultado2 = mysqli_query($con, $sql2);
-                 if (!$resultado2) { $resposta .= "- Erro DB Nome Cond: " . mysqli_error($con) . ";\n"; $gravar = FALSE; }
-                 else if (mysqli_num_rows($resultado2) <= 0) {
+                $sql2 = "SELECT nome FROM bdcorp.tbfuncionario WHERE nome = '" . app_escape_string($con, $nomecond) . "'; ";
+                $resultado2 = app_query($con, $sql2);
+                 if (!$resultado2) { $resposta .= "- Erro DB Nome Cond: " . app_db_error($con) . ";\n"; $gravar = FALSE; }
+                 else if (app_num_rows($resultado2) <= 0) {
                     $gravar = FALSE;
                     $resposta = $resposta . "- Nome do condutor não encontrado no sistema. Confira a grafia ($nomecond);\n";
                 }
@@ -382,10 +382,10 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
             // Tramite can be empty if $etapa implies it.
 
             if (!empty($ccustoplan)) { // Corrected variable from $ccusto to $ccustoplan
-                $sql3 = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE ccusto = '" . mysqli_real_escape_string($con, $ccustoplan) . "';";
-                $resultado3 = mysqli_query($con, $sql3);
-                if (!$resultado3) { $resposta .= "- Erro DB CCusto: " . mysqli_error($con) . ";\n"; $gravar = FALSE; }
-                else if (mysqli_num_rows($resultado3) <= 0) {
+                $sql3 = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE ccusto = '" . app_escape_string($con, $ccustoplan) . "';";
+                $resultado3 = app_query($con, $sql3);
+                if (!$resultado3) { $resposta .= "- Erro DB CCusto: " . app_db_error($con) . ";\n"; $gravar = FALSE; }
+                else if (app_num_rows($resultado3) <= 0) {
                     // This might not be a fatal error if ccusto can come from vehicle or conductor later
                     // $gravar = FALSE;
                     // $resposta = $resposta . "- Centro de custo do plano não encontrado ($ccustoplan). Confira a grafia;\n";
@@ -454,12 +454,12 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
 
                 if (!empty($nomecond)) {
                     $sqla = "SELECT idtbfuncionario, nome, codfilial, codempresa, cpf, ccusto, matricula
-                             FROM bdaniel.tbfuncionario
-                             WHERE nome='" . mysqli_real_escape_string($con, $nomecond) . "'
+                             FROM bdcorp.tbfuncionario
+                             WHERE nome='" . app_escape_string($con, $nomecond) . "'
                              ORDER BY CASE WHEN dtdemissao = '0000-00-00' THEN 1 ELSE 2 END, dtdemissao DESC
                              LIMIT 1;";
-                    $resultadoa = mysqli_query($con, $sqla);
-                    if ($resultadoa && $rowa = mysqli_fetch_assoc($resultadoa)) {
+                    $resultadoa = app_query($con, $sqla);
+                    if ($resultadoa && $rowa = app_fetch_assoc($resultadoa)) {
                         $idfunc = $rowa['idtbfuncionario'];
                         $nomec = $rowa['nome'];
                         $codfilial = $rowa['codfilial'];
@@ -471,14 +471,14 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
                 } else {
                     $sql_cond_placa = "SELECT C.nome, C.matricula, F.idtbfuncionario, F.codfilial, F.codempresa, F.cpf, F.ccusto
                                        FROM bdfrota.tbcondutor C
-                                       LEFT JOIN bdaniel.tbfuncionario F ON C.matricula = F.matricula  -- Assuming matricula links them
-                                       WHERE C.placaassoc='" . mysqli_real_escape_string($con, $placa) . "'
-                                         AND C.dataassoc <= '" . mysqli_real_escape_string($con, $datahorainfracaof) . "'
-                                         AND (C.datadissoc >= '" . mysqli_real_escape_string($con, $datahorainfracaof) . "' OR C.datadissoc='0000-00-00 00:00:00')
+                                       LEFT JOIN bdcorp.tbfuncionario F ON C.matricula = F.matricula  -- Assuming matricula links them
+                                       WHERE C.placaassoc='" . app_escape_string($con, $placa) . "'
+                                         AND C.dataassoc <= '" . app_escape_string($con, $datahorainfracaof) . "'
+                                         AND (C.datadissoc >= '" . app_escape_string($con, $datahorainfracaof) . "' OR C.datadissoc='0000-00-00 00:00:00')
                                        ORDER BY F.dtdemissao DESC, F.idtbfuncionario DESC -- Prefer active, then most recent
                                        LIMIT 1;";
-                    $result_cond_placa = mysqli_query($con, $sql_cond_placa);
-                    if ($result_cond_placa && $row_cond = mysqli_fetch_assoc($result_cond_placa)) {
+                    $result_cond_placa = app_query($con, $sql_cond_placa);
+                    if ($result_cond_placa && $row_cond = app_fetch_assoc($result_cond_placa)) {
                         $nomec = $row_cond['nome'];
                         $matriculac = $row_cond['matricula'];
                         $idfunc = $row_cond['idtbfuncionario'];
@@ -491,42 +491,42 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
 
                 $filial = null;
                 if ($codempresa && $codfilial) {
-                    $sql3 = "SELECT nome FROM bdaniel.tbfilial WHERE codempresa='" . mysqli_real_escape_string($con, $codempresa) . "' AND codfilial='" . mysqli_real_escape_string($con, $codfilial) . "'; ";
-                    $resultado3 = mysqli_query($con, $sql3);
-                    if ($resultado3 && $row3 = mysqli_fetch_assoc($resultado3)) {
+                    $sql3 = "SELECT nome FROM bdcorp.tbfilial WHERE codempresa='" . app_escape_string($con, $codempresa) . "' AND codfilial='" . app_escape_string($con, $codfilial) . "'; ";
+                    $resultado3 = app_query($con, $sql3);
+                    if ($resultado3 && $row3 = app_fetch_assoc($resultado3)) {
                         $filial = $row3['nome'];
                     }
                 }
 
                 if (empty($descricaoinfra) && !empty($codigom)) {
-                    $sql4 = "SELECT descricao FROM bdfrota.tbacodmulta where codigomulta='" . mysqli_real_escape_string($con, $codigom) . "' ";
-                    $resultado4 = mysqli_query($con, $sql4);
-                    if ($resultado4 && $row4 = mysqli_fetch_assoc($resultado4)) {
+                    $sql4 = "SELECT descricao FROM bdfrota.tbacodmulta where codigomulta='" . app_escape_string($con, $codigom) . "' ";
+                    $resultado4 = app_query($con, $sql4);
+                    if ($resultado4 && $row4 = app_fetch_assoc($resultado4)) {
                         $descricaoinfra = $row4['descricao'];
                     }
                 }
 
                 if (empty($pontos) && $pontos !== 0 && !empty($codigom)) { // Check if points is not 0 explicitly
-                    $sql4 = "SELECT pontos FROM bdfrota.tbacodmulta where codigomulta='" . mysqli_real_escape_string($con, $codigom) . "' ";
-                    $resultado4 = mysqli_query($con, $sql4);
-                    if ($resultado4 && $row4 = mysqli_fetch_assoc($resultado4)) {
+                    $sql4 = "SELECT pontos FROM bdfrota.tbacodmulta where codigomulta='" . app_escape_string($con, $codigom) . "' ";
+                    $resultado4 = app_query($con, $sql4);
+                    if ($resultado4 && $row4 = app_fetch_assoc($resultado4)) {
                         $pontos = (int)$row4['pontos'];
                     }
                 }
 
                 $gravidade = $gravidade_excel; // Use the one from Excel first
                 if ( (empty($gravidade) || $gravidade == '-') && !empty($codigom)) {
-                    $sql4 = "SELECT gravidade FROM bdfrota.tbacodmulta where codigomulta='" . mysqli_real_escape_string($con, $codigom) . "' ";
-                    $resultado4 = mysqli_query($con, $sql4);
-                    if ($resultado4 && $row4 = mysqli_fetch_assoc($resultado4)) {
+                    $sql4 = "SELECT gravidade FROM bdfrota.tbacodmulta where codigomulta='" . app_escape_string($con, $codigom) . "' ";
+                    $resultado4 = app_query($con, $sql4);
+                    if ($resultado4 && $row4 = app_fetch_assoc($resultado4)) {
                         $gravidade = $row4['gravidade'];
                     }
                 }
 
                 if (empty($valor) && !empty($codigom)) { // $valor was converted to float earlier
-                    $sql5 = "SELECT valor FROM bdfrota.tbacodmulta where codigomulta='" . mysqli_real_escape_string($con, $codigom) . "' ";
-                    $resultado5 = mysqli_query($con, $sql5);
-                    if ($resultado5 && $row5 = mysqli_fetch_assoc($resultado5)) {
+                    $sql5 = "SELECT valor FROM bdfrota.tbacodmulta where codigomulta='" . app_escape_string($con, $codigom) . "' ";
+                    $resultado5 = app_query($con, $sql5);
+                    if ($resultado5 && $row5 = app_fetch_assoc($resultado5)) {
                         $valor = (float)str_replace(",", ".", $row5['valor']);
                     }
                 }
@@ -538,9 +538,9 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
                 }
 
                 $idlocador = null; $ccustoveic = null;
-                $sql5_veic = "SELECT idlocador, ccusto FROM bdfrota.tbveiculo WHERE placa='" . mysqli_real_escape_string($con, $placa) . "' ";
-                $resultado5_veic = mysqli_query($con, $sql5_veic);
-                if ($resultado5_veic && $row5_veic = mysqli_fetch_assoc($resultado5_veic)) {
+                $sql5_veic = "SELECT idlocador, ccusto FROM bdfrota.tbveiculo WHERE placa='" . app_escape_string($con, $placa) . "' ";
+                $resultado5_veic = app_query($con, $sql5_veic);
+                if ($resultado5_veic && $row5_veic = app_fetch_assoc($resultado5_veic)) {
                     $idlocador = $row5_veic['idlocador'];
                     $ccustoveic = $row5_veic['ccusto'];
                 }
@@ -556,9 +556,9 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
 
                 $taxaadm = 0.0;
                 if ($idlocador) {
-                    $sql6 = "SELECT taxaadm FROM bdfrota.tbfornecedor WHERE idtbfornecedor='" . mysqli_real_escape_string($con, $idlocador) . "' ";
-                    $resultado6 = mysqli_query($con, $sql6);
-                    if ($resultado6 && $row6 = mysqli_fetch_assoc($resultado6)) {
+                    $sql6 = "SELECT taxaadm FROM bdfrota.tbfornecedor WHERE idtbfornecedor='" . app_escape_string($con, $idlocador) . "' ";
+                    $resultado6 = app_query($con, $sql6);
+                    if ($resultado6 && $row6 = app_fetch_assoc($resultado6)) {
                         if (!empty($row6['taxaadm'])) {
                            $taxaadm = (float)str_replace(",", ".", $row6['taxaadm']);
                         }
@@ -590,81 +590,81 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
                 if ($numparcelas == 0) $numparcelas = 1; // Avoid division by zero
                 $valparcelas = $valorMulta > 0 ? ceil(($valorMulta / $numparcelas) * 100) / 100 : 0.0;
 
-                $sql11 = "SELECT autoinfracao FROM bdfrota.tbmulta WHERE autoinfracao = '" . mysqli_real_escape_string($con, $autoinfracao) . "' ";
-                $resultado11 = mysqli_query($con, $sql11);
+                $sql11 = "SELECT autoinfracao FROM bdfrota.tbmulta WHERE autoinfracao = '" . app_escape_string($con, $autoinfracao) . "' ";
+                $resultado11 = app_query($con, $sql11);
                 $linhas = 0;
-                if($resultado11) $linhas = mysqli_num_rows($resultado11);
+                if($resultado11) $linhas = app_num_rows($resultado11);
 
-                mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+                app_db_report();
                 try {
                     if ($linhas <= 0) {
                         $sql7 = "INSERT INTO bdfrota.tbmulta(placa, filial, ccusto, fornecedor, autoinfracao, datainfracao, datalimiteloc, vencimento, codigom, pontos, gravidade, valor, taxaadm, valtotal, orgao, endereco, municipio, matriculac, nomec, datalimitecond, descricaoinfra, ufinfra, originario, datahoracadastro, autoinfracao2, etapa, numparcelas, valparcelas)
                                  VALUES (
-                                     '" . mysqli_real_escape_string($con, $placa) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$filial) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$ccustofinal) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$idlocador) . "',
-                                     '" . mysqli_real_escape_string($con, $autoinfracao) . "',
-                                     '" . mysqli_real_escape_string($con, $datahorainfracaof) . "',
-                                     '" . mysqli_real_escape_string($con, $datalimiteloc) . "',
-                                     '" . mysqli_real_escape_string($con, $vencimentof) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$codigom) . "',
+                                     '" . app_escape_string($con, $placa) . "',
+                                     '" . app_escape_string($con, (string)$filial) . "',
+                                     '" . app_escape_string($con, (string)$ccustofinal) . "',
+                                     '" . app_escape_string($con, (string)$idlocador) . "',
+                                     '" . app_escape_string($con, $autoinfracao) . "',
+                                     '" . app_escape_string($con, $datahorainfracaof) . "',
+                                     '" . app_escape_string($con, $datalimiteloc) . "',
+                                     '" . app_escape_string($con, $vencimentof) . "',
+                                     '" . app_escape_string($con, (string)$codigom) . "',
                                      " . ($pontos !== null ? (int)$pontos : 'NULL') . ",
-                                     '" . mysqli_real_escape_string($con, (string)$gravidade) . "',
+                                     '" . app_escape_string($con, (string)$gravidade) . "',
                                      " . (float)$valor . ",
                                      " . (float)$taxaadm . ",
                                      " . (float)$valtotal . ",
-                                     '" . mysqli_real_escape_string($con, (string)$orgao) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$endereco) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$municipio) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$matriculac) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$nomec) . "',
-                                     '" . mysqli_real_escape_string($con, $datalimitecondf) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$descricaoinfra) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$uf) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$originario) . "',
-                                     '" . mysqli_real_escape_string($con, $datahoracadastrof) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$autoinfracao2) . "',
-                                     '" . mysqli_real_escape_string($con, (string)$etapa) . "',
+                                     '" . app_escape_string($con, (string)$orgao) . "',
+                                     '" . app_escape_string($con, (string)$endereco) . "',
+                                     '" . app_escape_string($con, (string)$municipio) . "',
+                                     '" . app_escape_string($con, (string)$matriculac) . "',
+                                     '" . app_escape_string($con, (string)$nomec) . "',
+                                     '" . app_escape_string($con, $datalimitecondf) . "',
+                                     '" . app_escape_string($con, (string)$descricaoinfra) . "',
+                                     '" . app_escape_string($con, (string)$uf) . "',
+                                     '" . app_escape_string($con, (string)$originario) . "',
+                                     '" . app_escape_string($con, $datahoracadastrof) . "',
+                                     '" . app_escape_string($con, (string)$autoinfracao2) . "',
+                                     '" . app_escape_string($con, (string)$etapa) . "',
                                      " . (int)$numparcelas . ",
                                      " . (float)$valparcelas . "
                                  );";
-                        $resultado7 = mysqli_query($con, $sql7);
+                        $resultado7 = app_query($con, $sql7);
 
                         if ($resultado7) {
-                            $idtbmulta = mysqli_insert_id($con); // Get last inserted ID
+                            $idtbmulta = app_insert_id($con); // Get last inserted ID
 
-                            $sql10 = "SELECT autoinfra FROM bdfrota.tbmovidatramite WHERE idmulta = '" . $idtbmulta . "' OR autoinfra = '".mysqli_real_escape_string($con, $autoinfracao)."';"; // Check by idmulta too
-                            $resultado10 = mysqli_query($con, $sql10);
+                            $sql10 = "SELECT autoinfra FROM bdfrota.tbmovidatramite WHERE idmulta = '" . $idtbmulta . "' OR autoinfra = '".app_escape_string($con, $autoinfracao)."';"; // Check by idmulta too
+                            $resultado10 = app_query($con, $sql10);
                             $linhas10 = 0;
-                            if ($resultado10) $linhas10 = mysqli_num_rows($resultado10);
+                            if ($resultado10) $linhas10 = app_num_rows($resultado10);
 
                             if ($linhas10 <= 0) {
                                 $sql9 = "INSERT INTO bdfrota.tbmovidatramite(placa, autoinfra, pontuacao, gravidade, apCondDV, dtinfra, dtvenc, valor, nome, matricula, cpf, dtcons, idmulta, tramite, tdp, tfin, tsup, status)
                                          VALUES (
-                                             '" . mysqli_real_escape_string($con, $placa) . "',
-                                             '" . mysqli_real_escape_string($con, $autoinfracao) . "',
+                                             '" . app_escape_string($con, $placa) . "',
+                                             '" . app_escape_string($con, $autoinfracao) . "',
                                              " . ($pontos !== null ? (int)$pontos : 'NULL') . ",
-                                             '" . mysqli_real_escape_string($con, (string)$gravidade) . "',
-                                             '" . mysqli_real_escape_string($con, $datalimitecondf) . "',
-                                             '" . mysqli_real_escape_string($con, $datahorainfracaof) . "',
-                                             '" . mysqli_real_escape_string($con, $vencimentof) . "',
+                                             '" . app_escape_string($con, (string)$gravidade) . "',
+                                             '" . app_escape_string($con, $datalimitecondf) . "',
+                                             '" . app_escape_string($con, $datahorainfracaof) . "',
+                                             '" . app_escape_string($con, $vencimentof) . "',
                                              " . (float)$valtotal . ",
-                                             '" . mysqli_real_escape_string($con, (string)$nomec) . "',
-                                             '" . mysqli_real_escape_string($con, (string)$matriculac) . "',
-                                             '" . mysqli_real_escape_string($con, (string)$cpf) . "',
-                                             '" . mysqli_real_escape_string($con, $hoje) . "',
+                                             '" . app_escape_string($con, (string)$nomec) . "',
+                                             '" . app_escape_string($con, (string)$matriculac) . "',
+                                             '" . app_escape_string($con, (string)$cpf) . "',
+                                             '" . app_escape_string($con, $hoje) . "',
                                              " . (int)$idtbmulta . ",
-                                             '" . mysqli_real_escape_string($con, (string)$tramite) . "',
-                                             '" . mysqli_real_escape_string($con, (string)$tdp) . "',
-                                             '" . mysqli_real_escape_string($con, (string)$tfin) . "',
-                                             '" . mysqli_real_escape_string($con, (string)$tsup) . "',
+                                             '" . app_escape_string($con, (string)$tramite) . "',
+                                             '" . app_escape_string($con, (string)$tdp) . "',
+                                             '" . app_escape_string($con, (string)$tfin) . "',
+                                             '" . app_escape_string($con, (string)$tsup) . "',
                                              " . (int)$status . "
                                          );";
-                                $resultado9 = mysqli_query($con, $sql9);
+                                $resultado9 = app_query($con, $sql9);
                                 if(!$resultado9){
-                                     error_log("Erro ao inserir em tbmovidatramite: " . mysqli_error($con) . " SQL: " . $sql9);
-                                     $respostageral .= "Erro ao gravar trâmite para $autoinfracao: ".mysqli_error($con)."\n";
+                                     error_log("Erro ao inserir em tbmovidatramite: " . app_db_error($con) . " SQL: " . $sql9);
+                                     $respostageral .= "Erro ao gravar trâmite para $autoinfracao: ".app_db_error($con)."\n";
                                 } else {
                                      $totalImportados++; // Incrementa contador de sucesso
                                 }
@@ -672,21 +672,21 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
                                 $totalImportados++; // Incrementa mesmo sem trâmite (trâmite já existe)
                             }
                         } else {
-                             error_log("Erro ao inserir em tbmulta: " . mysqli_error($con) . " SQL: " . $sql7);
-                             $respostageral .= "Erro ao gravar multa $autoinfracao: ".mysqli_error($con)."\n";
+                             error_log("Erro ao inserir em tbmulta: " . app_db_error($con) . " SQL: " . $sql7);
+                             $respostageral .= "Erro ao gravar multa $autoinfracao: ".app_db_error($con)."\n";
                              $totalErros++;
                         }
                     } else {
                          $respostageral .= ">>> NAO IMPORTADO - Auto de infracao $autoinfracao (Placa: $placa) ja existe no sistema e nao sera atualizado.\n";
                          $totalErros++;
                     }
-                } catch (mysqli_sql_exception $e) {
-                    mysqli_report(MYSQLI_REPORT_OFF); // Turn off reporting after catch
+                } catch (PDOException $e) {
+                    app_db_report(); // Turn off reporting after catch
                     error_log("Erro no banco de dados ao processar multa $autoinfracao: " . $e->getMessage() . " \nSQL causing error: " . (isset($sql7) ? $sql7 : (isset($sql9) ? $sql9 : 'N/A')));
                     $respostageral .= "Ocorreu um erro de banco de dados ao registrar a multa $autoinfracao. Por favor, verifique os logs. Detalhe: ".$e->getMessage()."\n";
                     $totalErros++;
                 }
-                mysqli_report(MYSQLI_REPORT_OFF); // Ensure it's off outside try-catch too
+                app_db_report(); // Ensure it's off outside try-catch too
             }
         } // end foreach
 
@@ -738,5 +738,5 @@ if (isset($_FILES["arquivo"]) && $_FILES["arquivo"]["name"] != '') {
 } else { // No file uploaded
     echo "<script language='javascript' type='text/javascript'>alert('Nenhum arquivo selecionado para importação.'); window.history.back();</script>";
 }
-mysqli_close($con); // Close connection
+app_db_close($con); // Close connection
 ?>

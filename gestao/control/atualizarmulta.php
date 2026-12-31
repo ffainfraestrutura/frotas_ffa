@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -7,7 +9,7 @@ date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
 $data=date('Y-m-d');
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include_once"../../func/log.php";
 include("../../conecta2.php");
@@ -49,7 +51,7 @@ if($_FILES["arquivo"]["name"] != '')
 					$autoinfracao = substr($autoinfracao,1);
 				}
 
-				$etapaf=utf8_decode($etapa);
+				$etapaf=app_utf8_to_latin1($etapa);
 
 				//print $autoinfracao;
 				if($etapa == 'RECIBO ENVIADO PARA O DP'){
@@ -135,10 +137,10 @@ if($_FILES["arquivo"]["name"] != '')
 				}
 
 				$sql = "SELECT * FROM bdfrota.tbmulta WHERE autoinfracao = '$autoinfracao' AND placa='$placa' ";
-				$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-				$linhas = mysqli_num_rows($resultado);
+				$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+				$linhas = app_num_rows($resultado);
 				
-				$row=mysqli_fetch_array($resultado, MYSQLI_BOTH);
+				$row=app_fetch_array($resultado, PDO::FETCH_BOTH);
 					$idtbmulta=$row['idtbmulta'];
 				
 				if($linhas <= 0){
@@ -146,10 +148,10 @@ if($_FILES["arquivo"]["name"] != '')
 				}else{		
 
 					$sql1="UPDATE bdfrota.tbmulta SET etapa='$etapaf' WHERE idtbmulta='$idtbmulta' ";
-					$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+					$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 					$sql2="UPDATE bdfrota.tbmovidatramite SET tramite='$tramite', tdp='$tdp',tfin='$tfin', tsup='$tsup', status='$status' WHERE placa='$placa' AND autoinfra='$autoinfracao' ";
-					$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+					$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 
 //idmulta='$idtbmulta' OR ()
 

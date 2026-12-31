@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 
 
@@ -42,9 +42,9 @@ header("Content-type: text/html; charset=utf-8");
 
      
     $sql = "SELECT endereco, kmtotal, data FROM bdfrota.tbrelatoriogpsfalta where data > '$diai 00:00:00' and data < '$diaf 23:39:59' and matricula = '$matriculaf' order by data";
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       
-      while ($row = mysql_fetch_array($resultado)){
+      while ($row = app_fetch_array($resultado)){
 
         $endereco = $row[0];
         $kmtotal = $row[1];

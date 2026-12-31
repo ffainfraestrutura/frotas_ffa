@@ -1,188 +1,423 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil == '0'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
-}*/
-include"conecta.php";
-include_once"./func/log.php";
+require_once __DIR__ . '/config/session.php';
 
-$_SESSION['perfil'] = $perfil;
-$_SESSION['matricula'] = $matricula;
-$_SESSION['nome'] = $nome;
-$_SESSION['usuario'] = $usuariof;
+function normalizarTextoForaEscala($valor)
+{
+    if ($valor === null) {
+        return '';
+    }
 
-$idtbpedidostec = $_POST["idtbpedido"];
-//$idtbpedidostec = '18267';
-//$idtbpedidostec = '19006';
+    $texto = function_exists('app_latin1_to_utf8')
+        ? app_latin1_to_utf8((string)$valor)
+        : (string)$valor;
 
-$sql = "SELECT matricula, dataaceite FROM bdfrota.tbcotaextraac where id = '$idtbpedidostec'";
+    if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
+        if (!mb_detect_encoding($texto, 'UTF-8', true)) {
+            $texto = mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1,Windows-1252,UTF-8');
+        }
+    }
 
-        $resultado = mysql_query($sql) or die (mysql_error());
-        $row = mysql_fetch_array($resultado);
-        $mattec = $row[0];
-        $dataac = $row[1];
-
-$data_referencia = new DateTime($dataac); // Substitua essa data pela sua data de referência
-
-// Verifique se hoje é uma segunda-feira (1 é segunda-feira no PHP)
-if ($data_referencia->format('N') == 1) {
-    // Hoje é uma segunda-feira
-    $usegunda = $data_referencia->format('Y-m-d');
-} else {
-    // Hoje não é uma segunda-feira
-    $data_referencia->modify('last monday');
-    $usegunda = $data_referencia->format('Y-m-d');
+    return $texto;
 }
 
-$dataInicial = new DateTime($usegunda); // Substitua com a data da segunda-feira desejada
-$dataInicial->modify('next sunday');
-$pdomingo = $dataInicial->format('Y-m-d');
-// Data final (domingo)
-$dataFinal = new DateTime($pdomingo); // Substitua com a data do domingo desejado
-$dataInicial = new DateTime($usegunda);
+function escapeSqlForaEscala($connRecurso, $valor)
+{
+    $str = (string)$valor;
+    if (function_exists('app_escape_string')) {
+        return app_escape_string($connRecurso, $str);
+    }
+    return addslashes($str);
+}
 
-$diai = $usegunda;
-$diaf = $pdomingo;
-$matriculaf = $mattec;
+function executarQueryForaEscala($connRecurso, $sql)
+{
+    $params = (new ReflectionFunction('app_query'))->getNumberOfParameters();
+    if ($params >= 2) {
+        return app_query($connRecurso, $sql);
+    }
+    return app_query($sql);
+}
 
+function buscarLinhaForaEscala($resultado, $modo = null)
+{
+    if (!$resultado) {
+        return null;
+    }
+    $params = (new ReflectionFunction('app_fetch_array'))->getNumberOfParameters();
+    if ($params >= 2 && $modo !== null) {
+        return app_fetch_array($resultado, $modo);
+    }
+    return app_fetch_array($resultado);
+}
 
+function buscarTodasLinhasForaEscala($connRecurso, $sql)
+{
+    $res = executarQueryForaEscala($connRecurso, $sql);
+    $linhas = [];
+    if ($res) {
+        while ($row = buscarLinhaForaEscala($res, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (is_array($row)) {
+                $linhas[] = $row;
+            }
+        }
+    }
+    return $linhas;
+}
+
+$nomeSessao = normalizarTextoForaEscala($_SESSION['nome'] ?? '');
+$usuariof = normalizarTextoForaEscala($_SESSION['usuario'] ?? '');
+$matriculaSessao = trim((string)($_SESSION['matricula'] ?? ''));
+$perfil = $_SESSION['perfil'] ?? null;
+
+include "conecta.php";
+include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-?>
 
-<!DOCTYPE html>
-<html lang="pt-br">
-    <head>
-        <meta charset="utf-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="description" content="FFA" />
-        <meta name="author" content="FFA" />
-        <link rel="icon" type="image/png" href="src/images/favicon.png"/>
-        <title>Portal FFA</title>
-        <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
-        <link href="src/css/styles.css" rel="stylesheet" />
-        <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
-    </head>
+$dbLink = $con ?? ($conn ?? null);
 
-    <body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
-        <!--nav-->
-        <?php include"menu.php"; ?>
+$_SESSION['perfil'] = $perfil;
+$_SESSION['matricula'] = $matriculaSessao;
+$_SESSION['nome'] = $nomeSessao;
+$_SESSION['usuario'] = $usuariof;
 
-<div id="layoutSidenav_content">
+$idtbpedidostec = trim((string)($_POST['idtbpedido'] ?? ''));
+$mattec = '';
+$dataac = '';
+$diai = '';
+$diaf = '';
+$nometec = '';
+$ccusto = '';
+$registros = [];
+$exportacaoExcel = [];
 
-    <main>
-    <div class="container-fluid px-4">
-        <h1 class="h1 mt-2"> Relatório Deslocamento Fora Escala</h1>
+if ($idtbpedidostec !== '') {
+    $idEsc = escapeSqlForaEscala($dbLink, $idtbpedidostec);
+    $pedidoRows = buscarTodasLinhasForaEscala(
+        $dbLink,
+        "SELECT matricula, dataaceite FROM bdfrota.tbcotaextraac WHERE id = '$idEsc' LIMIT 1"
+    );
+    if (!empty($pedidoRows)) {
+        $mattec = trim(normalizarTextoForaEscala($pedidoRows[0]['matricula'] ?? ''));
+        $dataac = trim((string)($pedidoRows[0]['dataaceite'] ?? ''));
+    }
+}
 
-
-<div id="collapseExample4" style="
-    width: 33%;
-">
-
-</div>
-
-<div class="card mt-4 mb-4">
-            <div class="card-header">
-                 
-            </div>
-             <div class="card-body">
-                <!--tabela para entrada de dados-->
-                <table id='datatablesSimple2' class='table table-bordered'>
-                    <thead>
-                        <tr>
-                            <th>Matricula</th>
-                            <th>Nome</th>
-                            <th>Placa</th>
-                            <th>Endereço</th>
-                            <th>KMs</th>
-                            <th>Data e Hora</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php   
-        
-
-        $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
-        $nometec = utf8_encode($row[0]);
-        $ccusto = utf8_encode($row[1]);
-
-         $sql = "SELECT endereco, kmtotal, data, placa FROM bdfrota.tbrelatoriogpsfalta where data > '$diai 00:00:00' and data < '$diaf 23:39:59' and matricula = '$mattec' order by data";
-         
-      $resultado = mysql_query($sql) or die (mysql_error());     
-      while ($row = mysql_fetch_array($resultado)){
-
-        $endereco = $row[0];
-        $kmtotal = $row[1];
-        $datagps = $row[2];
-        $placatec = $row[3];
-
-
-        print "<tr>
-                <td>$mattec</td>
-                <td>$nometec</td>
-                <td>$placatec</td>
-                <td>$endereco</td>
-                <td>$kmtotal</td>
-                <td>$datagps</td>
-               </tr>";
-
+if ($dataac !== '') {
+    try {
+        $data_referencia = new DateTime($dataac);
+        if ((int)$data_referencia->format('N') === 1) {
+            $usegunda = $data_referencia->format('Y-m-d');
+        } else {
+            $data_referencia->modify('last monday');
+            $usegunda = $data_referencia->format('Y-m-d');
         }
 
+        $dataDomingo = new DateTime($usegunda);
+        $dataDomingo->modify('next sunday');
+        $pdomingo = $dataDomingo->format('Y-m-d');
 
-      
-      ?>
-                        
-                    </tbody>
-                </table>
-            
+        $diai = $usegunda;
+        $diaf = $pdomingo;
+    } catch (Throwable $e) {
+        $diai = '';
+        $diaf = '';
+    }
+}
+
+if ($mattec !== '') {
+    $matEsc = escapeSqlForaEscala($dbLink, $mattec);
+    $funcRows = buscarTodasLinhasForaEscala(
+        $dbLink,
+        "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matEsc' LIMIT 1"
+    );
+    if (!empty($funcRows)) {
+        $nometec = trim(normalizarTextoForaEscala($funcRows[0]['nome'] ?? ''));
+        $ccusto = trim(normalizarTextoForaEscala($funcRows[0]['ccusto'] ?? ''));
+    }
+
+    if ($diai !== '' && $diaf !== '') {
+        $diaiEsc = escapeSqlForaEscala($dbLink, $diai . ' 00:00:00');
+        $diafEsc = escapeSqlForaEscala($dbLink, $diaf . ' 23:39:59');
+
+        $sqlFalta = "SELECT endereco, kmtotal, data, placa
+                     FROM bdfrota.tbrelatoriogpsfalta
+                     WHERE data > '$diaiEsc'
+                       AND data < '$diafEsc'
+                       AND matricula = '$matEsc'
+                     ORDER BY data ASC";
+        $rowsFalta = buscarTodasLinhasForaEscala($dbLink, $sqlFalta);
+
+        foreach ($rowsFalta as $row) {
+            $endereco = trim(normalizarTextoForaEscala($row['endereco'] ?? ''));
+            $kmtotal = trim((string)($row['kmtotal'] ?? ''));
+            $datagps = trim((string)($row['data'] ?? ''));
+            $placatec = trim(normalizarTextoForaEscala($row['placa'] ?? ''));
+
+            $registros[] = [
+                'matricula' => $mattec,
+                'nome'      => $nometec,
+                'placa'     => $placatec,
+                'endereco'  => $endereco,
+                'kms'       => $kmtotal,
+                'data_hora' => $datagps,
+            ];
+
+            $exportacaoExcel[] = [
+                'Matricula'   => $mattec,
+                'Nome'        => $nometec,
+                'Placa'       => $placatec,
+                'Endereço'    => $endereco,
+                'KMs'         => $kmtotal,
+                'Data e Hora' => $datagps,
+            ];
+        }
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Relatório Deslocamento Fora Escala" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
+
+  <title>Relatório Deslocamento Fora Escala | Portal FFA</title>
+
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
+
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
+
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
+
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .table-fora-escala {
+      font-size: 0.84rem;
+    }
+
+    .table-fora-escala th,
+    .table-fora-escala td {
+      vertical-align: middle;
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+
+      .mobile-touch-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
+  <?php include "menu.php"; ?>
+
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
+
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-calendar-times me-2"></i>Relatório Deslocamento Fora Escala
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                <?php if ($mattec !== '' || $nometec !== ''): ?>
+                  <?= htmlspecialchars(trim($mattec . ' ' . $nometec), ENT_QUOTES, 'UTF-8') ?>
+                  <?php if ($diai !== '' && $diaf !== ''): ?>
+                    · Período <?= htmlspecialchars(date('d/m/Y', strtotime($diai)), ENT_QUOTES, 'UTF-8') ?> a <?= htmlspecialchars(date('d/m/Y', strtotime($diaf)), ENT_QUOTES, 'UTF-8') ?>
+                  <?php endif; ?>
+                <?php else: ?>
+                  Deslocamentos registrados fora da escala na semana de referência
+                <?php endif; ?>
+              </p>
             </div>
+            <div class="d-flex flex-column flex-sm-row gap-2">
+              <?php if (!empty($exportacaoExcel)): ?>
+                <button type="button" class="btn btn-success mobile-touch-btn px-4" onclick="exportarForaEscalaExcel()">
+                  <i class="fas fa-file-excel"></i>
+                  <span>Exportar Excel</span>
+                </button>
+              <?php endif; ?>
+              <a href="./detalhes-cota-extra-indevidas.php" class="btn btn-light mobile-touch-btn px-4">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Voltar</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Card Tabela -->
+          <div class="card card-custom mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 d-flex justify-content-between align-items-center gap-2">
+              <span class="fw-semibold text-dark">
+                <i class="fas fa-table me-2 text-primary"></i>Deslocamentos Fora de Escala
+              </span>
+              <span class="badge bg-primary rounded-pill px-3 py-2">
+                <?= count($registros) ?> registro(s)
+              </span>
+            </div>
+
+            <div class="card-body p-3 p-md-4">
+              <div class="table-responsive">
+                <table id="datatablesSimple2" class="table table-striped table-bordered table-hover table-fora-escala align-middle mb-0 w-100">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="text-nowrap">Matricula</th>
+                      <th class="text-nowrap">Nome</th>
+                      <th class="text-nowrap">Placa</th>
+                      <th class="text-nowrap">Endereço</th>
+                      <th class="text-nowrap text-end">KMs</th>
+                      <th class="text-nowrap">Data e Hora</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php if (empty($registros)): ?>
+                      <tr>
+                        <td colspan="6" class="text-center text-muted py-3">
+                          Nenhum deslocamento fora de escala encontrado para o período.
+                        </td>
+                      </tr>
+                    <?php else: ?>
+                      <?php foreach ($registros as $item): ?>
+                        <tr>
+                          <td class="text-nowrap"><?= htmlspecialchars($item['matricula'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($item['nome'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($item['placa'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td><?= htmlspecialchars($item['endereco'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap text-end"><?= htmlspecialchars($item['kms'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($item['data_hora'], ENT_QUOTES, 'UTF-8') ?></td>
+                        </tr>
+                      <?php endforeach; ?>
+                    <?php endif; ?>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
         </div>
+      </div>
+    </main>
 
-
-    </div>
-
-</main>
-
-<footer class="py-4 bg-light mt-auto" style="bottom: 0; start: 0; width: 100%;">
-    <div class="container-fluid px-4">
-        <div class="d-flex align-items-center justify-content-between small">
-            <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-            <!--<div>
-                <a href="#">Privacy Policy</a>
-                                &middot;
-                <a href="#">Terms &amp; Conditions</a>
-            </div>!-->
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
         </div>
-    </div>
-</footer>
+      </div>
+    </footer>
+  </div>
 
-</div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
+
+  <script type="text/javascript">
+    const DADOS_EXCEL_FORA_ESCALA = <?= json_encode($exportacaoExcel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    const MATRICULA_FORA_ESCALA = <?= json_encode($mattec, JSON_UNESCAPED_UNICODE) ?>;
+
+    function exportarForaEscalaExcel() {
+      if (typeof XLSX === 'undefined') {
+        alert('Biblioteca de exportação Excel indisponível no momento.');
+        return;
+      }
+
+      if (!Array.isArray(DADOS_EXCEL_FORA_ESCALA) || DADOS_EXCEL_FORA_ESCALA.length === 0) {
+        alert('Não há dados para exportar.');
+        return;
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(DADOS_EXCEL_FORA_ESCALA);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Fora Escala');
+
+      const nomeArquivo = MATRICULA_FORA_ESCALA
+        ? ('deslocamento-fora-escala_' + MATRICULA_FORA_ESCALA + '.xlsx')
+        : 'deslocamento-fora-escala.xlsx';
+
+      const xlsxFile = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([xlsxFile], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+  </script>
 </body>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-<script src="src/js/scripts.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-<script src="assets/demo/chart-area-demo.js"></script>
-<script src="assets/demo/chart-bar-demo.js"></script>
-<script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
-<script src="src/js/datatables-simple-demo.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
-
-<!--script para criar data table-->
-<script>
-    //função iniciar data table 
-    $(document).ready( function () {
-        $('#datatablesSimple').DataTable();
-    });
-</script>
 </html>

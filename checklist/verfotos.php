@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'4'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -29,11 +29,11 @@ $idtbvistoria = $_POST['idtbvistoria'];
 $placa = $_POST['placa'];
 $datavistoria = $_POST['datavistoria'];
 
-if (!empty($placaveic)) {
-  if (strpos($placaveic, "-") !== false) {
-    $placacorreta = str_replace("-", "", $placaveic);
+if (!empty($placa)) {
+  if (strpos($placa, "-") !== false) {
+    $placacorreta = str_replace("-", "", $placa);
   } else {
-    $placacorreta = str_replace(" ", "", $placaveic);
+    $placacorreta = str_replace(" ", "", $placa);
   }
 }
 
@@ -116,7 +116,8 @@ header("Content-type: text/html; charset=utf-8");
 <body class="sb-nav-fixed">
 
   <!--nav-->
-  <?php //include "./menu.php";  ?>
+  <?php //include "./menu.php";  
+  ?>
 
   <div id="layoutSidenav_content">
 
@@ -129,65 +130,35 @@ header("Content-type: text/html; charset=utf-8");
         <div>
           <?php
           $sql = "SELECT tipo FROM bdfrota.tbvistoria WHERE idtbvistoria='$idtbvistoria';";
-          $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-          $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+          $resultado = app_query($con, $sql) or die(app_db_error($con));
+          $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
           $tipo = $row['tipo'];
 
           $sql2 = "SELECT  tipo FROM bdfrota.tbatipovist WHERE idtbatipovist = '$tipo' ";
-          $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-          $row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC);
+          $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+          $row2 = app_fetch_array($resultado2, PDO::FETCH_ASSOC);
           $tipofinal = $row2['tipo'];
 
           $sql1 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria='$idtbvistoria' AND idtbvistfotos NOT IN (40,41,42,43,44,45,47, 2639,2640,2641,2642,2643,2644,2645,2646,2647, 3198,3199,3201,4175) ;";
+          $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-          $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-
-          $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
+          $row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC);
           $idtbvistoria = $row1['idtbvistoria'];
           $placa = $row1['placa'];
           $datavistoria = $row1['datavistoriaf'];
           // Variáveis originais
-          $frontal = $row1['frontal'];
-          $traseira = $row1['traseira'];
-          $direita = $row1['direita'];
-          $esquerda = $row1['esquerda'];
-          $selfie = $row1['selfie'];
-          $cnh = $row1['cnh'];
-          $extra1 = $row1['extra1'];
-          $extra2 = $row1['extra2'];
-          $extra3 = $row1['extra3'];
-          $extra4 = $row1['extra4'];
-          $extra5 = $row1['extra5'];
-          $painel = $row1['painel'];
-
-          // Lista de variáveis
-          $imagens = ['frontal', 'traseira', 'direita', 'esquerda', 'selfie', 'cnh', 'extra1', 'extra2', 'extra3', 'extra4', 'extra5', 'painel'];
-
-          // Caminhos base para os arquivos no servidor remoto
-          $pasta_atual = 'http://ffasip.ddns.net:4242/frotas/checklist/docs/';
-          $pasta_antiga = 'http://ffasip.ddns.net:4242/frotas/checklist/docs_old/';
-
-          // Função para verificar a existência de um arquivo remoto
-          function remote_file_exists($url)
-          {
-            $headers = @get_headers($url);
-            return $headers && strpos($headers[0], '200') !== false;
-          }
-
-          // Processa cada variável
-          foreach ($imagens as $imagem) {
-            // Remove o prefixo '/docs/' ou '/docs_old/' da variável
-            $$imagem = preg_replace('~^(/docs/|/docs_old/)~', '', $$imagem);
-
-            // Verifica se o arquivo existe no servidor remoto
-            if (remote_file_exists($pasta_atual . $$imagem)) {
-              $$imagem = $pasta_atual . $$imagem;
-            } elseif (remote_file_exists($pasta_antiga . $$imagem)) {
-              $$imagem = $pasta_antiga . $$imagem;
-            } else {
-              $$imagem = null; // Define como null se não existir em nenhuma das pastas
-            }
-          }
+          $frontal = '../' . $row1['frontal'];
+          $traseira = '../' . $row1['traseira'];
+          $direita = '../' . $row1['direita'];
+          $esquerda = '../' . $row1['esquerda'];
+          $selfie = '../' . $row1['selfie'];
+          $cnh = '../' . $row1['cnh'];
+          $extra1 = '../' . $row1['extra1'];
+          $extra2 = '../' . $row1['extra2'];
+          $extra3 = '../' . $row1['extra3'];
+          $extra4 = '../' . $row1['extra4'];
+          $extra5 = '../' . $row1['extra5'];
+          $painel = '../' . $row1['painel'];
 
           $datavistoria1 = explode(" ", $datavistoria);
           $datavistoria2 = explode("-", $datavistoria1[0]);
@@ -209,7 +180,7 @@ header("Content-type: text/html; charset=utf-8");
 
           $hrefp =  $painel;
 
-          $link = 'http://ffasip.ddns.net:4242/frotas/checklist/fpdf/relatoriocomfotos.php';
+          $link = 'https://ffa.frotas.painel-telecom.com/checklist/fpdf/relatoriocomfotos.php';
 
           $relatoriopdf = "
               <form method='post' action='$link' target='_blank'>
@@ -345,7 +316,7 @@ header("Content-type: text/html; charset=utf-8");
           </div>";
 
         //}
-        
+
         print "
           <div class='d-flex col-3 justify-content-start align-items-center'>
             <!--div relatorio pdf-->
@@ -389,10 +360,12 @@ header("Content-type: text/html; charset=utf-8");
 
   <script type='text/javascript' src='/var/www/html/presenca/src/vendor/bootstrap/js/bootstrap.min.js'></script>
 
-  <script>window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')</script>
+  <script>
+    window.jQuery || document.write('<script src="src/vendor/jquery/jquery.min.js"><\/script>')
+  </script>
 
   <script type="text/javascript">
-    $(document).ready(function () {
+    $(document).ready(function() {
       //$('#tabela1').DataTable();
 
       /*$('#datavistoria').mask("00/00/0000");
@@ -401,7 +374,9 @@ header("Content-type: text/html; charset=utf-8");
 
       //$(".data").mask("99/99/9999",{placeholder:" "});      
 
-      $('#cnh').mask('00000000000', { reverse: true });
+      $('#cnh').mask('00000000000', {
+        reverse: true
+      });
       //$('#cpf').mask('000.000.000-00', {reverse: true});
 
       $('#hodometro').mask('000000000');
@@ -411,7 +386,7 @@ header("Content-type: text/html; charset=utf-8");
 
 
       //formatação do texto no input
-      $("#categoriacnh").on("input", function () {
+      $("#categoriacnh").on("input", function() {
         $(this).val($(this).val().toUpperCase());
       });
 
@@ -430,7 +405,7 @@ header("Content-type: text/html; charset=utf-8");
             pattern: /[A-Za-z0-9]/
           },
         },
-        onKeyPress: function (value, e, field, options) {
+        onKeyPress: function(value, e, field, options) {
           // Convert to uppercase
           e.currentTarget.value = value.toUpperCase();
 
@@ -458,7 +433,7 @@ header("Content-type: text/html; charset=utf-8");
         $("#centrocusto").val()="";        
       });*/
 
-      $('#tipo').change(function () {
+      $('#tipo').change(function() {
         if ($("#tipo").val() == '2') {
 
           $("#statusveic").val('1');

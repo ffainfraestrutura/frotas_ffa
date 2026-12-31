@@ -4,7 +4,7 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $hoje = date('Y-m-d H:i:s');
 
@@ -165,30 +165,31 @@ if (!isset($conexao05) || !$conexao05) {
 }
 
 // Função para enviar log usando mysqli
-function enviarlog($data_hora, $acao, $flag, $matricula_func, $matricula_autor, $saldo_anterior, $valor) {
+function enviarlog($data_hora, $acao, $flag, $matricula_func, $matricula_autor, $saldo_anterior, $valor)
+{
     global $conexao05;
-    
-    $stmt = mysqli_prepare($conexao05, 'INSERT INTO bdfrota.tblog(data_e_hora, acao, flag, matricula, matricula_autor, saldo_anterior, valor) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    
+
+    $stmt = app_prepare($conexao05, 'INSERT INTO bdfrota.tblog(data_e_hora, acao, flag, matricula, matricula_autor, saldo_anterior, valor) VALUES (?, ?, ?, ?, ?, ?, ?)');
+
     if (!$stmt) {
-        error_log('Erro ao preparar statement de log: ' . mysqli_error($conexao05));
+        error_log('Erro ao preparar statement de log: ' . app_db_error($conexao05));
         return false;
     }
-    
-    mysqli_stmt_bind_param($stmt, 'ssissds', $data_hora, $acao, $flag, $matricula_func, $matricula_autor, $saldo_anterior, $valor);
-    
-    if (!mysqli_stmt_execute($stmt)) {
-        error_log('Erro ao inserir log: ' . mysqli_error($conexao05));
-        mysqli_stmt_close($stmt);
+
+    app_stmt_bind_param($stmt, 'ssissds', $data_hora, $acao, $flag, $matricula_func, $matricula_autor, $saldo_anterior, $valor);
+
+    if (!app_stmt_execute($stmt)) {
+        error_log('Erro ao inserir log: ' . app_db_error($conexao05));
+        app_stmt_close($stmt);
         return false;
     }
-    
-    mysqli_stmt_close($stmt);
+
+    app_stmt_close($stmt);
     return true;
 }
 
-if (!mysqli_ping($conexao05)) {
-    die('ERRO CRÍTICO: Conexão com banco de dados perdida. Erro: ' . mysqli_connect_error());
+if (!app_db_ping($conexao05)) {
+    die('ERRO CRÍTICO: Conexão com banco de dados perdida. Erro: ' . app_db_error());
 }
 
 $matriculatec = $_POST['matriculatec'];
@@ -211,58 +212,75 @@ if ($tipoacao == 0) {
         exit;
     }
 
-    $stmt = mysqli_prepare($conexao05, 'SELECT valoraplicado, kmproj, valrem FROM bdfrota.tbsaldo WHERE idtbsaldo = ?');
-    mysqli_stmt_bind_param($stmt, 'i', $idtbsaldo);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
+    $stmt = app_prepare(
+        $conexao05,
+        'SELECT valoraplicado, kmproj, valrem FROM bdfrota.tbsaldo WHERE idtbsaldo = ?'
+    );
 
-    if (!$resultado) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao buscar saldo do técnico: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldosup.php\"</script>";
-        exit;
+    if (!$stmt) {
+        die("Erro ao preparar consulta de saldo: " . app_db_error($conexao05));
     }
 
-    $row = mysqli_fetch_array($resultado);
-    $valoraplicado = $row[0];
-    $kmproj = round($row[1], 2);
-    $valrem = $row[2];
+    app_stmt_bind_param($stmt, 'i', $idtbsaldo);
+
+    if (!app_stmt_execute($stmt)) {
+        die("Erro ao executar consulta de saldo: " . app_db_error($conexao05));
+    }
+
+    $resultado = app_stmt_get_result($stmt);
+
+    if (!$resultado) {
+        die("Erro ao obter resultado da consulta: " . app_db_error($conexao05));
+    }
+
+    $row = app_fetch_array($resultado);
+
+    if ($row === false) {
+        die("Nenhum registro de saldo encontrado para idtbsaldo: " . $idtbsaldo);
+    }
+
+    $valoraplicado = (float) ($row[0] ?? 0);
+    $kmproj = (float) ($row[1] ?? 0);
+    $valrem = (float) ($row[2] ?? 0);
 
     $novovaloraplic = $valoraplicado - $valor;
     $novovalrem = $valrem - $valor;
 
-    if ($kmproj !== 0 && $valoraplicado !== 0) {
+    // Evita divisão por zero
+    if ($valoraplicado != 0) {
         $novokmproj = round(($novovaloraplic * $kmproj) / $valoraplicado, 2);
     } else {
-        $novokmproj = $kmproj;
+        $novokmproj = 0;
     }
 
-    $stmt = mysqli_prepare($conexao05, 'SELECT idtbcoordenador FROM bdfrota.tbsupervisor WHERE idtbsupervisor = ?');
-    mysqli_stmt_bind_param($stmt, 'i', $idtbsupervisor);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
+    $stmt = app_prepare($conexao05, 'SELECT idtbcoordenador FROM bdcorp.tbsupervisor WHERE idtbsupervisor = ?');
+    app_stmt_bind_param($stmt, 'i', $idtbsupervisor);
+    app_stmt_execute($stmt);
+    $resultado = app_stmt_get_result($stmt);
 
-    if (!$resultado || !($row = mysqli_fetch_array($resultado))) {
+    if (!$resultado || !($row = app_fetch_array($resultado))) {
         echo "<script language='javascript' type='text/javascript'>alert('Coordenador do supervisor não encontrado');window.location=\"../retiradadesaldosup.php\"</script>";
         exit;
     }
     $idtbcoordenador = $row[0];
 
-    $stmt = mysqli_prepare($conexao05, 'SELECT idtbgerente FROM bdfrota.tbcoord WHERE idtbcoordenador = ?');
-    mysqli_stmt_bind_param($stmt, 'i', $idtbcoordenador);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
+    $stmt = app_prepare($conexao05, 'SELECT idtbgerente FROM bdcorp.tbcoord WHERE idtbcoordenador = ?');
+    app_stmt_bind_param($stmt, 'i', $idtbcoordenador);
+    app_stmt_execute($stmt);
+    $resultado = app_stmt_get_result($stmt);
 
-    if (!$resultado || !($row = mysqli_fetch_array($resultado))) {
+    if (!$resultado || !($row = app_fetch_array($resultado))) {
         echo "<script language='javascript' type='text/javascript'>alert('Gerente não encontrado para o coordenador');window.location=\"../retiradadesaldosup.php\"</script>";
         exit;
     }
     $idtbgerente = $row[0];
 
-    $stmt = mysqli_prepare($conexao05, 'SELECT matricula, valor FROM bdfrota.tbgerente WHERE idtbgerente = ?');
-    mysqli_stmt_bind_param($stmt, 'i', $idtbgerente);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
+    $stmt = app_prepare($conexao05, 'SELECT matricula, valor FROM bdcorp.tbgerente WHERE idtbgerente = ?');
+    app_stmt_bind_param($stmt, 'i', $idtbgerente);
+    app_stmt_execute($stmt);
+    $resultado = app_stmt_get_result($stmt);
 
-    if (!$resultado || !($row = mysqli_fetch_array($resultado))) {
+    if (!$resultado || !($row = app_fetch_array($resultado))) {
         echo "<script language='javascript' type='text/javascript'>alert('Dados do gerente não encontrados');window.location=\"../retiradadesaldosup.php\"</script>";
         exit;
     }
@@ -270,24 +288,24 @@ if ($tipoacao == 0) {
     $matriculagerente = $row[0];
     $novosaldogerente = $row[1] + $valor;
 
-    $stmt = mysqli_prepare($conexao05, 'UPDATE bdfrota.tbsaldo SET valoraplicado = ?, kmproj = ?, valrem = ? WHERE idtbsaldo = ?');
-    mysqli_stmt_bind_param($stmt, 'dddi', $novovaloraplic, $novokmproj, $novovalrem, $idtbsaldo);
-    if (!mysqli_stmt_execute($stmt)) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao atualizar saldo do técnico: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldosup.php\"</script>";
+    $stmt = app_prepare($conexao05, 'UPDATE bdfrota.tbsaldo SET valoraplicado = ?, kmproj = ?, valrem = ? WHERE idtbsaldo = ?');
+    app_stmt_bind_param($stmt, 'dddi', $novovaloraplic, $novokmproj, $novovalrem, $idtbsaldo);
+    if (!app_stmt_execute($stmt)) {
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao atualizar saldo do técnico: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldosup.php\"</script>";
         exit;
     }
 
-    $stmt = mysqli_prepare($conexao05, 'UPDATE bdfrota.tbgerente SET valor = ? WHERE matricula = ?');
-    mysqli_stmt_bind_param($stmt, 'ds', $novosaldogerente, $matriculagerente);
-    if (!mysqli_stmt_execute($stmt)) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao adicionar saldo ao gerente: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldosup.php\"</script>";
+    $stmt = app_prepare($conexao05, 'UPDATE bdcorp.tbgerente SET valor = ? WHERE matricula = ?');
+    app_stmt_bind_param($stmt, 'ds', $novosaldogerente, $matriculagerente);
+    if (!app_stmt_execute($stmt)) {
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao adicionar saldo ao gerente: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldosup.php\"</script>";
         exit;
     }
 
-    $stmt = mysqli_prepare($conexao05, 'INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES (?, ?, ?, ?, 1, 0, ?)');
-    mysqli_stmt_bind_param($stmt, 'sssds', $hoje, $matriculatec, $matricula, $valor, $saldoatual);
-    if (!mysqli_stmt_execute($stmt)) {
-        echo "<script language='javascript' type='text/javascript'>alert('Erro ao registrar remanejamento: " . mysqli_error($conexao05) . "');window.location=\"../retiradadesaldosup.php\"</script>";
+    $stmt = app_prepare($conexao05, 'INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES (?, ?, ?, ?, 1, 0, ?)');
+    app_stmt_bind_param($stmt, 'sssds', $hoje, $matriculatec, $matricula, $valor, $saldoatual);
+    if (!app_stmt_execute($stmt)) {
+        echo "<script language='javascript' type='text/javascript'>alert('Erro ao registrar remanejamento: " . app_db_error($conexao05) . "');window.location=\"../retiradadesaldosup.php\"</script>";
         exit;
     }
 
@@ -308,4 +326,3 @@ if ($tipoacao == 0) {
     echo "<script language='javascript' type='text/javascript'>alert('Nenhuma ação encontrada');window.location=\"../retiradadesaldosup.php\"</script>";
 }
 // testado e ok
-?>

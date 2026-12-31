@@ -1,10 +1,10 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }*/
 $_SESSION['matricula'] = $matricula;
@@ -120,13 +120,13 @@ function moeda(a, e, r, t) {
           <tbody>
             <?php
               $sql = "SELECT id_colaborador, ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador <> '' and ds_centro_custo like '%tim%' and ds_centro_custo like '%rj%'";
-              $resultado = mysql_query($sql) or die (mysql_error());
-              while($row = mysql_fetch_array($resultado)){
+              $resultado = app_query($sql) or die (app_db_error());
+              while($row = app_fetch_array($resultado)){
                 $matricula = $row[0];
                 $placa = $row[1];
-                $sql2 = "SELECT nome, codempresa FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                $row2 = mysql_fetch_array($resultado2);
+                $sql2 = "SELECT nome, codempresa FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+                $resultado2 = app_query($sql2) or die (app_db_error());
+                $row2 = app_fetch_array($resultado2);
                 $nome = $row2[0];
                 if ($row2[1] == 1) {
                     $filial = 'RJ';
@@ -134,14 +134,14 @@ function moeda(a, e, r, t) {
                     $filial = 'SP';
                 } 
 
-                $sql2 = "SELECT supervisor FROM bdaniel.tbhcgeral where nomeaniel = '$nome'";
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                $row2 = mysql_fetch_array($resultado2);
+                $sql2 = "SELECT supervisor FROM bdcorp.tbhcgeral where nomeaniel = '$nome'";
+                $resultado2 = app_query($sql2) or die (app_db_error());
+                $row2 = app_fetch_array($resultado2);
                 $supervisor = $row2[0];
 
                 $sql2 = "SELECT idtbcotaindividual, cotadiaria FROM bdfrota.tbcotaindividual where matricula = '$matricula'";
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                $row2 = mysql_fetch_array($resultado2);
+                $resultado2 = app_query($sql2) or die (app_db_error());
+                $row2 = app_fetch_array($resultado2);
                 $id = $row2[0];
                 $cotadiaria = $row2[1];
 

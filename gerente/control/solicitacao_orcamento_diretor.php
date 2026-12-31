@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -18,19 +18,12 @@ $valor = $_POST['valor'];
 $valor = str_replace(".", "", $valor);
 $valor = str_replace(",", ".", $valor);
 
-    // Escapa valores para prevenir SQL injection
-    $matriculaf_safe = addslashes($matriculaf);
-    $valor_safe = addslashes($valor);
-    $justificativa_safe = addslashes($justificativa);
-    
-    $sql = "INSERT INTO bdfrota.tbpedidosdiretor (matricula, valor, justificativa, data) values ('$matriculaf_safe', '$valor_safe', '$justificativa_safe', '$hoje')";
-    
-    // Tenta mysqli primeiro, depois mysql (compatibilidade)
-    if (function_exists('mysqli_query') && isset($conexao) && $conexao instanceof mysqli) {
-        $resultado = mysqli_query($conexao, $sql);
-    } else {
-        $resultado = mysql_query($sql);
-    }
+    $resultado = app_query_create_director_budget_request(app_db('FROTAS'), [
+        'matricula' => $matriculaf,
+        'valor' => $valor,
+        'justificativa' => $justificativa,
+        'data' => $hoje,
+    ]);
     
     $acao = 'Pediu orçamento extra';
     $flag = '2';

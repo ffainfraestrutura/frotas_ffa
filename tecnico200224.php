@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -68,9 +68,9 @@ header("Content-type: text/html; charset=utf-8");
     		<p class="fs-5 fw-bold">Técnico: <?php
              print"$nome"; 
             $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula = '$matricula' and actec = '0'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
-            if (mysql_num_rows($resultado)>=1)
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
+            if (app_num_rows($resultado)>=1)
             {
                 print"<a href='./cotasdesconto.php' style='text-decoration: none;'>
                 <img src='./src/images/email.svg' alt='Ícone de e-mail' class='mb-2 ms-2' style='height: 2em; vertical-align: middle;'>

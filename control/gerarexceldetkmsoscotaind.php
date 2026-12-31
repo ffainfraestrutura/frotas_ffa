@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $mattec = $_POST['mattec'];
 $datai = $_POST["diai"];
@@ -35,10 +35,10 @@ header("Content-type: text/html; charset=utf-8");
                             <th>KM</th>
             </tr>";
 
-             $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
+             $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
              
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $nome = $row[0];
       $ccusto = $row[1];
 // Verifica se o valor de $ccusto contém "TIM"
@@ -55,9 +55,9 @@ header("Content-type: text/html; charset=utf-8");
 
         $sql = "SELECT endereco, bairro, cidade, data, eta, numero_de_ordem, ROUND(kmrota,1), motivo, foratoa FROM $tabela where matricula = '$mattec' and data >= '$datai' and data <= '$dataf' group by data, eta order by data, eta";
         
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
 
-       while ($row = mysql_fetch_array($resultado)){
+       while ($row = app_fetch_array($resultado)){
 
         $data = $row[3];
         $datac = explode(" ", $data);
@@ -89,7 +89,7 @@ header("Content-type: text/html; charset=utf-8");
 if (mb_detect_encoding($endcomp, 'UTF-8', true)) {
     $endcomp = "$endereco $bairro $cidade";
 } else {
-    $endcomp = utf8_encode("$endereco $bairro $cidade");
+    $endcomp = ("$endereco $bairro $cidade");
 }
         
 

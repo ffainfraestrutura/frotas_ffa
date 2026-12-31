@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $idsup = $_POST["idtbsup"];
 header("Content-type: text/html; charset=utf-8");
@@ -29,9 +29,9 @@ header("Content-type: text/html; charset=utf-8");
                 <th colspan='3' >Média</th>";
   if ($idsup == 'td' or $idcoord == 'td') {
 $sql = "SELECT distinct(data) FROM bdfrota.tbkmsemanal order by data desc LIMIT 8";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 $nsem = 4;
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
 $dataa = $row[0];
 $datas = explode(" ", $dataa);
 $datasb = explode("-", $datas[0]);
@@ -60,9 +60,9 @@ while ($nsema > $nsem) {
 
   } else {
     $sql = "SELECT distinct(data) FROM bdfrota.tbkmsemanal order by data desc LIMIT 8";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 $nsem = 4;
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
 $dataa = $row[0];
 $datas = explode(" ", $dataa);
 $datasb = explode("-", $datas[0]);
@@ -97,10 +97,10 @@ if ($idsup == 'td' or $idcoord == 'td') {
 
   $sql = "SELECT matricula, ROUND(AVG(kmproj),2), ROUND(AVG(kmrod),2), ROUND(AVG(kmcota),2), ROUND(AVG(kmgps),2) FROM bdfrota.tbkmsemanal group by matricula; ";
   
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
 
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
         
        $mattec = $row[0];
         $medkmproj = $row[1];
@@ -108,20 +108,20 @@ while ($row = mysql_fetch_array($resultado)) {
         $medkmce = $row[3];
         $medkmgps = $row[4];
 
-        $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
-        $ccusto = utf8_encode($row2[1]);
+        $ccusto = ($row2[1]);
 
-        $sql2 = "SELECT idtbsupervisor FROM bdfrota.tbusuario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT idtbsupervisor FROM bdcorp.tbusuario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $idtbsupa = $row2[0];
 
-        $sql2 = "SELECT b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupa'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupa'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomesup = $row2[0];
         
 
@@ -133,14 +133,14 @@ while ($row = mysql_fetch_array($resultado)) {
               <td style='white-space:  nowrap;'>$medkmce</td>";
 
          $sql2 = "SELECT data FROM bdfrota.tbkmsemanal group by data order by data desc";
-    $resultado2 = mysql_query($sql2) or die (mysql_error());
+    $resultado2 = app_query($sql2) or die (app_db_error());
 
 
-while ($row2 = mysql_fetch_array($resultado2)) {
+while ($row2 = app_fetch_array($resultado2)) {
 
     $sqla = "SELECT kmproj, kmrod, data, kmcota FROM bdfrota.tbkmsemanal where matricula = '$mattec' and data = '".$row2['data']."' and data >= '2023-04-24' LIMIT 8";
-    $resultadoa = mysql_query($sqla) or die (mysql_error());
-    $rowa = mysql_fetch_array($resultadoa);
+    $resultadoa = app_query($sqla) or die (app_db_error());
+    $rowa = app_fetch_array($resultadoa);
         $html .= "<td style='white-space:  nowrap;'>$rowa[0]</td>
               <td style='white-space:  nowrap;'>$rowa[1]</td>
               <td style='white-space:  nowrap;'>$rowa[3]</td>";
@@ -154,11 +154,11 @@ while ($row2 = mysql_fetch_array($resultado2)) {
 
 } else {
                           
-$sql = "SELECT matricula, ROUND(AVG(kmproj),2), ROUND(AVG(kmrod),2), ROUND(AVG(kmcota),2), ROUND(AVG(kmgps),2) FROM bdfrota.tbkmsemanal where matricula in (SELECT matricula FROM bdfrota.tbusuario where idtbsupervisor = '$idsup') group by matricula";
-    $resultado = mysql_query($sql) or die (mysql_error());
+$sql = "SELECT matricula, ROUND(AVG(kmproj),2), ROUND(AVG(kmrod),2), ROUND(AVG(kmcota),2), ROUND(AVG(kmgps),2) FROM bdfrota.tbkmsemanal where matricula in (SELECT matricula FROM bdcorp.tbusuario where idtbsupervisor = '$idsup') group by matricula";
+    $resultado = app_query($sql) or die (app_db_error());
 
 
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
         
        $mattec = $row[0];
         $medkmproj = $row[1];
@@ -166,14 +166,14 @@ while ($row = mysql_fetch_array($resultado)) {
         $medkmce = $row[3];
         $medkmgps = $row[4];
 
-        $sql2 = "SELECT nome FROM bdfrota.tbusuario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbusuario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
 
-        $sql2 = "SELECT b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idsup'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomesup = $row2[0];
         
 
@@ -185,14 +185,14 @@ while ($row = mysql_fetch_array($resultado)) {
               <td style='white-space:  nowrap;'>$medkmce</td>";
 
             $sql2 = "SELECT data FROM bdfrota.tbkmsemanal group by data order by data desc";
-    $resultado2 = mysql_query($sql2) or die (mysql_error());
+    $resultado2 = app_query($sql2) or die (app_db_error());
 
 
-while ($row2 = mysql_fetch_array($resultado2)) {
+while ($row2 = app_fetch_array($resultado2)) {
 
     $sqla = "SELECT kmproj, kmrod, data, kmcota FROM bdfrota.tbkmsemanal where matricula = '$mattec' and data = '".$row2['data']."'";
-    $resultadoa = mysql_query($sqla) or die (mysql_error());
-    $rowa = mysql_fetch_array($resultadoa);
+    $resultadoa = app_query($sqla) or die (app_db_error());
+    $rowa = app_fetch_array($resultadoa);
         $html .= "<td style='white-space:  nowrap;'>$rowa[0]</td>
               <td style='white-space:  nowrap;'>$rowa[1]</td>
               <td style='white-space:  nowrap;'>$rowa[3]</td>";

@@ -1,117 +1,43 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil <> '0'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
-}*/
+require_once __DIR__ . '/config/session.php';
+
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = $_SESSION['matricula'] ?? '';
+$perfil = $_SESSION['perfil'] ?? null;
+
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
 
+$latRaw = isset($_GET['latitude']) ? trim((string)$_GET['latitude']) : '';
+$lonRaw = isset($_GET['longitude']) ? trim((string)$_GET['longitude']) : '';
 
+$temLat = ($latRaw !== '' && strtoupper($latRaw) !== 'N/A' && is_numeric($latRaw));
+$temLon = ($lonRaw !== '' && strtoupper($lonRaw) !== 'N/A' && is_numeric($lonRaw));
+$temCoordenadas = ($temLat && $temLon);
 
-
-$latitude = isset($_GET["latitude"]) ? $_GET["latitude"] : "N/A";
-$longitude = isset($_GET["longitude"]) ? $_GET["longitude"] : "N/A";
-
+$latitude = $temLat ? (float)$latRaw : 'N/A';
+$longitude = $temLon ? (float)$lonRaw : 'N/A';
 
 include "conecta.php";
 include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-
-
-?>
-
-<!DOCTYPE html>
-<html lang="pt-br">
-
-<head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="description" content="FFA" />
-    <meta name="author" content="FFA" />
-    <link rel="icon" type="image/png" href="src/images/favicon.png" />
-    <title>Portal FFA</title>
-    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
-    <link href="src/css/styles.css" rel="stylesheet" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-    <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
-
-</head>
-<?php
-// Consulta o centro de custo do funcionário com base na matrícula
-$sqlaux = "SELECT ccusto, uf_trabalho FROM bdaniel.tbfuncionario WHERE matricula = '$matricula'";
-$resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-$rowaux = mysql_fetch_array($resultadoaux);
-$ccusto = $rowaux[0];
-$uftrab = $rowaux[1];
-// Verifica a UF e se contém "Claro" no centro de custo
-if ($uftrab == 'RJ') {
-    if (stripos($ccusto, 'Claro') !== false) {
-        $uftrab_classificado = 'RJC';
-    } else {
-        $uftrab_classificado = 'RJI';
-    }
-} else {
-    $uftrab_classificado = $uftrab; // Mantém a UF original para outros estados
+function normalizarTextoToAqui($valor)
+{
+ return $valor;
 }
-// Define os centros de custo específicos
-$centrosExatos = ['1', '2', '31', '44', '57', '60', '62', '64', '67', '76', '77'];
 
-// Verifica se o ccusto corresponde aos critérios
-$mostrarOptionAtividade = false;
-$mostrarOptionBase = false;
-$mostrarOptionMatriz = false;
-
-// ========================================
-// LÓGICA ORIGINAL - RESTRIÇÕES POR CCUSTO (COMENTADA):
-// Apenas centros de custo específicos podiam usar "Atividade" sem restrição geográfica
-// Outros centros de custo precisavam estar próximos a Base/Matriz
-// ========================================
-/*
-// Remove espaços extras e faz a verificação case-insensitive
-if (
-    stripos(trim($ccusto), 'rede externa') !== false ||
-    stripos(trim($ccusto), 'implanta') !== false ||
-    stripos(trim($ccusto), 'obra') !== false ||
-    in_array(trim($ccusto), $centrosExatos) // Verifica se está na lista dos valores exatos
-) {
-    $mostrarOptionAtividade = true;
-}
-*/
-
-// ========================================
-// NOVA LÓGICA (ATIVA) - VERSÃO LIBERADA:
-// TODOS os centros de custo podem usar "Base", "Matriz" e "Atividade"
-// Seguindo as mesmas regras da "Rede Externa":
-// - Atividade: SEM restrição geográfica (de qualquer lugar)
-// - Base: Apenas se ≤330m de uma base
-// - Matriz: Apenas se ≤330m da matriz
-// ========================================
-// Agora qualquer técnico pode registrar "Atividade" de qualquer lugar
-$mostrarOptionAtividade = true;
-
-//echo "<br><br><br><br><br>";
-//echo "<p>Centro de Custo: " . htmlspecialchars($ccusto) . "</p>";
-
-
-// Verifica a distância do usuário para as bases
 function haversine($lat1, $lon1, $lat2, $lon2)
 {
     $R = 6371; // Raio da Terra em km
-    $lat1 = deg2rad($lat1);
-    $lon1 = deg2rad($lon1);
-    $lat2 = deg2rad($lat2);
-    $lon2 = deg2rad($lon2);
+    $lat1 = deg2rad((float)$lat1);
+    $lon1 = deg2rad((float)$lon1);
+    $lat2 = deg2rad((float)$lat2);
+    $lon2 = deg2rad((float)$lon2);
 
     $dLat = $lat2 - $lat1;
     $dLon = $lon2 - $lon1;
@@ -119,192 +45,375 @@ function haversine($lat1, $lon1, $lat2, $lon2)
     $a = sin($dLat / 2) * sin($dLat / 2) +
         cos($lat1) * cos($lat2) *
         sin($dLon / 2) * sin($dLon / 2);
-    $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
-    return $R * $c * 1000; // Retorna a distância em metros
+    $c = 2 * atan2(sqrt($a), sqrt(max(0, 1 - $a)));
+    return $R * $c * 1000; // Distância em metros
 }
 
-// Coordenadas do usuário
-$latitudeUsuario = $latitude; // Valor vindo do form
-$longitudeUsuario = $longitude;
+$matEsc = addslashes((string)$matricula);
+$ccusto = '';
+$uftrab = '';
 
-// Consulta ao banco de dados
-$sqlBases = "SELECT latitude, longitude, codempresa, codfilial FROM bdaniel.tbfilial";
-$resultadoBases = mysql_query($sqlBases) or die(mysql_error());
+$sqlaux = "SELECT ccusto, uf_trabalho FROM bdcorp.tbfuncionario WHERE matricula = '$matEsc' LIMIT 1";
+$resultadoaux = app_query($sqlaux) or die(app_db_error());
+$rowaux = app_fetch_array($resultadoaux);
 
-// Já inicializadas acima como false
-// $mostrarOptionBase = false;
-// $mostrarOptionMatriz = false;
-//echo "<br><br><br><br><br>";
-while ($row = mysql_fetch_assoc($resultadoBases)) {
-    $latitudeBase = $row['latitude'];
-    $longitudeBase = $row['longitude'];
-    $codempresa = $row['codempresa'];
-    $codfilial = $row['codfilial'];
+if (is_array($rowaux)) {
+    $ccusto = normalizarTextoToAqui($rowaux[0] ?? ($rowaux['ccusto'] ?? ''));
+    $uftrab = strtoupper(trim(normalizarTextoToAqui($rowaux[1] ?? ($rowaux['uf_trabalho'] ?? ''))));
+}
 
-    // Mostrar dados na tela para depuração
+if ($uftrab === 'RJ') {
+    $uftrab_classificado = (stripos($ccusto, 'Claro') !== false) ? 'RJC' : 'RJI';
+} else {
+    $uftrab_classificado = $uftrab;
+}
 
-    //echo "<p>Base: Latitude=$latitudeBase, Longitude=$longitudeBase, CodEmpresa=$codempresa, CodFilial=$codfilial</p>";
+$mostrarOptionAtividade = true;
+$mostrarOptionBase = false;
+$mostrarOptionMatriz = false;
 
-    // Calcula a distância
-    $distancia = haversine($latitudeUsuario, $longitudeUsuario, $latitudeBase, $longitudeBase);
+if ($temCoordenadas) {
+    $sqlBases = "SELECT latitude, longitude, idtbempresa as codempresa, idtbfilial ascodfilial FROM bdcorp.tbfilial";
+    $resultadoBases = app_query($sqlBases) or die(app_db_error());
 
-    // Mostrar distância calculada
-    //echo "<p>Distância para base: $distancia metros</p>";
+    while ($row = app_fetch_assoc($resultadoBases)) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $latBaseRaw = trim((string)($row['latitude'] ?? ''));
+        $lonBaseRaw = trim((string)($row['longitude'] ?? ''));
+        if ($latBaseRaw === '' || $lonBaseRaw === '' || !is_numeric($latBaseRaw) || !is_numeric($lonBaseRaw)) {
+            continue;
+        }
 
-    // Verifica se está dentro do raio de 100 metros
-    if ($distancia <= 330) {
-        $mostrarOptionBase = true;
-        //echo "<p>Base dentro do raio: Latitude=$latitudeBase, Longitude=$longitudeBase</p>";
+        $codempresa = $row['codempresa'] ?? null;
+        $codfilial = $row['codfilial'] ?? null;
 
-        // Verifica se é matriz (codempresa e codfilial = 1)
-        if ((int) $codempresa === 1 && (int) $codfilial === 1) {
-            $mostrarOptionMatriz = true;
-            //echo "<p>Matriz detectada: CodEmpresa=$codempresa, CodFilial=$codfilial</p>";
+        $distancia = haversine((float)$latitude, (float)$longitude, (float)$latBaseRaw, (float)$lonBaseRaw);
+
+        if ($distancia <= 330) {
+            $mostrarOptionBase = true;
+            if ((int)$codempresa === 1 && (int)$codfilial === 1) {
+                $mostrarOptionMatriz = true;
+            }
         }
     }
 }
 
-// Verifica elegibilidade do usuário
 $mostrarMensagemNaoElegivel = !$mostrarOptionBase && !$mostrarOptionMatriz && !$mostrarOptionAtividade;
+$nomeExibicao = normalizarTextoToAqui($nome);
 ?>
 
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Tô Aqui" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
+  <title>Tô Aqui | Portal FFA</title>
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
+
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      overflow-x: hidden;
+    }
+
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
+
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
+
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+    }
+  </style>
+</head>
+
 <body class="sb-nav-fixed vsc-initialized">
-    <!--nav-->
-    <?php include "menu.php"; ?>
+  <!-- nav -->
+  <?php include "menu.php"; ?>
 
-    <div id="layoutSidenav_content">
-        <main>
-            <div class="container-fluid px-4">
-                <h1 class="h1 pt-1"> Tô aqui! </h1>
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
 
-                <p class="fs-5 fw-bold">Técnico: <?php echo $nome; ?></p>
-
-                <?php if ($mostrarMensagemNaoElegivel): ?>
-                    <div class="alert alert-danger" role="alert">
-                        Você não está elegível para nenhuma das opções disponíveis.
-                    </div>
-                    <div class="mt-4">
-                        <a href="./tecnico.php" class="btn btn-primary">Voltar</a>
-                    </div>
-                <?php else: ?>
-                    <form action="./control/toaqui.php" method="post" enctype='multipart/form-data'
-                        onsubmit="return validarMotivo();">
-                        <!-- div solicitação -->
-                        <div>
-                            <label class="form-label mb-0 fs-5" for="motivo">Motivo:</label>
-                            <div class="input-group mb-3">
-                                <span class="input-group-text">Motivo</span>
-                                <select class="form-select" name="motivo" id="motivo" required>
-                                    <option value="">Selecione o motivo</option>
-                                    <?php if ($mostrarOptionBase): ?>
-                                        <option value="base">Base</option>
-                                    <?php endif; ?>
-                                    <?php if ($mostrarOptionMatriz): ?>
-                                        <option value="matriz">Matriz</option>
-                                    <?php endif; ?>
-                                    <?php if ($mostrarOptionAtividade): ?>
-                                        <option value="atividade">Atividade</option>
-                                    <?php endif; ?>
-                                </select>
-                            </div>
-                        </div>
-
-                        <input type="hidden" value="<?php echo $latitude; ?>" name="latitude" />
-                        <input type="hidden" value="<?php echo $longitude; ?>" name="longitude" />
-
-                        <!-- div justificativa -->
-                        <div class="mb-3">
-                            <label class="form-label mb-0 fs-5" for="ijust">Observação:</label>
-                            <textarea step="0.01" rows="10" class="form-control" name="justificativa"
-                                placeholder="Escreva a justificativa"></textarea>
-                        </div>
-
-                        <?php echo "<input type='hidden' name='matricula' value='$matricula'>"; ?>
-                        <?php echo "<input type='hidden' name='uftrab' value='$uftrab_classificado'>"; ?>
-
-                        <!-- div botão confirmar -->
-                        <div class="mt-4" id='inputGroupFileAddon04'>
-                            <button class='btn btn-success' type='submit'>Confirmar</button>
-                        </div>
-                    </form>
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-map-marker-alt me-2"></i>Tô Aqui!
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Técnico: <strong><?= htmlspecialchars($nomeExibicao, ENT_QUOTES, 'UTF-8') ?></strong>
+                <?php if ($uftrab_classificado !== ''): ?>
+                  &middot; UF: <strong><?= htmlspecialchars($uftrab_classificado, ENT_QUOTES, 'UTF-8') ?></strong>
                 <?php endif; ?>
+              </p>
             </div>
-        </main>
+            <div>
+              <span class="badge bg-light text-dark px-3 py-2 rounded-pill shadow-sm">
+                <i class="fas fa-crosshairs text-primary me-1"></i>
+                <?php if ($temCoordenadas): ?>
+                  GPS: <strong><?= htmlspecialchars(number_format((float)$latitude, 5) . ', ' . number_format((float)$longitude, 5), ENT_QUOTES, 'UTF-8') ?></strong>
+                <?php else: ?>
+                  GPS: <strong>Pendente</strong>
+                <?php endif; ?>
+              </span>
+            </div>
+          </div>
 
-
-
-
-        <footer class="py-4 bg-light mt-auto">
-            <div class="container-fluid px-4">
-                <div class="d-flex align-items-center justify-content-between small">
-                    <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                    <!--<div>
-                    <a href="#">Privacy Policy</a>
-                    &middot;
-                    <a href="#">Terms &amp; Conditions</a>
-                </div>!-->
+          <!-- Status de Geolocalização (quando não há coordenadas na URL) -->
+          <?php if (!$temCoordenadas): ?>
+            <div class="card card-custom mb-3 mb-md-4" id="cardGeolocalizacao">
+              <div class="card-body p-3 p-md-4">
+                <div id="geoCarregando" class="d-flex align-items-center gap-3">
+                  <div class="spinner-border spinner-border-sm text-primary flex-shrink-0" role="status" aria-hidden="true"></div>
+                  <div>
+                    <div class="fw-semibold text-dark small">Obtendo sua localização...</div>
+                    <div class="text-muted small">Permita o acesso ao GPS do navegador para verificar proximidade de Base ou Matriz.</div>
+                  </div>
                 </div>
+
+                <div id="geoErro" class="d-none mt-2">
+                  <div class="alert alert-warning small mb-2" role="alert" id="geoMensagemErro"></div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm mobile-touch-btn px-3" id="btnRepetirGeo">
+                      <i class="fas fa-redo"></i> Tentar novamente
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-        </footer>
-    </div>
-    <script>
-        let formSubmitted = false;
+          <?php endif; ?>
 
-        function validarMotivo() {
-            if (formSubmitted) {
-                return false;
-            }
+          <?php if ($mostrarMensagemNaoElegivel): ?>
+            <div class="card card-custom mb-4">
+              <div class="card-body p-4 text-center">
+                <div class="alert alert-danger mb-3" role="alert">
+                  Você não está elegível para nenhuma das opções disponíveis.
+                </div>
+                <a href="./tecnico.php" class="btn btn-primary mobile-touch-btn px-4">
+                  <i class="fas fa-arrow-left"></i> Voltar
+                </a>
+              </div>
+            </div>
+          <?php else: ?>
+            <div class="card card-custom mb-4">
+              <div class="card-body p-3 p-md-4">
+                <form id="formToAqui" action="./control/toaqui.php" method="post" enctype="multipart/form-data" onsubmit="return validarMotivo();">
+                  <div class="mb-3">
+                    <label class="form-label" for="motivo">
+                      Motivo <span class="text-danger">*</span>
+                    </label>
+                    <div class="input-group">
+                      <span class="input-group-text">Motivo</span>
+                      <select class="form-select mobile-touch-input" name="motivo" id="motivo" required>
+                        <option value="">Selecione o motivo</option>
+                        <?php if ($mostrarOptionBase): ?>
+                          <option value="base">Base</option>
+                        <?php endif; ?>
+                        <?php if ($mostrarOptionMatriz): ?>
+                          <option value="matriz">Matriz</option>
+                        <?php endif; ?>
+                        <?php if ($mostrarOptionAtividade): ?>
+                          <option value="atividade">Atividade</option>
+                        <?php endif; ?>
+                      </select>
+                    </div>
+                  </div>
 
-            const motivo = document.getElementById('motivo').value;
-            const submitButton = document.querySelector('button[type="submit"]');
+                  <input type="hidden" id="campoLatitude" value="<?= htmlspecialchars((string)$latitude, ENT_QUOTES, 'UTF-8') ?>" name="latitude" />
+                  <input type="hidden" id="campoLongitude" value="<?= htmlspecialchars((string)$longitude, ENT_QUOTES, 'UTF-8') ?>" name="longitude" />
+                  <input type="hidden" name="matricula" value="<?= htmlspecialchars((string)$matricula, ENT_QUOTES, 'UTF-8') ?>" />
+                  <input type="hidden" name="uftrab" value="<?= htmlspecialchars($uftrab_classificado, ENT_QUOTES, 'UTF-8') ?>" />
 
-            // Desabilita o botão imediatamente
-            submitButton.disabled = true;
-            submitButton.textContent = 'Enviando...';
+                  <div class="mb-3">
+                    <label class="form-label" for="ijust">Observação</label>
+                    <textarea rows="5" class="form-control" name="justificativa" id="ijust" placeholder="Escreva a justificativa"></textarea>
+                  </div>
 
-            if (motivo === "") {
-                alert("Por favor, selecione um motivo antes de enviar.");
-                submitButton.disabled = false;
-                submitButton.textContent = 'Confirmar';
-                return false;
-            }
+                  <div class="mt-3">
+                    <button class="btn btn-success mobile-touch-btn px-4 w-100 w-sm-auto" type="submit" id="btnConfirmarToAqui">
+                      <i class="fas fa-check"></i> Confirmar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <?php endif; ?>
 
-            formSubmitted = true;
-            return true;
+        </div>
+      </div>
+    </main>
+
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <?php
+  if (isset($conexao)) {
+      app_db_close($conexao);
+  }
+  ?>
+
+  <script>
+    let formSubmitted = false;
+
+    function validarMotivo() {
+      if (formSubmitted) {
+        return false;
+      }
+
+      const motivoEl = document.getElementById('motivo');
+      const submitButton = document.getElementById('btnConfirmarToAqui') || document.querySelector('button[type="submit"]');
+      const motivo = motivoEl ? motivoEl.value : '';
+
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Enviando...';
+      }
+
+      if (motivo === '') {
+        alert('Por favor, selecione um motivo antes de enviar.');
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = 'Confirmar';
         }
-    </script>
+        return false;
+      }
 
-    <script>
-        //função para formatar
-        function formatarMoeda() {
-            var elemento = document.getElementById('ivalor');
-            var valor = elemento.value;
+      formSubmitted = true;
+      return true;
+    }
 
+    (function () {
+      const temCoordenadas = <?= $temCoordenadas ? 'true' : 'false' ?>;
+      if (temCoordenadas) return;
 
-            valor = valor + '';
-            valor = parseInt(valor.replace(/[\D]+/g, ''));
-            valor = valor + '';
-            valor = valor.replace(/([0-9]{2})$/g, ",$1");
+      const boxCarregando = document.getElementById('geoCarregando');
+      const boxErro = document.getElementById('geoErro');
+      const msgErro = document.getElementById('geoMensagemErro');
+      const btnRepetir = document.getElementById('btnRepetirGeo');
 
-            if (valor.length > 6) {
-                valor = valor.replace(/([0-9]{3}),([0-9]{2}$)/g, ".$1,$2");
-            }
+      function mostrarErroGeo(mensagem) {
+        if (boxCarregando) boxCarregando.classList.add('d-none');
+        if (msgErro) msgErro.textContent = mensagem;
+        if (boxErro) boxErro.classList.remove('d-none');
+      }
 
-            elemento.value = valor;
-            if (valor == 'NaN') elemento.value = '';
+      function solicitarLocalizacao() {
+        if (boxErro) boxErro.classList.add('d-none');
+        if (boxCarregando) boxCarregando.classList.remove('d-none');
 
+        if (!navigator.geolocation) {
+          mostrarErroGeo('Geolocalização não é suportada pelo seu navegador. Você ainda pode registrar "Atividade".');
+          return;
         }
-    </script>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"
-        crossorigin="anonymous"></script>
-    <script src="src/js/scripts.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-    <script src="assets/demo/chart-area-demo.js"></script>
-    <script src="assets/demo/chart-bar-demo.js"></script>
-    <script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
-    <script src="src/js/datatables-simple-demo.js"></script>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
+        navigator.geolocation.getCurrentPosition(
+          function (position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const url = new URL(window.location.href);
+            url.searchParams.set('latitude', lat);
+            url.searchParams.set('longitude', lon);
+            window.location.replace(url.toString());
+          },
+          function (error) {
+            mostrarErroGeo('Não foi possível obter a localização: ' + error.message + '. Você ainda pode registrar "Atividade".');
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+          }
+        );
+      }
+
+      if (btnRepetir) {
+        btnRepetir.addEventListener('click', solicitarLocalizacao);
+      }
+
+      document.addEventListener('DOMContentLoaded', solicitarLocalizacao);
+    })();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
 </body>
 
 </html>

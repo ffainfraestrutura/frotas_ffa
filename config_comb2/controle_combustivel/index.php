@@ -15,7 +15,7 @@ $sql_combustivel = "SELECT
                             LEFT JOIN
                         bdcombustivel.tbconfiguracoes_funcionarios cf ON c.matricula = cf.matricula
                             JOIN
-                        bdaniel.tbfuncionario f ON f.matricula = c.matricula
+                        bdcorp.tbfuncionario f ON f.matricula = c.matricula
                             AND f.status != 'demitido'
                             JOIN
                         tbveiculo v ON v.placa = c.placaassoc
@@ -25,7 +25,7 @@ $sql_combustivel = "SELECT
                             AND c.nome NOT IN ('' , 'ABC')
                     GROUP BY c.nome
                     ORDER BY nome";
-$condutores = $pdo->query($sql_combustivel)->fetchAll(PDO::FETCH_ASSOC);
+$condutores = app_query_strict($pdo, $sql_combustivel)->fetchAll(PDO::FETCH_ASSOC);
 
 $sql_tipo_veiculo = "SELECT DISTINCT
                             (categoria)
@@ -33,18 +33,20 @@ $sql_tipo_veiculo = "SELECT DISTINCT
                             tbveiculo
                         WHERE
                             categoria != ''";
-$tipo_veiculo = $pdo->query($sql_tipo_veiculo)->fetchAll(PDO::FETCH_ASSOC);
+$tipo_veiculo = app_query_strict($pdo, $sql_tipo_veiculo)->fetchAll(PDO::FETCH_ASSOC);
 
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $max_cota_diaria = filter_input(INPUT_POST, 'max_cota_diaria', FILTER_SANITIZE_STRING);
-    $min_cota_diaria = filter_input(INPUT_POST, 'min_cota_diaria', FILTER_SANITIZE_STRING);
+    $max_cota_diaria = filter_input(INPUT_POST, 'max_cota_diaria', FILTER_VALIDATE_FLOAT);
+    $min_cota_diaria = filter_input(INPUT_POST, 'min_cota_diaria', FILTER_VALIDATE_FLOAT);
     $max_cota_semanal = filter_input(INPUT_POST, 'max_cota_semanal', FILTER_VALIDATE_INT);
     $min_cota_semanal = filter_input(INPUT_POST, 'min_cota_semanal', FILTER_VALIDATE_INT);
-    $tipo_veiculo = filter_input(INPUT_POST, 'tipoVeiculo', FILTER_SANITIZE_STRING);
+    $tipo_veiculo = filter_input(INPUT_POST, 'tipoVeiculo', FILTER_VALIDATE_REGEXP, ['options' => ['regexp' => '/\A[\p{L}\p{N}\s().,\/+\-]{1,80}\z/u']]);
 
-    try {
-        $stmt = $pdo->prepare("UPDATE bdcombustivel.tbconfiguracoes_funcionarios cf
+if ($max_cota_diaria === false || $max_cota_diaria === null || $min_cota_diaria === false || $min_cota_diaria === null || $max_cota_semanal === false || $max_cota_semanal === null || $min_cota_semanal === false || $min_cota_semanal === null || $tipo_veiculo === false || $tipo_veiculo === null) { http_response_code(400); exit('Informe valores válidos.'); }
+
+        try {
+        $stmt = app_prepare_strict($pdo, "UPDATE bdcombustivel.tbconfiguracoes_funcionarios cf
                                                 JOIN
                                             tbcondutor c ON c.matricula = cf.matricula
                                                 JOIN
@@ -56,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                             limite_inferior_semanal_cota = ?
                                         WHERE
                                             v.categoria = ?");
-        $stmt->execute([$max_cota_diaria, $min_cota_diaria, $max_cota_semanal, $min_cota_semanal, $tipo_veiculo]);
+        app_stmt_execute($stmt, [$max_cota_diaria, $min_cota_diaria, $max_cota_semanal, $min_cota_semanal, $tipo_veiculo]);
 
         $_SESSION['sucesso'] = "Informações do condutor atualizadas com sucesso!";
         header('Location: index.php');

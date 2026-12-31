@@ -8,14 +8,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo=$_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -84,11 +84,11 @@ header("Content-type: text/html; charset=utf-8");
             <!-- div identificação -->
             <div>              
               <?php 
-              $sql = "SELECT matricula, nome FROM bdaniel.tbfuncionario WHERE matricula = '".$matcondutor."';";
+              $sql = "SELECT matricula, nome FROM bdcorp.tbfuncionario WHERE matricula = '".$matcondutor."';";
 
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                  $nomecondutor = utf8_encode($row['nome']);
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                  $nomecondutor = ($row['nome']);
                   $matcondutor = $row['matricula'];
                 }
 

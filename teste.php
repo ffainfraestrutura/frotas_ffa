@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/config/bootstrap.php';
+
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 $data = date('Y-m-d H:i:s', strtotime('2023-08-21 23:55:00'));
@@ -8,12 +10,12 @@ $hoje = date('Y-m-d',strtotime("$data"));
 $mes = date('m',strtotime("$data"));
 $ano = date('Y',strtotime("$data"));
 $diasmes = date('t',strtotime("$data"));
-$mesesc = strftime('%B',strtotime("$data"));
-$semesc = strftime('%A',strtotime("$data"));
-if (strftime($data . '%A') == "domingo" ){
+$mesesc = app_strftime('%B',strtotime("$data"));
+$semesc = app_strftime('%A',strtotime("$data"));
+if (app_strftime($data . '%A') == "domingo" ){
 	$segunda = date('Y-m-d', strtotime($data . 'last monday'));
 	$domingo = date('Y-m-d');
-} elseif (strftime($data . '%A') == "segunda") {
+} elseif (app_strftime($data . '%A') == "segunda") {
 	$segunda = date('Y-m-d');
 	$domingo = date('Y-m-d', strtotime($data . 'next sunday'));
 } else {

@@ -9,7 +9,7 @@ $sql_combustivel = "SELECT
                         *
                     FROM
                         bdcombustivel.tbconfiguracoes_cargo;";
-$limites = $pdo->query($sql_combustivel)->fetchAll(PDO::FETCH_ASSOC);
+$limites = app_query_strict($pdo, $sql_combustivel)->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>

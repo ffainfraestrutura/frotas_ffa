@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 date_default_timezone_set('America/Sao_Paulo');
 //header('Content-type: text/html; charset=ISO-8859-1');
 include_once"../../func/log.php";
@@ -9,8 +11,8 @@ $hoje = date('Y-m-d H:i:s');
 
 $idtbfornecedor = $_POST['idtbfornecedor'];
 
-$nomefant= utf8_decode($_POST['nomefant']);
-$razsocial=utf8_decode($_POST['razsocial']);
+$nomefant= app_utf8_to_latin1($_POST['nomefant']);
+$razsocial=app_utf8_to_latin1($_POST['razsocial']);
 $cnpj = $_POST['cnpj'];
 $iestadual = $_POST['iestadual'];
 $imunicipal = $_POST['imunicipal'];
@@ -18,12 +20,12 @@ $tipo = $_POST['tipo'];
 $telefone1 = $_POST['telefone1'];
 $telefone2 = $_POST['telefone2'];
 $email = $_POST['email'];
-$contato = utf8_decode($_POST['contato']);
-$endereco = utf8_decode($_POST['endereco']);
-$complemento = utf8_decode($_POST['complemento']);
+$contato = app_utf8_to_latin1($_POST['contato']);
+$endereco = app_utf8_to_latin1($_POST['endereco']);
+$complemento = app_utf8_to_latin1($_POST['complemento']);
 $cep = $_POST['cep'];
-$bairro = utf8_decode($_POST['bairro']);
-$cidade = utf8_decode($_POST['cidade']);
+$bairro = app_utf8_to_latin1($_POST['bairro']);
+$cidade = app_utf8_to_latin1($_POST['cidade']);
 $estado = $_POST['estado'];
 $matr_autor = $_POST['matr_autor'];
 
@@ -38,7 +40,7 @@ $sql1 = "UPDATE bdfrota.tbfornecedor SET tipo = '".$tipo."', fantasia = '".$nome
 
 //$sql1 = "UPDATE bdfrota.tbfornecedor SET fantasia = '$nomefant' WHERE idtbfornecedor = '$idtbfornecedor';";
 
-$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 $acao='Editou fornecedor';

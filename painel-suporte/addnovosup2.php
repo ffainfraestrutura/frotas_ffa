@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -20,22 +20,22 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 
-/*$sql="SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matricula'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+/*$sql="SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matricula'";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
     $ccusto=$row[0];*/
 
 $sql = "SELECT 
                                                         f.matricula, f.nome 
                                                     FROM
-                                                        bdaniel.tbfuncionario f
+                                                        bdcorp.tbfuncionario f
                                                             JOIN
-                                                        bdfrota.tbusuario u ON u.matricula = f.matricula
+                                                        bdcorp.tbusuario u ON u.matricula = f.matricula
                                                             AND u.perfil <= 1
                                                             AND f.status != 'demitido'
                                                             AND f.cargo LIKE '%supervisor%'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$rows = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die(app_db_error());
+$rows = app_fetch_array($resultado);
 
 ?>
 

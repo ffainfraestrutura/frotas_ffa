@@ -1,13 +1,13 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '3') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -140,7 +140,7 @@ header("Content-type: text/html; charset=utf-8");
          * Volta ao menu principal
          */
         function voltarMenuPrincipal() {
-            window.location.href = 'https://ffa.painel-telecom.com:4242/frotas/gerenciar-equipe-adm.php';
+            window.location.href = 'https://ffa.frotas.painel-telecom.com/gerenciar-equipe-adm.php';
         }
     </script>
 

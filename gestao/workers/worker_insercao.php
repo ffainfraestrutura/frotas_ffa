@@ -23,8 +23,8 @@ $pdo = Database::getConnection();
 
 $lockName = 'insercao_' . $execucaoId;
 
-$stmtLock = $pdo->prepare("SELECT GET_LOCK(:nome, 0)");
-$stmtLock->execute([':nome' => $lockName]);
+$stmtLock = app_prepare_strict($pdo, "SELECT GET_LOCK(:nome, 0)");
+app_stmt_execute($stmtLock, [':nome' => $lockName]);
 
 if ((int) $stmtLock->fetchColumn() !== 1) {
     exit("Já existe um worker processando esta execução.\n");
@@ -44,9 +44,9 @@ function atualizarSaldoTecnico(
           AND status_insercao IN ('PENDENTE', 'PROCESSANDO', 'ERRO')
     ";
 
-    $stmt = $pdo->prepare($sql);
+    $stmt = app_prepare_strict($pdo, $sql);
 
-    $stmt->execute([
+    app_stmt_execute($stmt, [
         ':status' => $status,
         ':matricula' => $matricula,
         ':data_referencia' => $dataReferencia
@@ -84,24 +84,23 @@ function registrarResultado(
                 : null,
             $mensagem
         );
-
     } catch (Throwable $e) {
         error_log(
             '[WORKER] Falha ao registrar log do item ' .
-            $item['id'] . ': ' . $e->getMessage()
+                $item['id'] . ': ' . $e->getMessage()
         );
     }
 }
 
 try {
-    $stmt = $pdo->prepare("
+    $stmt = app_prepare_strict($pdo, "
         SELECT id, data_referencia, status
         FROM tb_execucao_insercao
         WHERE id = :id
         LIMIT 1
     ");
 
-    $stmt->execute([':id' => $execucaoId]);
+    app_stmt_execute($stmt, [':id' => $execucaoId]);
     $execucao = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$execucao) {
@@ -114,14 +113,14 @@ try {
 
     $dataReferencia = $execucao['data_referencia'];
 
-    $stmt = $pdo->prepare("
+    $stmt = app_prepare_strict($pdo, "
         UPDATE tb_execucao_insercao
         SET status = 'PROCESSANDO',
             iniciado_em = COALESCE(iniciado_em, NOW())
         WHERE id = :id
     ");
 
-    $stmt->execute([':id' => $execucaoId]);
+    app_stmt_execute($stmt, [':id' => $execucaoId]);
 
     echo "[INICIO] Execução {$execucaoId} - Referência {$dataReferencia}\n";
 
@@ -132,7 +131,7 @@ try {
          */
         $pdo->beginTransaction();
 
-        $stmt = $pdo->prepare("
+        $stmt = app_prepare_strict($pdo, "
             SELECT
                 id,
                 matricula,
@@ -148,7 +147,7 @@ try {
             FOR UPDATE
         ");
 
-        $stmt->execute([':execucao_id' => $execucaoId]);
+        app_stmt_execute($stmt, [':execucao_id' => $execucaoId]);
         $item = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$item) {
@@ -156,7 +155,7 @@ try {
             break;
         }
 
-        $stmt = $pdo->prepare("
+        $stmt = app_prepare_strict($pdo, "
             UPDATE tb_execucao_insercao_item
             SET status = 'PROCESSANDO',
                 tentativas = tentativas + 1,
@@ -165,7 +164,7 @@ try {
             WHERE id = :id
         ");
 
-        $stmt->execute([':id' => $item['id']]);
+        app_stmt_execute($stmt, [':id' => $item['id']]);
 
         /*
          * Técnicos possuem registro correspondente em tbsaldo.
@@ -180,20 +179,20 @@ try {
             );
 
             if (!$atualizou) {
-                $pdo->prepare("
+                app_query_strict($pdo, "
                     UPDATE tb_execucao_insercao_item
                     SET status = 'ERRO',
                         mensagem = 'Saldo do técnico não está pendente ou não foi encontrado.',
                         finalizado_em = NOW()
                     WHERE id = :id
-                ")->execute([':id' => $item['id']]);
+                ", [':id' => $item['id']]);
 
-                $pdo->prepare("
+                app_query_strict($pdo, "
                     UPDATE tb_execucao_insercao
                     SET processados = processados + 1,
                         erros = erros + 1
                     WHERE id = :id
-                ")->execute([':id' => $execucaoId]);
+                ", [':id' => $execucaoId]);
 
                 $pdo->commit();
 
@@ -230,24 +229,11 @@ try {
         $integracao = 'TICKETLOG';
 
         try {
-            if (!in_array($uf, ['RJ', 'ES', ''], true)) {
-                $resultado = [
-                    'sucesso' => false,
-                    'http_code' => null,
-                    'etapa' => 'VALIDACAO_UF',
-                    'mensagem' => "UF {$uf} não possui integração habilitada neste momento.",
-                    'resultado_indeterminado' => false
-                ];
 
-                $integracao = 'SISTEMA';
-
-            } else {
-                $resultado = ticketlogProcessarCartao(
-                    $placa,
-                    $valor
-                );
-            }
-
+            $resultado = ticketlogProcessarCartao(
+                $placa,
+                $valor
+            );
         } catch (Throwable $e) {
             $resultado = [
                 'sucesso' => false,
@@ -267,7 +253,7 @@ try {
          */
         $pdo->beginTransaction();
 
-        $stmt = $pdo->prepare("
+        $stmt = app_prepare_strict($pdo, "
             UPDATE tb_execucao_insercao_item
             SET status = :status,
                 mensagem = :mensagem,
@@ -281,7 +267,7 @@ try {
             $mensagem = '[RESULTADO INDETERMINADO] ' . $mensagem;
         }
 
-        $stmt->execute([
+        app_stmt_execute($stmt, [
             ':status' => $status,
             ':mensagem' => $mensagem,
             ':id' => $item['id']
@@ -300,12 +286,12 @@ try {
             ? 'sucessos'
             : 'erros';
 
-        $pdo->prepare("
+        app_query_strict($pdo, "
             UPDATE tb_execucao_insercao
             SET processados = processados + 1,
                 {$colunaContador} = {$colunaContador} + 1
             WHERE id = :id
-        ")->execute([':id' => $execucaoId]);
+        ", [':id' => $execucaoId]);
 
         $pdo->commit();
 
@@ -325,7 +311,7 @@ try {
      * Confere se existem itens pendentes ou abandonados
      * em PROCESSANDO antes de encerrar a execução.
      */
-    $stmt = $pdo->prepare("
+    $stmt = app_prepare_strict($pdo, "
         SELECT
             SUM(status = 'PENDENTE') AS pendentes,
             SUM(status = 'PROCESSANDO') AS processando,
@@ -334,7 +320,7 @@ try {
         WHERE execucao_id = :id
     ");
 
-    $stmt->execute([':id' => $execucaoId]);
+    app_stmt_execute($stmt, [':id' => $execucaoId]);
     $contadores = $stmt->fetch(PDO::FETCH_ASSOC);
 
     $pendentes = (int) ($contadores['pendentes'] ?? 0);
@@ -346,25 +332,23 @@ try {
             ? 'CONCLUIDO_COM_ERROS'
             : 'CONCLUIDO';
 
-        $stmt = $pdo->prepare("
+        $stmt = app_prepare_strict($pdo, "
             UPDATE tb_execucao_insercao
             SET status = :status,
                 finalizado_em = NOW()
             WHERE id = :id
         ");
 
-        $stmt->execute([
+        app_stmt_execute($stmt, [
             ':status' => $statusFinal,
             ':id' => $execucaoId
         ]);
 
         echo "[FINALIZADO] Execução {$execucaoId}: {$statusFinal}\n";
-
     } else {
         echo "[ATENCAO] Existem itens pendentes ou em processamento. " .
             "A execução permanecerá aberta.\n";
     }
-
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
@@ -372,14 +356,13 @@ try {
 
     error_log(
         '[WORKER INSERCAO] Execução ' .
-        $execucaoId . ': ' . $e->getMessage()
+            $execucaoId . ': ' . $e->getMessage()
     );
 
     echo "[ERRO FATAL] " . $e->getMessage() . "\n";
 
     exit(1);
-
 } finally {
-    $stmt = $pdo->prepare("SELECT RELEASE_LOCK(:nome)");
-    $stmt->execute([':nome' => $lockName]);
+    $stmt = app_prepare_strict($pdo, "SELECT RELEASE_LOCK(:nome)");
+    app_stmt_execute($stmt, [':nome' => $lockName]);
 }

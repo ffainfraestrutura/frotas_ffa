@@ -1,6 +1,6 @@
 <?php //lista todos arquivos do diretório origem e move para a pasta destino (um arquivo de cada vez, em lopping)
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 include "../conecta03.php";
 
@@ -42,11 +42,11 @@ while($arquivo = $diretorio -> read()){
     //print "- $matricula <hr>";
 
     $sql="SELECT doc1 FROM bdfrota.tbcnh WHERE matricula='$matricula';";
-    $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-    $row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+    $resultado = app_query($con, $sql) or die(app_db_error($con));
+    $row = app_fetch_array($resultado, PDO::FETCH_BOTH);
       $doc1 = $row['doc1'];
 
-    $linhas = mysqli_num_rows($resultado);
+    $linhas = app_num_rows($resultado);
 
     //print "- $sql<hr>";
 
@@ -56,7 +56,7 @@ while($arquivo = $diretorio -> read()){
         //print "- $matricula $doc1<hr>";
 
         $sql2 = "UPDATE bdfrota.tbcnh SET doc1='$caminho' WHERE matricula='$matricula';";
-        $resultado = mysqli_query($con, $sql2) or die(mysqli_error($con));
+        $resultado = app_query($con, $sql2) or die(app_db_error($con));
 
 
         print "- $sql2<hr>";

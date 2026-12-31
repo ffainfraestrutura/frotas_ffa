@@ -4,7 +4,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -12,7 +12,7 @@ $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
 // Validação de sessão - redireciona se não estiver logado
-if ($perfil == null) {
+if ($perfil === null) {
   echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
   exit();
 }
@@ -144,14 +144,14 @@ header("Content-type: text/html; charset=utf-8");
                   <option value="">Selecione um Centro de Custo</option>
                   <?php
                   $sqlCcusto = "SELECT DISTINCT UPPER(TRIM(ccusto)) as ccusto_limpo
-                                FROM bdaniel.tbfuncionario 
+                                FROM bdcorp.tbfuncionario 
                                 WHERE ccusto IS NOT NULL 
                                 AND ccusto != ''
                                 AND ccusto NOT REGEXP '^[0-9]'
                                 AND status = 'Ativo'
                                 ORDER BY ccusto_limpo";
-                  $resultadoCcusto = mysql_query($sqlCcusto) or die(mysql_error());
-                  while ($rowCcusto = mysql_fetch_array($resultadoCcusto)) {
+                  $resultadoCcusto = app_query($sqlCcusto) or die(app_db_error());
+                  while ($rowCcusto = app_fetch_array($resultadoCcusto)) {
                     $ccustoItem = $rowCcusto[0]; // Já vem em maiúscula do banco
                     // Verificar novamente se não começa com número após o trim
                     if (!preg_match('/^[0-9]/', $ccustoItem) && !empty($ccustoItem)) {
@@ -178,9 +178,9 @@ header("Content-type: text/html; charset=utf-8");
           // Mostrar aviso de filtro aplicado
           if ($mattec <> '' && $dataSelecionada <> '') {
             // Buscar nome do funcionário
-            $sql = "SELECT nome FROM bdfrota.tbusuario WHERE matricula = '$mattec'";
-            $resultado = mysql_query($sql);
-            $row = mysql_fetch_array($resultado);
+            $sql = "SELECT nome FROM bdcorp.tbusuario WHERE matricula = '$mattec'";
+            $resultado = app_query($sql);
+            $row = app_fetch_array($resultado);
             $nomeFuncFiltro = $row[0];
             $dataFormatadaFiltro = date('d/m/Y', strtotime($dataSelecionada));
             
@@ -216,8 +216,8 @@ header("Content-type: text/html; charset=utf-8");
         } elseif ($ccustoSelecionado <> '' && $dataSelecionada <> '') {
           // Se um centro de custo foi selecionado, buscar todos os funcionários
           $sqlFuncs = "SELECT DISTINCT f.matricula, u.nome 
-                       FROM bdaniel.tbfuncionario f
-                       INNER JOIN bdfrota.tbusuario u ON f.matricula = u.matricula
+                       FROM bdcorp.tbfuncionario f
+                       INNER JOIN bdcorp.tbusuario u ON f.matricula = u.matricula
                        WHERE UPPER(TRIM(f.ccusto)) = UPPER('$ccustoSelecionado')
                        AND f.status = 'Ativo'
                        AND f.matricula IS NOT NULL 
@@ -231,8 +231,8 @@ header("Content-type: text/html; charset=utf-8");
                        AND f.matricula NOT IN ('000000', '111111', '222222', '333333', '444444', '555555', '666666', '777777', '888888', '999999')
                        AND f.matricula NOT REGEXP '^(.)\\1{5}$'
                        ORDER BY u.nome";
-          $resultFuncs = mysql_query($sqlFuncs) or die(mysql_error());
-          while ($rowFunc = mysql_fetch_array($resultFuncs)) {
+          $resultFuncs = app_query($sqlFuncs) or die(app_db_error());
+          while ($rowFunc = app_fetch_array($resultFuncs)) {
             $funcionariosParaExibir[] = $rowFunc[0];
           }
         }
@@ -254,11 +254,11 @@ header("Content-type: text/html; charset=utf-8");
           
           // Buscar informações do funcionário
           $sqlInfoFunc = "SELECT u.nome, f.ccusto 
-                          FROM bdfrota.tbusuario u
-                          LEFT JOIN bdaniel.tbfuncionario f ON u.matricula = f.matricula
+                          FROM bdcorp.tbusuario u
+                          LEFT JOIN bdcorp.tbfuncionario f ON u.matricula = f.matricula
                           WHERE u.matricula = '$mattec'";
-          $resultInfoFunc = mysql_query($sqlInfoFunc) or die(mysql_error());
-          $rowInfoFunc = mysql_fetch_array($resultInfoFunc);
+          $resultInfoFunc = app_query($sqlInfoFunc) or die(app_db_error());
+          $rowInfoFunc = app_fetch_array($resultInfoFunc);
           $nomeFuncionarioAtual = $rowInfoFunc[0];
           $ccustoFuncionarioAtual = $rowInfoFunc[1];
           
@@ -275,9 +275,9 @@ header("Content-type: text/html; charset=utf-8");
             $nomeDiaSemana = $nomesDiasDaSemana[$diaSemanaNumero];
             
             // Buscar informações do funcionário para determinar a tabela
-            $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$mattec' AND status = 'Ativo'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$mattec' AND status = 'Ativo'";
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $nome = $row[0];
             $ccusto = $row[1];
 
@@ -328,9 +328,9 @@ header("Content-type: text/html; charset=utf-8");
                   <tbody>";
 
               $sql = "SELECT endereco, bairro, cidade, data, eta, numero_de_ordem, ROUND(kmrota,1), motivo, foratoa, latitude, longitude, $id FROM $tabela where matricula = '$mattec' and data = '$dataDia' group by eta order by data, eta";
-              $resultado = mysql_query($sql) or die(mysql_error());
+              $resultado = app_query($sql) or die(app_db_error());
 
-              while ($row = mysql_fetch_array($resultado)) {
+              while ($row = app_fetch_array($resultado)) {
                 $data = $row[3];
                 $datac = explode(" ", $data);
                 $datat = $datac[0];
@@ -356,7 +356,7 @@ header("Content-type: text/html; charset=utf-8");
 
                 $endcomp = "$endereco $bairro $cidade";
                 if (!mb_detect_encoding($endcomp, 'UTF-8', true)) {
-                  $endcomp = utf8_encode("$endereco $bairro $cidade");
+                  $endcomp = ("$endereco $bairro $cidade");
                 }
 
                 echo "<tr class='rota-row' data-id='$idtbos' data-tabela='$tabela'>
@@ -389,8 +389,8 @@ header("Content-type: text/html; charset=utf-8");
             } // Fim do if para mostrar detalhes
 
             $sql = "SELECT ROUND(kmsrodados,1) FROM bdfrota.tbkmrodadosdia where matricula = '$mattec' and dia = '$dataDia'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $kmsrodados = $row[0];
 
             // Mostrar linhas de ALMOÇO e edições APENAS para funcionário único
@@ -412,9 +412,9 @@ header("Content-type: text/html; charset=utf-8");
               }
 
               $sql = "SELECT kmsedit, posneg, matop, motivo FROM bdfrota.tbkmdiarioedit where matricula = '$mattec' and dataedit = '$dataDia'";
-              $resultado = mysql_query($sql) or die(mysql_error());
-              if (mysql_num_rows($resultado) >= 1) {
-                $row = mysql_fetch_array($resultado);
+              $resultado = app_query($sql) or die(app_db_error());
+              if (app_num_rows($resultado) >= 1) {
+                $row = app_fetch_array($resultado);
                 $kmsedit = $row[0];
                 $posneg = $row[1];
                 if ($posneg == 1) {
@@ -455,9 +455,9 @@ header("Content-type: text/html; charset=utf-8");
             } else {
               // Para múltiplos funcionários, apenas calcular total sem exibir detalhes
               $sql = "SELECT kmsedit, posneg FROM bdfrota.tbkmdiarioedit where matricula = '$mattec' and dataedit = '$dataDia'";
-              $resultado = mysql_query($sql) or die(mysql_error());
-              if (mysql_num_rows($resultado) >= 1) {
-                $row = mysql_fetch_array($resultado);
+              $resultado = app_query($sql) or die(app_db_error());
+              if (app_num_rows($resultado) >= 1) {
+                $row = app_fetch_array($resultado);
                 $kmsedit = $row[0];
                 $posneg = $row[1];
                 if ($posneg == 1) {

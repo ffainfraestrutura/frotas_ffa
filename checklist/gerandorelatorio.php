@@ -1,58 +1,29 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-
-include"../conecta03.php";
-//include_once"./func/log.php";
-header("Content-type: text/html; charset=utf-8");
-
-$nome1 = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
+require_once __DIR__ . '/../config/session.php';
+if (empty($_SESSION['matricula']) || !isset($_SESSION['perfil'])) {
+    header('Location: ../index.php');
+    exit;
+}
+require __DIR__ . '/../conecta03.php';
+header('Content-type: text/html; charset=utf-8');
+$nome1 = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-
-if(empty($matricula1)){
-  $matricula1 = $_POST['matcond'];
-
-  $sqla = "SELECT * FROM bdfrota.tbusuario WHERE matricula = '$matricula1' ;";
-  $resultadoa = mysqli_query($con, $sqla) or die(mysqli_error($con));
-
- $rowa = mysqli_fetch_array($resultadoa, MYSQLI_ASSOC);
-    $usuariof = $rowa['matricula'];
-    $nome1 = $rowa['nome'];
-    $perfil = $rowa['perfil'];
-
-
+$idtbvistoria = filter_var($_POST['idtbvistoria'] ?? $_GET['id'] ?? $_GET['idtbvistoria'] ?? null, FILTER_VALIDATE_INT);
+if (!$idtbvistoria || $idtbvistoria < 1) {
+    http_response_code(400);
+    exit('Informe uma vistoria válida para gerar o relatório.');
 }
-
-if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
-} /*elseif ($perfil <> '0'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
-}*/
-
-$_SESSION['perfil'] = $perfil;
-$_SESSION['matricula'] = $matricula1;
-$_SESSION['nome'] = $nome1;
-$_SESSION['usuario'] = $usuariof;
-
-$data = date('d/m/Y h:i:s');
-
-$link=$_SERVER['REQUEST_URI'];
-
-if(strpos($link, "=") !== false){
-  $idtbvistoria = $_GET['id'];
-} else {
-  $idtbvistoria = $_POST['idtbvistoria'];
-  $datavistoria=$_POST['datavistoria'];
-  $placaveic = $_POST['placa'];
-}
-
-if(strpos($placaveic, "-") !== false){
-  $placacorreta = str_replace("-", "", $placaveic);
-} else {
-  $placacorreta = str_replace(" ", "", $placaveic);
-}
+$consulta = app_query($con, 'SELECT placa, datavistoria FROM bdfrota.tbvistoria WHERE idtbvistoria = ?', [$idtbvistoria]);
+if (!$consulta) { http_response_code(500); exit('Não foi possível consultar a vistoria.'); }
+$vistoria = app_fetch_array($consulta, PDO::FETCH_ASSOC);
+if (!$vistoria) { http_response_code(404); exit('Vistoria não encontrada.'); }
+$placaveic = (string)($vistoria['placa'] ?? '');
+$datavistoria = (string)($vistoria['datavistoria'] ?? '');
+$placacorreta = str_replace(['-', ' '], '', $placaveic);
+$data = date('d/m/Y H:i:s');
 
 ?>
 
@@ -76,7 +47,7 @@ if(strpos($placaveic, "-") !== false){
   <link href="src/vendor/select2/select2.min.css" rel="stylesheet" media="all">
   <link href="src/vendor/datepicker/daterangepicker.css" rel="stylesheet" media="all">-->
 
-  <!-- Bootstrap core CSS 
+  <!-- Bootstrap core CSS
   <link href="src/index_files/bootstrap.css" rel="stylesheet">-->
 
   <!-- Custom styles for this template -->
@@ -168,13 +139,13 @@ if(strpos($placaveic, "-") !== false){
         <!-- div tabela informações do condutor-->
         <div>
         <?php
-        
+
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA - matricula= '$matricula1' AND datavistoria='$datavistoria';
         $sql1 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria'";
-        
-        $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
 
-        while($row = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+        $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
+
+        while($row = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
           $nome = $row['nome'];
           $matricula = $row['matricula'];
           $cpf = $row['cpf'];
@@ -182,17 +153,19 @@ if(strpos($placaveic, "-") !== false){
           $categoriacnh = $row['categoriacnh'];
           $validadecnh = $row['validadecnh'];
           $statusveic= $row['statusveic'];
-          
 
-          $validadecnh1 = explode(" ",$validadecnh);
-          $validadecnh2 = explode("-",$validadecnh1[0]);
-          $validadecnhreal = $validadecnh2[2] . "/" .$validadecnh2[1] . "/" .$validadecnh2[0];
+
+          $validadecnhreal = '';
+          if (is_string($validadecnh) && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $validadecnh, $partes)
+              && checkdate((int)$partes[2], (int)$partes[3], (int)$partes[1])) {
+              $validadecnhreal = $partes[3] . '/' . $partes[2] . '/' . $partes[1];
+          }
 
           //tratando status do veiculo
           $sql5="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusveic';";
-          $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-          $row5=mysqli_fetch_array($resultado5, MYSQLI_BOTH);
-            $statusveic = $row5[0];
+          $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+          $row5=app_fetch_array($resultado5, PDO::FETCH_BOTH);
+            $statusveic = $row5[0] ?? '';
 
         }
 
@@ -222,17 +195,17 @@ if(strpos($placaveic, "-") !== false){
                 <tr>
                   <th> CNH: </th>
                   <td> $cnh </td>
-                </tr>     
+                </tr>
 
                 <tr>
                   <th> CNH categoria: </th>
                   <td> $categoriacnh </td>
-                </tr>               
+                </tr>
 
                 <tr>
                   <th> CNH vencimento: </th>
                   <td> $validadecnhreal </td>
-                </tr>                
+                </tr>
               </table>
             </div>";
         ?>
@@ -243,10 +216,10 @@ if(strpos($placaveic, "-") !== false){
 
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
         $sql2 = "SELECT placa, modelo, anofabricacao, unidade, centrocusto FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
-        
-        $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
 
-        while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
+        $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+
+        while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
           $placa = $row['placa'];
           $modelo = $row['modelo'];
           $anofabricacao = $row['anofabricacao'];
@@ -280,9 +253,9 @@ if(strpos($placaveic, "-") !== false){
                   <tr>
                     <th> Unidade: </th>
                     <td> $unidade </td>
-                  </tr>                 
+                  </tr>
 
-                  
+
                   <tr>
                     <th> Centro Custo: </th>
                     <td> $centrocusto </td>
@@ -299,10 +272,10 @@ if(strpos($placaveic, "-") !== false){
         <?php
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATA VISTORIA
         $sql2 = "SELECT tipo, vistoriador, matrvistoriador, datavistoria, estado, avaria, hodometro, niveltanque, observacao FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
-        
-        $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
 
-        while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
+        $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+
+        while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
           $tipo = $row['tipo'];
           $vistoriador = $row['vistoriador'];
           $matrvistoriador = $row['matrvistoriador'];
@@ -325,8 +298,8 @@ if(strpos($placaveic, "-") !== false){
 
           //TRATANDO TIPO
           $sql6="SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist='$tipo' ";
-          $resultado6= mysqli_query($con, $sql6) or die(mysqli_error($con));
-          $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
+          $resultado6= app_query($con, $sql6) or die(app_db_error($con));
+          $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
             $tipo= $row6[0];
         }
 
@@ -346,7 +319,7 @@ if(strpos($placaveic, "-") !== false){
                     <th> Realizada por: </th>
                     <td> $vistoriador (Matrícula: $matrvistoriador) </td>
                   </tr>
-              
+
                   <tr>
                     <th> Data: </th>
                     <td> $datavistoriareal </td>
@@ -381,107 +354,107 @@ if(strpos($placaveic, "-") !== false){
             <?php
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
         $sql3 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria'";
-        
-        $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
 
-        while($row = mysqli_fetch_array($resultado3, MYSQLI_ASSOC)){
+        $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+
+        while($row = app_fetch_array($resultado3, PDO::FETCH_ASSOC)){
           $documentacao = $row['documentacao'];
-          $teto= strtoupper($row['teto']);
-          $tetoesp= strtoupper($row['tetoesp']);
-          $tetoesq= strtoupper($row['tetoesq']);
-          $tetodir= strtoupper($row['tetodir']);
-          $frente= strtoupper($row['frente']);
-          $capo= strtoupper($row['capo']);
-          $parabrisa= strtoupper($row['parabrisa']);
-          $farolesq= strtoupper($row['farolesq']);
-          $faroldir= strtoupper($row['faroldir']);
-          $parachoque= strtoupper($row['parachoque']);
-          $grade= strtoupper($row['grade']);
-          $latesq= strtoupper($row['latesq']);
-          $paralamaesq= strtoupper($row['paralamaesq']);
-          $retrovesq= strtoupper($row['retrovesq']);
-          $cxaresq= strtoupper($row['cxaresq']);
-          $ptdiantesq= strtoupper($row['ptdiantesq']);
-          $pttrasesq= strtoupper($row['pttrasesq']);
-          $latdir= strtoupper($row['latdir']);
-          $paralamadir= strtoupper($row['paralamadir']);
-          $retrovdir = strtoupper($row['retrovdir']);
-          $cxardir = strtoupper($row['cxardir']);
-          $ptdiantdir = strtoupper($row['ptdiantdir']);
-          $pttrasdir = strtoupper($row['pttrasdir']);
-          $traseira =  strtoupper($row['traseira']);
-          $lantesq = strtoupper($row['lantesq']);
-          $lantdir = strtoupper($row['lantdir']);
-          $tmpmala = strtoupper($row['tmpmala']);
-          $parachoquet = strtoupper($row['parachoquet']);
-          $itinterno = strtoupper($row['itinterno']);
-          $painel = strtoupper($row['painel']);
-          $som = strtoupper($row['som']);
-          $bancos = strtoupper($row['bancos']);
-          $ilumint = strtoupper($row['ilumint']);
-          $tmpbag = strtoupper($row['tmpbag']);
-          $retrovint = strtoupper($row['retrovint']);
-          $tapetes = strtoupper($row['tapetes']);
-          $pneus = strtoupper($row['pneus']);
-          $step = strtoupper($row['step']);
-          $marcapneus = strtoupper($row['marcapneus']);
-          $kitstep = strtoupper($row['kitstep']);
-          $calotas = strtoupper($row['calotas']);
-          $bateria = strtoupper($row['bateria']);
-          $safecar = strtoupper($row['safecar']);
-          $limpint = strtoupper($row['limpint']);
-          $limpext = strtoupper($row['limpext']);
+          $teto= strtoupper((string)($row['teto'] ?? ''));
+          $tetoesp= strtoupper((string)($row['tetoesp'] ?? ''));
+          $tetoesq= strtoupper((string)($row['tetoesq'] ?? ''));
+          $tetodir= strtoupper((string)($row['tetodir'] ?? ''));
+          $frente= strtoupper((string)($row['frente'] ?? ''));
+          $capo= strtoupper((string)($row['capo'] ?? ''));
+          $parabrisa= strtoupper((string)($row['parabrisa'] ?? ''));
+          $farolesq= strtoupper((string)($row['farolesq'] ?? ''));
+          $faroldir= strtoupper((string)($row['faroldir'] ?? ''));
+          $parachoque= strtoupper((string)($row['parachoque'] ?? ''));
+          $grade= strtoupper((string)($row['grade'] ?? ''));
+          $latesq= strtoupper((string)($row['latesq'] ?? ''));
+          $paralamaesq= strtoupper((string)($row['paralamaesq'] ?? ''));
+          $retrovesq= strtoupper((string)($row['retrovesq'] ?? ''));
+          $cxaresq= strtoupper((string)($row['cxaresq'] ?? ''));
+          $ptdiantesq= strtoupper((string)($row['ptdiantesq'] ?? ''));
+          $pttrasesq= strtoupper((string)($row['pttrasesq'] ?? ''));
+          $latdir= strtoupper((string)($row['latdir'] ?? ''));
+          $paralamadir= strtoupper((string)($row['paralamadir'] ?? ''));
+          $retrovdir = strtoupper((string)($row['retrovdir'] ?? ''));
+          $cxardir = strtoupper((string)($row['cxardir'] ?? ''));
+          $ptdiantdir = strtoupper((string)($row['ptdiantdir'] ?? ''));
+          $pttrasdir = strtoupper((string)($row['pttrasdir'] ?? ''));
+          $traseira =  strtoupper((string)($row['traseira'] ?? ''));
+          $lantesq = strtoupper((string)($row['lantesq'] ?? ''));
+          $lantdir = strtoupper((string)($row['lantdir'] ?? ''));
+          $tmpmala = strtoupper((string)($row['tmpmala'] ?? ''));
+          $parachoquet = strtoupper((string)($row['parachoquet'] ?? ''));
+          $itinterno = strtoupper((string)($row['itinterno'] ?? ''));
+          $painel = strtoupper((string)($row['painel'] ?? ''));
+          $som = strtoupper((string)($row['som'] ?? ''));
+          $bancos = strtoupper((string)($row['bancos'] ?? ''));
+          $ilumint = strtoupper((string)($row['ilumint'] ?? ''));
+          $tmpbag = strtoupper((string)($row['tmpbag'] ?? ''));
+          $retrovint = strtoupper((string)($row['retrovint'] ?? ''));
+          $tapetes = strtoupper((string)($row['tapetes'] ?? ''));
+          $pneus = strtoupper((string)($row['pneus'] ?? ''));
+          $step = strtoupper((string)($row['step'] ?? ''));
+          $marcapneus = strtoupper((string)($row['marcapneus'] ?? ''));
+          $kitstep = strtoupper((string)($row['kitstep'] ?? ''));
+          $calotas = strtoupper((string)($row['calotas'] ?? ''));
+          $bateria = strtoupper((string)($row['bateria'] ?? ''));
+          $safecar = strtoupper((string)($row['safecar'] ?? ''));
+          $limpint = strtoupper((string)($row['limpint'] ?? ''));
+          $limpext = strtoupper((string)($row['limpext'] ?? ''));
 
           //tratando NAOOK
           if($frente == 'NAOOK'){
             $frente = 'NÃO OK';
-          } 
+          }
           if($teto == 'NAOOK'){
-            $teto = 'NÃO OK'; 
-          } 
+            $teto = 'NÃO OK';
+          }
 
           if($latesq == 'NAOOK'){
             $latesq = 'NÃO OK';
-          } 
+          }
 
           if($latdir == 'NAOOK'){
             $latdir = 'NÃO OK';
-          } 
+          }
           if($traseira == 'NAOOK'){
             $traseira = 'NÃO OK';
-          } 
+          }
 
           if($itinterno == 'NAOOK'){
             $itinterno = 'NÃO OK';
-          } 
+          }
 
           if($painel == 'NAOOK'){
             $painel = 'NÃO OK';
-          } 
+          }
 
           if($som == 'NAOOK'){
             $som = 'NÃO OK';
-          } 
+          }
 
           if($bancos == 'NAOOK'){
             $bancos = 'NÃO OK';
-          } 
+          }
 
           if($ilumint == 'NAOOK'){
             $ilumint = 'NÃO OK';
-          } 
+          }
 
           if($pneus == 'NAOOK'){
             $pneus = 'NÃO OK';
-          } 
+          }
 
           if($step == 'NAOOK'){
             $step = 'NÃO OK';
-          } 
+          }
 
           if($kitstep == 'NAOOK'){
             $kitstep = 'NÃO OK';
-          } 
+          }
 
           if($calotas == 'NAOOK'){
             $calotas = 'NÃO OK';
@@ -496,12 +469,12 @@ if(strpos($placaveic, "-") !== false){
                 <table class='table table-bordered border-dark'>
                   <tr>
                     <th> Item: </th>
-                    <th> Estado: </th>                 
+                    <th> Estado: </th>
                   </tr>
 
                   <tr>
                     <td> Teto </td>
-                    <td> $teto </td>                    
+                    <td> $teto </td>
                   </tr>
 
                   <tr>
@@ -511,7 +484,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Capo </td>
-                    <td> $capo </td>                    
+                    <td> $capo </td>
                   </tr>
 
                   <tr>
@@ -521,7 +494,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Farol Esquerdo </td>
-                    <td> $farolesq </td>                    
+                    <td> $farolesq </td>
                   </tr>
 
                   <tr>
@@ -531,7 +504,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Paralama Lado Esquerdo </td>
-                    <td> $paralamaesq </td>                    
+                    <td> $paralamaesq </td>
                   </tr>
 
                   <tr>
@@ -541,7 +514,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Caixa de Ar Lado Esquerdo </td>
-                    <td> $cxaresq </td>                    
+                    <td> $cxaresq </td>
                   </tr>
 
                   <tr>
@@ -551,7 +524,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Porta Traseira Esquerda </td>
-                    <td> $pttrasesq </td>                    
+                    <td> $pttrasesq </td>
                   </tr>
 
                   <tr>
@@ -571,7 +544,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Tampa da Mala </td>
-                    <td> $tmpmala </td>                    
+                    <td> $tmpmala </td>
                   </tr>
 
                   <tr>
@@ -581,7 +554,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Kit Estepe </td>
-                    <td> $kitstep </td>                    
+                    <td> $kitstep </td>
                   </tr>
 
                   <tr>
@@ -591,7 +564,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Retrovisor Lado Direito </td>
-                    <td> $retrovdir </td>                    
+                    <td> $retrovdir </td>
                   </tr>
 
                   <tr>
@@ -601,7 +574,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Porta Dianteira Lado Direito </td>
-                    <td> $ptdiantdir </td>                    
+                    <td> $ptdiantdir </td>
                   </tr>
 
                   <tr>
@@ -611,7 +584,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Coluna do Teto Lado Direito </td>
-                    <td> $tetodir </td>                    
+                    <td> $tetodir </td>
                   </tr>
 
                   <tr>
@@ -621,7 +594,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Som </td>
-                    <td> $som </td>                    
+                    <td> $som </td>
                   </tr>
 
                   <tr>
@@ -631,7 +604,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Retrovisor Interno </td>
-                    <td> $retrovint </td>                    
+                    <td> $retrovint </td>
                   </tr>
 
                   <tr>
@@ -641,7 +614,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Tapetes </td>
-                    <td> $tapetes </td>                    
+                    <td> $tapetes </td>
                   </tr>
 
                   <tr>
@@ -651,7 +624,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Calotas </td>
-                    <td> $calotas </td>                    
+                    <td> $calotas </td>
                   </tr>
 
                   <tr>
@@ -661,7 +634,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Safe Car </td>
-                    <td> $safecar </td>                    
+                    <td> $safecar </td>
                   </tr>
 
                   <tr>
@@ -671,7 +644,7 @@ if(strpos($placaveic, "-") !== false){
 
                   <tr>
                     <td> Limpeza Interna </td>
-                    <td> $limpint </td>                    
+                    <td> $limpint </td>
                   </tr>
 
                   <tr>
@@ -692,132 +665,39 @@ if(strpos($placaveic, "-") !== false){
           <!-- div fotos -->
           <div class="mt-4 pt-2 col-12 border-top border-dark" id='fotos'>
           <?php
-          //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIAFOTOS PELA PLACA
-          $sql4 = "SELECT placa, frontal, traseira, direita, esquerda, bateria, selfie, extra1, extra2, extra3 FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria'";
-
-          $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-
-          while($row = mysqli_fetch_array($resultado4, MYSQLI_ASSOC)){
-            $placa = $row['placa'];
-            $frontal1 = $row['frontal'];
-            $traseira1 = $row['traseira'];
-            $direita1 = $row['direita'];
-            $esquerda1 = $row['esquerda'];
-            $bateria1 = $row['bateria'];
-            $selfie1 = $row['selfie'];
-            //$gps = $row['gps'];
-            $extra1 = $row['extra1'];
-            $extra2 = $row['extra2'];
-            $extra3 = $row['extra3'];
-            $extra4 = $row['extra4'];
-            $extra5 = $row['extra5'];
+          $sql4 = 'SELECT frontal, traseira, direita, esquerda, bateria, selfie, extra1, extra2, extra3, extra4, extra5 FROM bdfrota.tbvistoriafotos WHERE idtbvistoria = ?';
+          $resultado4 = app_query($con, $sql4, [$idtbvistoria]);
+          $fotos = $resultado4 ? (app_fetch_array($resultado4, PDO::FETCH_ASSOC) ?: []) : [];
+          print '<h6>Fotos da vistoria:</h6>';
+          $temFotos = false;
+          foreach (['frontal'=>'FRONTAL', 'traseira'=>'TRASEIRA', 'direita'=>'LATERAL DIREITA', 'esquerda'=>'LATERAL ESQUERDA', 'bateria'=>'BATERIA', 'selfie'=>'SELFIE VISTORIADOR', 'extra1'=>'EXTRA 1', 'extra2'=>'EXTRA 2', 'extra3'=>'EXTRA 3', 'extra4'=>'EXTRA 4', 'extra5'=>'EXTRA 5'] as $campo=>$titulo) {
+              $foto = trim((string)($fotos[$campo] ?? ''));
+              if ($foto === '') continue;
+              // Caminhos atuais partem da raiz do portal, sem o ponto do legado.
+              if (str_starts_with($foto, './docs/')) $foto = substr($foto, 1);
+              elseif (str_starts_with($foto, 'docs/')) $foto = '/' . $foto;
+              $temFotos = true;
+              $foto = htmlspecialchars($foto, ENT_QUOTES, 'UTF-8');
+              print "<div class='col-12 column'><p class='fw-bolder mb-0'>$titulo</p><img loading='lazy' decoding='async' width='1200' height='900' style='width:90%;height:auto;' src='$foto' alt='$titulo'></div>";
           }
-
-          print "
-            <h6> Fotos da vistoria: </h6>
-
-            <!-- uma foto por linha -->
-            <!-- div foto frontal-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> FRONTAL </p>
-              <img style='width: 90%;' src='.$frontal1' alt='foto frontal'>
-            </div>
-
-            <!-- div foto traseira-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> TRASEIRA </p>
-              <img style='width: 90%;' src='.$traseira1' alt='foto traseira'>
-            </div>
-
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> LATERAL DIREITA </p>
-              <img style='width: 90%;' src='.$direita1' alt='foto lateral direita'>
-            </div>
-
-            <!-- div foto lateral esquerda-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> LATERAL ESQUERDA </p>
-              <img style='width: 90%;' src='.$esquerda1' alt='foto lateral esquerda'>
-            </div>
-
-            <!-- div foto bateria
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> BATERIA </p>
-              <img style='width: 90%;' src='.$bateria1' alt='foto da bateria'>
-            </div>-->
-
-            <!-- div foto selfie-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> SELFIE VISTORIADOR </p>
-              <img style='width: 90%;' src='.$selfie1' alt='selfie do vistoriador'>
-            </div>
-
-            <!-- div foto gps
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> GPS </p>
-              <img style='width: 90%;' src='.$gps' alt='foto do gps'>
-            </div>-->";
-
-            if($extra1 <> null){
-              print"
-              <!-- div foto extra1 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 1 </p>
-                  <img style='width: 90%;' src='.$extra1' alt='foto extra1'>
-                </div>";
-            }
-
-            if($extra2 <> null){
-              print"
-              <!-- div foto extra2 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 2 </p>
-                  <img style='width: 90%;' src='.$extra2' alt='foto extra2'>
-                </div>";
-            }
-            
-            if($extra3 <> null){
-              print "
-              <!-- div foto extra3 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 3 </p>
-                  <img style='width: 90%;' src='.$extra3' alt='selfie extra3'>
-                </div>";
-            }
-
-            if($extra4 <> null){
-              print "
-              <!-- div foto extra4-->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 4 </p>
-                  <img style='width: 90%;' src='.$extra4' alt='foto extra4'>
-                </div>";
-            }
-
-            if($extra5 <> null){
-              print"
-              <!-- div foto extra5 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 5 </p>
-                  <img style='width: 90%;' src='.$extra5' alt='foto extra5'>
-                </div>";
-            }
+          if (!$resultado4) print '<p>Não foi possível consultar as fotos da vistoria.</p>';
+          elseif (!$temFotos) print '<p>Nenhuma foto cadastrada para esta vistoria.</p>';
           ?>
           </div>
 
           <!-- div assinatura -->
           <div class="mt-5 pt-5 col-12">
-          <?php      
-          print"  
+          <?php
+          print"
             <p class='col-12 border-top border-dark m-auto text-center mb-3' id='assinatura'> Assinatura condutor - $nome  </p>
             <p class='mb-0'> Atendido por: </p>
             <p> Nome: <span class='border-bottom border-dark'> $vistoriador</span>.  Matrícula: <span class='border-bottom border-dark'> $matrvistoriador</span>. </p>
             ";
           ?>
-            
+
           </div>
 
-          <!-- div botão imprimir 
+          <!-- div botão imprimir
           <div class="mt-3 pt-3 col-12 text-center border-top border-dark" id="noprint">
             <button class="col-3 btn btn-success" onclick="window.print()"> Imprimir relatório </button>
           </div>-->
@@ -830,19 +710,19 @@ if(strpos($placaveic, "-") !== false){
 
             <!-- div botão voltar -->
             <div class="col-12 col-md-6 mt-1 text-center">
-              <a href="http://ffasip.ddns.net:4242/frotas-teste/checklist/condutorinicial.php" class="btn btn-danger"> Voltar para página inicial </a>
+              <a href="https://ffa.frotas.painel-telecom.com/checklist/condutorinicial.php" class="btn btn-danger"> Voltar para página inicial </a>
             </div>
           </div>
         </form>
-          
-        </div>   
+
+        </div>
       </div>
     </main>
 
     <footer class="py-4 bg-light mt-auto">
       <div class="container-fluid px-4">
         <div class="flex-column align-items-center justify-content-start small">
-          <?php  
+          <?php
             //print "<p class='text-muted mb-0'> Checklist impresso em $data. </p>";
           ?>
           <p class="text-muted mb-0">Copyright &copy; FFA Infraestrutura - Todos direitos reservados. </p>
@@ -857,7 +737,7 @@ if(strpos($placaveic, "-") !== false){
 
 <!--<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" crossorigin="anonymous"></script>-->
-  
+
 
   <script type='text/javascript' src='/var/www/html/presenca/src/vendor/bootstrap/js/bootstrap.min.js'></script>
 
@@ -900,5 +780,10 @@ if(strpos($placaveic, "-") !== false){
     }*/
   </script>
 
+<script>
+window.addEventListener('beforeprint', () => {
+  document.querySelectorAll('#fotos img').forEach(imagem => { imagem.loading = 'eager'; });
+});
+</script>
 </body>
 </html>

@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -118,8 +118,8 @@ $precos = [
                                 <option value="" <?= $situacao === "" ? "selected" : "" ?>>TODOS</option>
                                 <?php
                                 $sql = "select distinct(situacao) from bdfrota.tbdescontousoindevido";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $selected = $row[0] == $situacao ? "selected" : "";
                                     echo "<option value='{$row[0]}' $selected>{$row[0]}</option>";
                                 }
@@ -135,8 +135,8 @@ $precos = [
                                 <option value="" <?= $motivoUsoIndevido === "" ? "selected" : "" ?>>TODOS</option>
                                 <?php
                                 $sqlMotivo = "SELECT DISTINCT tipo_uso_indevido FROM bdfrota.tbdescontousoindevido WHERE tipo_uso_indevido IS NOT NULL AND tipo_uso_indevido <> '' ORDER BY tipo_uso_indevido";
-                                $resultadoMotivo = mysql_query($sqlMotivo) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultadoMotivo)) {
+                                $resultadoMotivo = app_query($sqlMotivo) or die(app_db_error());
+                                while ($row = app_fetch_array($resultadoMotivo)) {
                                     $selected = $row[0] == $motivoUsoIndevido ? "selected" : "";
                                     echo "<option value='{$row[0]}' $selected>{$row[0]}</option>";
                                 }
@@ -211,18 +211,18 @@ $precos = [
                                                 ON td.placa = tv.placa
                                             JOIN bdfrota.tbconsumocombustivel tc 
                                                 ON tv.tipovel = tc.idtbconsumocombustivel
-                                            LEFT JOIN bdaniel.tbfuncionario f 
+                                            LEFT JOIN bdcorp.tbfuncionario f 
                                                 ON td.matricula = f.matricula
-                                            LEFT JOIN bdaniel.tbfuncionario c 
+                                            LEFT JOIN bdcorp.tbfuncionario c 
                                                 ON td.matricula_coordenador = c.matricula
                                             WHERE td.data_ocorrencia >= '{$diai}' 
                                             AND td.data_ocorrencia <= '{$diaf}'
                                             AND td.situacao LIKE '%$situacao%'
-                                            " . ($motivoUsoIndevido !== "" ? "AND td.tipo_uso_indevido LIKE '%" . mysql_real_escape_string($motivoUsoIndevido) . "%' " : "") . "
+                                            " . ($motivoUsoIndevido !== "" ? "AND td.tipo_uso_indevido LIKE '%" . app_escape_string($motivoUsoIndevido) . "%' " : "") . "
                                             AND (f.status IS NULL OR f.status != 'Demitido')";
 
-                                    $resultado = mysql_query($sql) or die(mysql_error());
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    $resultado = app_query($sql) or die(app_db_error());
+                                    while ($row = app_fetch_array($resultado)) {
                                         // Calcula custo
                                         if ($row['valor_desconto'] == null) {
                                             $consumoLitro = $row["consumo_litro"];

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 include("../conecta.php");
@@ -57,7 +57,7 @@ if ($empresafi <> 'td') {
     $empresasql = "and b.ccusto like '%$empresafi%'";
 } 
 if ($coordenadorfi <> 'td' and $coordenadorfi <> '') {
-    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
+    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
 } 
 if ($matsupfi <> 'td' and $matsupfi <> '') {
     $supervisorsql = "and a.idtbsupervisor = '$matsupfi'";
@@ -68,14 +68,14 @@ if ($mattecfi <> 'td' and $mattecfi <> '') {
 
 
 
-   $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.placa, c.valor, DATE(c.data) as data, c.litros, c.valorlitro, c.hodometro FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbabastecimento c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi' and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql";
+   $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.placa, c.valor, DATE(c.data) as data, c.litros, c.valorlitro, c.hodometro FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdfrota.tbabastecimento c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi' and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql";
       
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
-                        $ccusto = utf8_encode($row[3]);
+                        $ccusto = ($row[3]);
                         $placa = $row[4];
                         $valor = $row[5];
                         $data = $row[6];

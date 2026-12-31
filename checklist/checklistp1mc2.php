@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'4'){
 echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -56,10 +56,10 @@ if (file_exists("../../assinaturas/docs/colass/$matricula1.png") == false) {
 }
 
 $sqla = "SELECT matricula, datavistoria, idtbvistoria FROM bdfrota.tbvistoria WHERE placa ='" . $placacorreta . "' and statusreg = 0; ";
-$resultadoa = mysqli_query($con, $sqla);
-$linha = mysqli_num_rows($resultadoa);
+$resultadoa = app_query($con, $sqla);
+$linha = app_num_rows($resultadoa);
 if ($linha >= 1) {
-    $rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+    $rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
     $matriculao = $rowa['matricula'];
     $datavistoriao = $rowa['datavistoria'];
     $idtbvistoria = $rowa['idtbvistoria'];
@@ -68,26 +68,26 @@ if ($linha >= 1) {
 
 //$sqla="SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador WHERE ds_placa ='".$placacorreta."'; ";
 $sqla = "SELECT placa FROM bdfrota.tbveiculo WHERE placa ='" . $placacorreta . "'; ";
-$resultadoa = mysqli_query($con, $sqla);
-$linha = mysqli_num_rows($resultadoa);
+$resultadoa = app_query($con, $sqla);
+$linha = app_num_rows($resultadoa);
 if ($linha == 0) {
     echo "<script language='javascript' type='text/javascript'>alert('Placa não encontrada no sistema.');window.location=\"./checklistinicio.php\"</script>";
 }
 
 $sqla1 = "SELECT * FROM bdfrota.tbmanprev WHERE placa ='$placacorreta'";
-$resultadoa1 = mysqli_query($con, $sqla1) or die(mysqli_error($con));
-$linhasa1 = mysqli_num_rows($resultadoa1);
+$resultadoa1 = app_query($con, $sqla1) or die(app_db_error($con));
+$linhasa1 = app_num_rows($resultadoa1);
 
 if ($linhasa1 > 0) {
     //SELECT idtbmanprev, status, placa FROM bdfrota.tbmanprev where idtbmanprev=(select max(idtbmanprev) FROM bdfrota.tbmanprev WHERE placa ='$placacorreta')
     $sqla2 = "SELECT max(idtbmanprev) FROM bdfrota.tbmanprev WHERE placa ='$placacorreta'";
-    $resultadoa2 = mysqli_query($con, $sqla2) or die(mysqli_error($con));
-    $rowa2 = mysqli_fetch_array($resultadoa2, MYSQLI_BOTH);
+    $resultadoa2 = app_query($con, $sqla2) or die(app_db_error($con));
+    $rowa2 = app_fetch_array($resultadoa2, PDO::FETCH_BOTH);
     $maxidtbmanprev = $rowa2[0];//|| $statusman <> null
 
     $sqla3 = "SELECT status FROM bdfrota.tbmanprev WHERE idtbmanprev ='$maxidtbmanprev'";
-    $resultadoa3 = mysqli_query($con, $sqla3) or die(mysqli_error($con));
-    $rowa3 = mysqli_fetch_array($resultadoa3, MYSQLI_BOTH);
+    $resultadoa3 = app_query($con, $sqla3) or die(app_db_error($con));
+    $rowa3 = app_fetch_array($resultadoa3, PDO::FETCH_BOTH);
     $statusman = $rowa3[0];
 
     if ($statusman == 'ABERTO') {
@@ -177,13 +177,13 @@ if ($linhasa1 > 0) {
                     <?php
                     //pegando informações da última vistoria
                     $sql1 = "SELECT max(idtbvistoria) FROM bdfrota.tbvistoria where placa='$placacorreta'";
-                    $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-                    $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+                    $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
+                    $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                     $idtbvistoria = $row1[0];
 
                     $sql2 = "SELECT * FROM bdfrota.tbvistoria where idtbvistoria='$idtbvistoria'";
-                    $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-                    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                    $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+                    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                     $datavistoria = $row2['datavistoria'];
                     $estado = $row2['estado'];
                     $avaria = $row2['avaria'];
@@ -251,21 +251,21 @@ if ($linhasa1 > 0) {
 
                     //informações do condutor
                     $sql3 = "SELECT matcond,basegestao FROM bdfrota.tbveiculo WHERE placa='$placacorreta';";
-                    $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-                    $row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC);
+                    $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+                    $row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC);
                     $matrcond = $row3['matcond'];
                     $basegestaoatual = $row3['basegestao'];
 
-                    $sql4 = "SELECT nome, cpf, ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matrcond'; ";
-                    $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-                    $row4 = mysqli_fetch_array($resultado4, MYSQLI_ASSOC);
+                    $sql4 = "SELECT nome, cpf, ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matrcond'; ";
+                    $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+                    $row4 = app_fetch_array($resultado4, PDO::FETCH_ASSOC);
                     $condutor = $row4['nome'];
                     $cpf2 = $row4['cpf'];
                     $ccusto = $row4['ccusto'];
 
                     $sql5 = "SELECT numcnh, validade, categoria FROM bdfrota.tbcnh WHERE matricula='$matrcond'; ";
-                    $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-                    $row5 = mysqli_fetch_array($resultado5, MYSQLI_ASSOC);
+                    $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+                    $row5 = app_fetch_array($resultado5, PDO::FETCH_ASSOC);
                     $cnh = $row5['numcnh'];
                     $validade = $row5['validade'];
                     $categoria = $row5['categoria'];
@@ -293,11 +293,11 @@ if ($linhasa1 > 0) {
                 <select name='centrocusto' id='centrocusto'  class='mb-3 form-select'>
                   <option value=' '>Selecione... </option>";
 
-                    $sql1 = "SELECT distinct(ccusto) FROM bdaniel.tbfuncionario ORDER BY ccusto;";
-                    $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+                    $sql1 = "SELECT distinct(ccusto) FROM bdcorp.tbfuncionario ORDER BY ccusto;";
+                    $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-                    while ($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)) {
-                        $ccusto1 = utf8_encode($row1['ccusto']);
+                    while ($row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC)) {
+                        $ccusto1 = ($row1['ccusto']);
                         $selected = ($ccusto == $ccusto1) ? "selected=\"selected\"" : null;
 
                         if ($ccusto1 != '') {
@@ -325,12 +325,12 @@ if ($linhasa1 > 0) {
                         <select name='unidade' id='unidade' class='form-select' required>
                             <option value=''> Selecione a opção </option>
                             <?php
-                            //$sql3="SELECT * FROM bdaniel.tbfilial";
+                            //$sql3="SELECT * FROM bdcorp.tbfilial";
                             //$sql="SELECT DISTINCT (unidade) FROM bdfrota.tbveiculo ORDER BY unidade;";
                             $sql = "SELECT DISTINCT (basegestao) FROM bdfrota.tbveiculo WHERE basegestao NOT IN ('RJ', 'SP', 'PR') ORDER BY basegestao;";
-                            $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+                            $resultado = app_query($con, $sql) or die(app_db_error($con));
 
-                            while ($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)) {
+                            while ($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)) {
                                 //$basegestao = $row['unidade'];
                                 $basegestao = $row['basegestao'];
                                 if ($basegestao != '') {
@@ -350,24 +350,24 @@ if ($linhasa1 > 0) {
 
                 $sql2 = "SELECT b.placa AS placa, b.modelo AS modelo, b.anofabr AS anofabr, b.statusvel AS statusvel FROM  bdfrota.tbveiculo b WHERE b.placa= '$placacorreta' ";
 
-                $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
+                $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
 
-                while ($row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)) {
+                while ($row2 = app_fetch_array($resultado2, PDO::FETCH_ASSOC)) {
                     $placa = $row2['placa'];
                     $idmodelo = $row2['modelo'];
                     $anofabricacao = $row2['anofabr'];
-                    //$centrocusto = utf8_encode($row2['ccusto']);
+                    //$centrocusto = ($row2['ccusto']);
                     //$codfilial= $row2['codfilial'];
                     //$codempresa=$row2['codempresa'];
                 
                     $sql3 = "SELECT modelo FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic='" . $idmodelo . "' ";
-                    $res3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-                    $row3 = mysqli_fetch_array($res3, MYSQLI_BOTH);
+                    $res3 = app_query($con, $sql3) or die(app_db_error($con));
+                    $row3 = app_fetch_array($res3, PDO::FETCH_BOTH);
                     $modelo = $row3['modelo'];
 
-                    $sql4 = "SELECT * FROM bdaniel.tbfilial WHERE codfilial='$codfilial' AND codempresa='$codempresa' ";
-                    $res4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-                    $row4 = mysqli_fetch_array($res4, MYSQLI_BOTH);
+                    $sql4 = "SELECT * FROM bdcorp.tbfilial WHERE codfilial='$codfilial' AND codempresa='$codempresa' ";
+                    $res4 = app_query($con, $sql4) or die(app_db_error($con));
+                    $row4 = app_fetch_array($res4, PDO::FETCH_BOTH);
                     $filial = $row4['nome'];
                 }
 
@@ -429,8 +429,8 @@ if ($linhasa1 > 0) {
                                     $sql = "SELECT * FROM bdfrota.tbatipovist /*WHERE idtbatipovist<>'2';*/";
                                 }
 
-                                $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-                                while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+                                $resultado = app_query($con, $sql) or die(app_db_error($con));
+                                while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                                     $idtbatipovist = $row['idtbatipovist'];
                                     $tipo = $row['tipo'];
 
@@ -444,11 +444,11 @@ if ($linhasa1 > 0) {
 
                     <!--div vistoriador -->
                     <?php
-                    $sql = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula = '$matricula1';";
+                    $sql = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula = '$matricula1';";
 
-                    $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+                    $resultado = app_query($con, $sql) or die(app_db_error($con));
 
-                    while ($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)) {
+                    while ($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)) {
                         $nomevist = $row['nome'];
                     }
 
@@ -494,9 +494,9 @@ if ($linhasa1 > 0) {
                                 <?php
                                 //$sql3="SELECT * FROM bdfrota.tbastatusvel WHERE idtbastatusvel in ('1','2','5','36', '32')"; //idtbastatusvel, status
                                 $sql3 = "SELECT * FROM bdfrota.tbastatusvel WHERE idtbastatusvel NOT IN ('1','18','7','13','19','39') ORDER BY status";
-                                $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+                                $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-                                while ($row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC)) {
+                                while ($row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC)) {
                                     $idtbastatusvel = $row3['idtbastatusvel'];
                                     $statusveic = $row3['status'];
 
@@ -507,9 +507,9 @@ if ($linhasa1 > 0) {
 
                                 <!-- <?php
                                 $sql3 = "SELECT * FROM bdfrota.tbstatusveic";
-                                $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+                                $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-                                while ($row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC)) {
+                                while ($row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC)) {
                                     $idtbstatusveic = $row3['idtbstatusveic'];
                                     $statusveic = $row3['status'];
 

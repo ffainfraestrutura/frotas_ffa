@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 // Aumenta limites de execução
 set_time_limit(300); // 5 minutos
 ini_set('memory_limit', '512M');
@@ -7,7 +9,7 @@ include("../../conecta03.php");
 include_once "../../func/log3.php";
 
 // Define charset UTF-8 para a conexão
-mysqli_set_charset($con, "utf8mb4");
+app_db_set_charset($con, "utf8mb4");
 
 $hoje = date('Y-m-d H:i:s');
 
@@ -89,20 +91,20 @@ if ($etapaf == 'TODAS') {
         GROUP BY a.autoinfracao;";
 }
 
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+$resultado = app_query($con, $sql) or die(app_db_error($con));
 
 $contador = 0;
 
 // Loop - IMPRIME CADA LINHA DIRETAMENTE (streaming)
-while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
     $idtbmulta = $row['idtbmulta'];
-    $etapa1 = utf8_decode($row['etapa']);
+    $etapa1 = app_utf8_to_latin1($row['etapa']);
     $datalimitecond = $row['datalimitecond'];
     $placa = $row['placa'];
     $autoinfracao = $row['autoinfracao'];
-    $descricaoinfra = utf8_decode($row['descricaoinfra']);
+    $descricaoinfra = app_utf8_to_latin1($row['descricaoinfra']);
     $codigom = $row['codigom'];
-    $orgao = utf8_decode($row['orgao']);
+    $orgao = app_utf8_to_latin1($row['orgao']);
     $datalimiteloc = $row['datalimiteloc'];
 
     $valor = $row['valor'];
@@ -110,37 +112,37 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
     $taxaadm = $row['taxaadm'];
     $valor_total = $row['valtotal'];
 
-    $endereco = utf8_decode($row['endereco']);
-    $municipio = utf8_decode($row['municipio']);
+    $endereco = app_utf8_to_latin1($row['endereco']);
+    $municipio = app_utf8_to_latin1($row['municipio']);
     $ufinfra = $row['ufinfra'];
     $pontos = $row['pontos'];
 
     $idtbmovidatramite = $row['idtbmovidatramite'];
-    $gravidade = utf8_decode($row['gravidade']);
+    $gravidade = app_utf8_to_latin1($row['gravidade']);
     $apCondDV = $row['apCondDV'];
     $datainfra = $row['dtinfra'];
     $dtvenc = $row['dtvenc'];
-    $tramite = utf8_decode($row['tramite']);
+    $tramite = app_utf8_to_latin1($row['tramite']);
     $status = $row['status'];
 
     $idlocador = $row['locadora'];
     $dtcons = $row['dtcons'];
-    $nomecond = utf8_decode($row['nome']);
+    $nomecond = app_utf8_to_latin1($row['nome']);
     $matriculacond = $row['matricula'];
 
-    $parecerf = utf8_decode($row['parecer']);
+    $parecerf = app_utf8_to_latin1($row['parecer']);
     $parecerpor = $row['parecerpor'];
     $dtdesconto = $row['dtdesconto'];
-    $descontocol = utf8_decode($row['descontocol']);
+    $descontocol = app_utf8_to_latin1($row['descontocol']);
 
     // Buscar CPF e Centro de Custo do condutor
-    $sql_func = "SELECT ccusto, cpf FROM bdaniel.tbfuncionario WHERE matricula='$matriculacond';";
-    $resultado_func = mysqli_query($con, $sql_func);
+    $sql_func = "SELECT ccusto, cpf FROM bdcorp.tbfuncionario WHERE matricula='$matriculacond';";
+    $resultado_func = app_query($con, $sql_func);
     if ($resultado_func) {
-        $row_func = mysqli_fetch_array($resultado_func, MYSQLI_BOTH);
-        $ccustocond = utf8_decode($row_func['ccusto'] ?? '');
+        $row_func = app_fetch_array($resultado_func, PDO::FETCH_BOTH);
+        $ccustocond = app_utf8_to_latin1($row_func['ccusto'] ?? '');
         // Preserva CPF como string para evitar perder zeros
-        $cpfcond = utf8_decode($row_func['cpf'] ?? '');
+        $cpfcond = app_utf8_to_latin1($row_func['cpf'] ?? '');
     } else {
         $ccustocond = '';
         $cpfcond = '';
@@ -149,21 +151,21 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
     // Buscar Locadora (fantasia) se não encontrada
     if ($idlocador == "") {
         $sql_veiculo = "SELECT idlocador, unidade FROM bdfrota.tbveiculo WHERE placa ='$placa';";
-        $resultado_veiculo = mysqli_query($con, $sql_veiculo);
+        $resultado_veiculo = app_query($con, $sql_veiculo);
         if ($resultado_veiculo) {
-            $row_veiculo = mysqli_fetch_array($resultado_veiculo, MYSQLI_BOTH);
+            $row_veiculo = app_fetch_array($resultado_veiculo, PDO::FETCH_BOTH);
             $idlocador = $row_veiculo['idlocador'] ?? '';
-            $unidade = utf8_decode($row_veiculo['unidade'] ?? '');
+            $unidade = app_utf8_to_latin1($row_veiculo['unidade'] ?? '');
         } else {
             $idlocador = '';
             $unidade = '';
         }
     } else {
         $sql_unidade = "SELECT unidade FROM bdfrota.tbveiculo WHERE placa ='$placa';";
-        $resultado_unidade = mysqli_query($con, $sql_unidade);
+        $resultado_unidade = app_query($con, $sql_unidade);
         if ($resultado_unidade) {
-            $row_unidade = mysqli_fetch_array($resultado_unidade, MYSQLI_BOTH);
-            $unidade = utf8_decode($row_unidade['unidade'] ?? '');
+            $row_unidade = app_fetch_array($resultado_unidade, PDO::FETCH_BOTH);
+            $unidade = app_utf8_to_latin1($row_unidade['unidade'] ?? '');
         } else {
             $unidade = '';
         }
@@ -171,20 +173,20 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
 
     // Buscar fantasia da locadora
     $sql_fornecedor = "SELECT fantasia FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador' ";
-    $resultado_fornecedor = mysqli_query($con, $sql_fornecedor);
+    $resultado_fornecedor = app_query($con, $sql_fornecedor);
     if ($resultado_fornecedor) {
-        $row_fornecedor = mysqli_fetch_array($resultado_fornecedor, MYSQLI_BOTH);
-        $fantasia = utf8_decode($row_fornecedor['fantasia'] ?? 'PRÓPRIO');
+        $row_fornecedor = app_fetch_array($resultado_fornecedor, PDO::FETCH_BOTH);
+        $fantasia = app_utf8_to_latin1($row_fornecedor['fantasia'] ?? 'PRÓPRIO');
     } else {
         $fantasia = 'PRÓPRIO';
     }
 
     // Buscar nome de quem fez o parecer
-    $sql_parecer = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$parecerpor';";
-    $resultado_parecer = mysqli_query($con, $sql_parecer);
+    $sql_parecer = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$parecerpor';";
+    $resultado_parecer = app_query($con, $sql_parecer);
     if ($resultado_parecer) {
-        $row_parecer = mysqli_fetch_array($resultado_parecer, MYSQLI_BOTH);
-        $nomeparecer = utf8_encode($row_parecer['nome'] ?? '');
+        $row_parecer = app_fetch_array($resultado_parecer, PDO::FETCH_BOTH);
+        $nomeparecer = ($row_parecer['nome'] ?? '');
     } else {
         $nomeparecer = '';
     }
@@ -248,9 +250,9 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
     if ($datalimitecond_view == '00/00/0000' || empty($datalimitecond)) {
         $situacao = "Indeterminado";
     } elseif ($hoje > $datalimitecond) {
-        $situacao = utf8_decode("Prazo vencido ha " . $intervalo);
+        $situacao = app_utf8_to_latin1("Prazo vencido ha " . $intervalo);
     } else {
-        $situacao = utf8_decode("Prazo vence em " . $intervalo);
+        $situacao = app_utf8_to_latin1("Prazo vence em " . $intervalo);
     }
 
     // Cores alternadas: branco e azul
@@ -306,7 +308,7 @@ while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
 echo "</table>";
 
 // Libera recursos
-mysqli_free_result($resultado);
-mysqli_close($con);
+app_db_free_result($resultado);
+app_db_close($con);
 exit();
 ?>

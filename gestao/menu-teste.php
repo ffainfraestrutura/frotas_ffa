@@ -634,9 +634,9 @@
 
                                     <a class='nav-link' href='../checklist/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>-->
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
 
                                     <a class='nav-link' href='../checklist/vistoriadorpendentes.php'>Relatórios Pendentes de Assinatura</a>
 
@@ -664,7 +664,7 @@
                                     </nav>
 
                                    <nav class='sb-sidenav-menu-nested nav'>
-                                        <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gestao/importmultasnovas.php?mat=$matricula&perfil=$perfil' target='_blank'> Importar Multas Novas </a>
+                                        <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gestao/importmultasnovas.php?mat=$matricula&perfil=$perfil' target='_blank'> Importar Multas Novas </a>
                                     </nav>
 
                                     <nav class='sb-sidenav-menu-nested nav'>
@@ -856,9 +856,9 @@
 
                                     <a class='nav-link' href='../checklist/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>-->
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
                                 </nav>
                             </div>
 
@@ -996,9 +996,9 @@
 
                                     <a class='nav-link' href='../checklist/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>-->
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
                                 </nav>
                             </div>
 

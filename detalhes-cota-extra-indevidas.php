@@ -1,57 +1,146 @@
 <?php
-    setlocale(LC_ALL, 'pt_BR.utf8');
-    date_default_timezone_set('America/Sao_Paulo');
-    session_start();
-    
-    $nome = $_SESSION['nome'];
-    $usuariof = $_SESSION['usuario'];
-    $matricula = $_SESSION['matricula'];
-    $perfil = $_SESSION['perfil'];
-    
-    if ($perfil == null){
-        echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-    } elseif ($perfil == '0'){
-        echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+setlocale(LC_ALL, 'pt_BR.utf8');
+date_default_timezone_set('America/Sao_Paulo');
+require_once __DIR__ . '/config/session.php';
+
+function normalizarTextoCotaIndevida($valor)
+{
+    if ($valor === null) {
+        return '';
     }
-    
-    $_SESSION['perfil'] = $perfil;
-    $_SESSION['matricula'] = $matricula;
-    $_SESSION['nome'] = $nome;
-    $_SESSION['usuario'] = $usuariof;
 
-    $diai = isset($_POST["diai"]) ? trim($_POST["diai"]) : '';
-    $diaf = '';
+    $texto = function_exists('app_latin1_to_utf8')
+        ? app_latin1_to_utf8((string)$valor)
+        : (string)$valor;
 
-    if ($diai !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $diai)) {
-        $datetime = new DateTime($diai);
+    if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
+        if (!mb_detect_encoding($texto, 'UTF-8', true)) {
+            $texto = mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1,Windows-1252,UTF-8');
+        }
+    }
 
-        // Define o dia da semana para domingo (0 é domingo, 1 é segunda-feira, e assim por diante)
-        $datetime->setISODate($datetime->format('Y'), $datetime->format('W'), 7);
+    return $texto;
+}
 
-        // Formate a data para 'Y-m-d' (ou o formato desejado)
+function escapeSqlCotaIndevida($connRecurso, $valor)
+{
+    $str = (string)$valor;
+    if (function_exists('app_escape_string')) {
+        return app_escape_string($connRecurso, $str);
+    }
+    return addslashes($str);
+}
+
+function executarQueryCotaIndevida($connRecurso, $sql)
+{
+    $params = (new ReflectionFunction('app_query'))->getNumberOfParameters();
+    if ($params >= 2) {
+        return app_query($connRecurso, $sql);
+    }
+    return app_query($sql);
+}
+
+function buscarLinhaCotaIndevida($resultado, $modo = null)
+{
+    if (!$resultado) {
+        return null;
+    }
+    $params = (new ReflectionFunction('app_fetch_array'))->getNumberOfParameters();
+    if ($params >= 2 && $modo !== null) {
+        return app_fetch_array($resultado, $modo);
+    }
+    return app_fetch_array($resultado);
+}
+
+function formatarDataHoraCotaIndevida($valorData)
+{
+    $limpa = trim((string)$valorData);
+    if ($limpa === '' || strpos($limpa, '0000-00-00') === 0) {
+        return ['texto' => '-', 'sort' => '00000000000000'];
+    }
+
+    $dt = DateTime::createFromFormat('Y-m-d H:i:s', $limpa);
+    if (!$dt) {
+        try {
+            $dt = new DateTime($limpa);
+        } catch (Throwable $e) {
+            return ['texto' => $limpa, 'sort' => '00000000000000'];
+        }
+    }
+
+    return [
+        'texto' => $dt->format('d/m/Y H:i:s'),
+        'sort'  => $dt->format('YmdHis'),
+    ];
+}
+
+function formatarMoedaBrCotaIndevida($valor)
+{
+    $num = is_numeric($valor) ? (float)$valor : (float)str_replace(',', '.', (string)$valor);
+    return 'R$ ' . number_format($num, 2, ',', '.');
+}
+
+$nome = normalizarTextoCotaIndevida($_SESSION['nome'] ?? '');
+$usuariof = normalizarTextoCotaIndevida($_SESSION['usuario'] ?? '');
+$matricula = trim((string)($_SESSION['matricula'] ?? ''));
+$perfil = $_SESSION['perfil'] ?? null;
+
+if ($perfil === null) {
+    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
+    exit;
+}
+
+if ((string)$perfil === '0') {
+    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+    exit;
+}
+
+$_SESSION['perfil'] = $perfil;
+$_SESSION['matricula'] = $matricula;
+$_SESSION['nome'] = $nome;
+$_SESSION['usuario'] = $usuariof;
+
+$diaiRaw = isset($_POST['diai']) ? trim((string)$_POST['diai']) : '';
+$diai = '';
+$diaf = '';
+
+if ($diaiRaw !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $diaiRaw)) {
+    $dtVal = DateTime::createFromFormat('Y-m-d', $diaiRaw);
+    if ($dtVal && $dtVal->format('Y-m-d') === $diaiRaw) {
+        $diai = $diaiRaw;
+        $datetime = clone $dtVal;
+        $datetime->setISODate((int)$datetime->format('Y'), (int)$datetime->format('W'), 7);
         $diaf = $datetime->format('Y-m-d');
     }
+}
 
-    $matsup = isset($_POST["matsupf"]) ? $_POST["matsupf"] : '';
+$matsup = isset($_POST['matsupf']) ? trim((string)$_POST['matsupf']) : '';
 
-    include"conecta.php";
-    include_once"./func/log.php";
+include "conecta.php";
+include_once "./func/log.php";
+header("Content-type: text/html; charset=utf-8");
 
-    $ultimaAtualizacaoTexto = 'Sem registros válidos na base.';
-    $periodoRecenteTexto = '';
-    $diaiUltimaAlteracao = '';
+$dbLink = $con ?? ($conn ?? null);
 
-    $sqlUltimoRegistro = "SELECT dataaceite, data FROM bdfrota.tbcotaextraac WHERE cota_validade = '1' ORDER BY id DESC LIMIT 1";
-    $resultadoUltimoRegistro = mysql_query($sqlUltimoRegistro);
+$ultimaAtualizacaoTexto = 'Sem registros válidos na base.';
+$periodoRecenteTexto = '';
+$diaiUltimaAlteracao = '';
 
-    if ($resultadoUltimoRegistro && mysql_num_rows($resultadoUltimoRegistro) > 0) {
-        $rowUltimoRegistro = mysql_fetch_assoc($resultadoUltimoRegistro);
+$sqlUltimoRegistro = "SELECT dataaceite, data
+                        FROM bdfrota.tbcotaextraac
+                        WHERE cota_validade = '1'
+                        ORDER BY id DESC
+                        LIMIT 1";
+$resultadoUltimoRegistro = executarQueryCotaIndevida($dbLink, $sqlUltimoRegistro);
 
+if ($resultadoUltimoRegistro) {
+    $rowUltimoRegistro = buscarLinhaCotaIndevida($resultadoUltimoRegistro, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null);
+    if (is_array($rowUltimoRegistro)) {
         $dataBaseUltimoRegistro = '';
         if (!empty($rowUltimoRegistro['dataaceite'])) {
-            $dataBaseUltimoRegistro = $rowUltimoRegistro['dataaceite'];
+            $dataBaseUltimoRegistro = (string)$rowUltimoRegistro['dataaceite'];
         } elseif (!empty($rowUltimoRegistro['data'])) {
-            $dataBaseUltimoRegistro = $rowUltimoRegistro['data'];
+            $dataBaseUltimoRegistro = (string)$rowUltimoRegistro['data'];
         }
 
         if ($dataBaseUltimoRegistro !== '') {
@@ -67,602 +156,710 @@
                 $fimSemanaRecente->modify('+6 days');
 
                 $periodoRecenteTexto = $inicioSemanaRecente->format('d/m/Y') . ' a ' . $fimSemanaRecente->format('d/m/Y');
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 $ultimaAtualizacaoTexto = 'Registro encontrado, mas data inválida para exibição.';
             }
         }
     }
+}
 
-    header("Content-type: text/html; charset=utf-8");
+$registros = [];
+$exportacaoExcel = [];
+
+if ($diai !== '' && $diaf !== '') {
+    $diaiInicioEsc = escapeSqlCotaIndevida($dbLink, $diai . ' 00:00:00');
+    $diafFimEsc = escapeSqlCotaIndevida($dbLink, $diaf . ' 23:59:59');
+
+    $sql = "SELECT matricula,
+                   ROUND(orcsemanal, 2) AS orcsemanal,
+                   ROUND(kmproj, 0) AS kmproj,
+                   ROUND(kmos, 0) AS kmos,
+                   gps,
+                   sldcartao,
+                   totalextra,
+                   data,
+                   justificativa,
+                   valor,
+                   valorinserido,
+                   dataaceite,
+                   matsup,
+                   justsup,
+                   qtdgasta,
+                   qtdretirada,
+                   ROUND(kmprojatual, 0) AS kmprojatual,
+                   ROUND(orcsematual, 2) AS orcsematual,
+                   id
+            FROM bdfrota.tbcotaextraac
+            WHERE dataaceite >= '$diaiInicioEsc'
+              AND dataaceite <= '$diafFimEsc'
+              AND cota_validade = '1'
+            ORDER BY data ASC";
+
+    $resultado = executarQueryCotaIndevida($dbLink, $sql);
+
+    $veiculosPorMat = [];
+    $resVeic = executarQueryCotaIndevida($dbLink, "SELECT matcond, placa FROM bdfrota.tbveiculo WHERE matcond <> ''");
+    if ($resVeic) {
+        while ($rv = buscarLinhaCotaIndevida($resVeic, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (is_array($rv) && !empty($rv['matcond'])) {
+                $veiculosPorMat[(string)$rv['matcond']] = trim(normalizarTextoCotaIndevida($rv['placa'] ?? ''));
+            }
+        }
+    }
+
+    $funcsPorMat = [];
+    $resFunc = executarQueryCotaIndevida($dbLink, "SELECT matricula, nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula <> ''");
+    if ($resFunc) {
+        while ($rf = buscarLinhaCotaIndevida($resFunc, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (is_array($rf) && !empty($rf['matricula'])) {
+                $funcsPorMat[(string)$rf['matricula']] = [
+                    'nome'   => trim(normalizarTextoCotaIndevida($rf['nome'] ?? '')),
+                    'ccusto' => trim(normalizarTextoCotaIndevida($rf['ccusto'] ?? '')),
+                ];
+            }
+        }
+    }
+
+    $supsPorMat = [];
+    $resSup = executarQueryCotaIndevida($dbLink, "SELECT matricula, nome FROM bdcorp.tbusuario WHERE matricula <> ''");
+    if ($resSup) {
+        while ($rs = buscarLinhaCotaIndevida($resSup, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (is_array($rs) && !empty($rs['matricula'])) {
+                $supsPorMat[(string)$rs['matricula']] = trim(normalizarTextoCotaIndevida($rs['nome'] ?? ''));
+            }
+        }
+    }
+
+    $remPosPorMat = [];
+    $resRemPos = executarQueryCotaIndevida(
+        $dbLink,
+        "SELECT matricula, SUM(valor) AS total
+         FROM bdfrota.tbremanejamento
+         WHERE data_e_hora BETWEEN '$diaiInicioEsc' AND '$diafFimEsc'
+           AND tipo = 1
+         GROUP BY matricula"
+    );
+    if ($resRemPos) {
+        while ($rp = buscarLinhaCotaIndevida($resRemPos, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (is_array($rp) && !empty($rp['matricula'])) {
+                $remPosPorMat[(string)$rp['matricula']] = (float)($rp['total'] ?? 0);
+            }
+        }
+    }
+
+    $remNegPorMat = [];
+    $resRemNeg = executarQueryCotaIndevida(
+        $dbLink,
+        "SELECT matricula, SUM(valor) AS total
+         FROM bdfrota.tbremanejamento
+         WHERE data_e_hora BETWEEN '$diaiInicioEsc' AND '$diafFimEsc'
+           AND tipo = 0
+         GROUP BY matricula"
+    );
+    if ($resRemNeg) {
+        while ($rn = buscarLinhaCotaIndevida($resRemNeg, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (is_array($rn) && !empty($rn['matricula'])) {
+                $remNegPorMat[(string)$rn['matricula']] = (float)($rn['total'] ?? 0);
+            }
+        }
+    }
+
+    $fundoFrotaPorMat = [];
+    $resFundo = executarQueryCotaIndevida(
+        $dbLink,
+        "SELECT matricula, SUM(valor) AS total
+         FROM bdfrota.tbremanejamento
+         WHERE data_e_hora BETWEEN '$diaiInicioEsc' AND '$diafFimEsc'
+           AND tipo = 1
+           AND perfil_autor = 4
+         GROUP BY matricula"
+    );
+    if ($resFundo) {
+        while ($rfd = buscarLinhaCotaIndevida($resFundo, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (is_array($rfd) && !empty($rfd['matricula'])) {
+                $fundoFrotaPorMat[(string)$rfd['matricula']] = (float)($rfd['total'] ?? 0);
+            }
+        }
+    }
+
+    if ($resultado) {
+        while ($row = buscarLinhaCotaIndevida($resultado, defined('PDO::FETCH_ASSOC') ? PDO::FETCH_ASSOC : null)) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $mattec = trim(normalizarTextoCotaIndevida($row['matricula'] ?? ''));
+            $orcsemanal = $row['orcsemanal'] ?? 0;
+            $kmproj = $row['kmproj'] ?? 0;
+            $kmos = $row['kmos'] ?? 0;
+            $sldcartao = $row['sldcartao'] ?? 0;
+            $dataPedidoRaw = (string)($row['data'] ?? '');
+            $justificativa = trim(normalizarTextoCotaIndevida($row['justificativa'] ?? ''));
+            $valorPedido = $row['valor'] ?? 0;
+            $valorInserido = $row['valorinserido'] ?? 0;
+            $dataAceiteRaw = (string)($row['dataaceite'] ?? '');
+            $matsupRow = trim((string)($row['matsup'] ?? ''));
+            $justsup = trim(normalizarTextoCotaIndevida($row['justsup'] ?? ''));
+            $kmprojatual = $row['kmprojatual'] ?? 0;
+            $orcsematual = $row['orcsematual'] ?? 0;
+            $idRow = (int)($row['id'] ?? 0);
+
+            $dataPedidoInfo = formatarDataHoraCotaIndevida($dataPedidoRaw);
+            $dataAceiteInfo = formatarDataHoraCotaIndevida($dataAceiteRaw);
+
+            $placa = $veiculosPorMat[$mattec] ?? '';
+            $nometec = $funcsPorMat[$mattec]['nome'] ?? '';
+            $ccusto = $funcsPorMat[$mattec]['ccusto'] ?? '';
+            $nomesup = $supsPorMat[$matsupRow] ?? '';
+
+            $remPos = $remPosPorMat[$mattec] ?? 0.0;
+            $remNeg = $remNegPorMat[$mattec] ?? 0.0;
+            $saldoremanej = $remPos - $remNeg;
+            $ffrota = $fundoFrotaPorMat[$mattec] ?? 0.0;
+
+            $kmProjFmt = ((int)$kmproj) . ' km';
+            $kmProjAtualFmt = ((int)$kmprojatual) . ' km';
+            $kmOsFmt = ((int)$kmos) . ' km';
+            $orcSemFmt = formatarMoedaBrCotaIndevida($orcsemanal);
+            $orcSemAtualFmt = formatarMoedaBrCotaIndevida($orcsematual);
+            $saldoRemanejFmt = formatarMoedaBrCotaIndevida($saldoremanej);
+            $fundoFrotaFmt = formatarMoedaBrCotaIndevida($ffrota);
+            $sldCartaoFmt = formatarMoedaBrCotaIndevida($sldcartao);
+            $valorPedidoFmt = formatarMoedaBrCotaIndevida($valorPedido);
+            $valorInseridoFmt = formatarMoedaBrCotaIndevida($valorInserido);
+
+            $registros[] = [
+                'id'               => $idRow,
+                'matricula'        => $mattec,
+                'nome'             => $nometec,
+                'ccusto'           => $ccusto,
+                'placa'            => $placa,
+                'supervisor'       => $nomesup,
+                'kmproj_inicial'   => $kmProjFmt,
+                'kmproj_atual'     => $kmProjAtualFmt,
+                'km_os'            => $kmOsFmt,
+                'orc_inicial'      => $orcSemFmt,
+                'orc_atual'        => $orcSemAtualFmt,
+                'sld_remanejamento'=> $saldoRemanejFmt,
+                'fundo_frota'      => $fundoFrotaFmt,
+                'sld_cartao'       => $sldCartaoFmt,
+                'data_pedido'      => $dataPedidoInfo['texto'],
+                'data_pedido_sort' => $dataPedidoInfo['sort'],
+                'justificativa'    => $justificativa,
+                'valor_pedido'     => $valorPedidoFmt,
+                'valor_inserido'   => $valorInseridoFmt,
+                'just_supervisor'  => $justsup,
+                'data_aceite'      => $dataAceiteInfo['texto'],
+                'data_aceite_sort' => $dataAceiteInfo['sort'],
+            ];
+
+            $exportacaoExcel[] = [
+                'Matricula'             => $mattec,
+                'Nome'                  => $nometec,
+                'Centro de Custo'       => $ccusto,
+                'Placa'                 => $placa,
+                'Supervisor'            => $nomesup,
+                'Km Proj. Inicial'      => $kmProjFmt,
+                'Km Proj. Atual'        => $kmProjAtualFmt,
+                'KM OS'                 => $kmOsFmt,
+                'Orc. Inicial'          => $orcSemFmt,
+                'Orc. Atual'            => $orcSemAtualFmt,
+                'Sld. Remanejamento'    => $saldoRemanejFmt,
+                'Fundo Frota'           => $fundoFrotaFmt,
+                'Sld. Cartão'           => $sldCartaoFmt,
+                'Data Pedido'           => $dataPedidoInfo['texto'],
+                'Justificativa Técnico' => $justificativa,
+                'Valor Pedido'          => $valorPedidoFmt,
+                'Valor Inserido'        => $valorInseridoFmt,
+                'Just. Supervisor'      => $justsup,
+                'Data Aceito'           => $dataAceiteInfo['texto'],
+            ];
+        }
+    }
+}
+
+$hoje = time();
+$diaSemanaHoje = (int)date('w', $hoje);
+$segundaAtual = ($diaSemanaHoje === 1) ? $hoje : strtotime('last Monday', $hoje);
+$opcoesSemanas = [];
+for ($i = 0; $i < 4; $i++) {
+    $dataval = date('Y-m-d', $segundaAtual);
+    $opcoesSemanas[] = [
+        'valor' => $dataval,
+        'texto' => date('d/m/Y', strtotime($dataval)),
+    ];
+    $segundaAtual = strtotime('-7 days', $segundaAtual);
+}
+
+$valoresSemanas = array_column($opcoesSemanas, 'valor');
+$incluirOpcaoRecente = ($diaiUltimaAlteracao !== '' && !in_array($diaiUltimaAlteracao, $valoresSemanas, true));
+$textoOpcaoRecente = $periodoRecenteTexto !== ''
+    ? $periodoRecenteTexto
+    : ($diaiUltimaAlteracao !== '' ? date('d/m/Y', strtotime($diaiUltimaAlteracao)) : '');
 ?>
-
 <!DOCTYPE html>
 <html lang="pt-br">
-    <head>
-        <meta charset="utf-8" />
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="description" content="FFA" />
-        <meta name="author" content="FFA" />
-        <link rel="icon" type="image/png" href="src/images/favicon.png"/>
-        <title>Relatório Cotas Extra Indevidas - Portal FFA</title>
-        
-        <link href="src/css/styles.css" rel="stylesheet" />
-        <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-        <!--datatable-->
-        <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
-        <script src="https://cdn.datatables.net/2.0.3/js/dataTables.js"></script>
-        <script src="https://cdn.datatables.net/buttons/3.0.1/js/dataTables.buttons.js"></script>
-        <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.dataTables.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-        <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.html5.min.js"></script>
-        <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.print.min.js"></script>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Relatório Cotas Extra Indevidas" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
 
-        <link rel="stylesheet" href="https://cdn.datatables.net/2.0.3/css/dataTables.dataTables.css">
-        <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.0.1/css/buttons.dataTables.css">
-        <style>
-            div.dt-buttons .dt-button.btn-success,
-            div.dt-buttons .dt-button.btn-success:hover {
-                background: #198754 !important;
-                border-color: #198754 !important;
-                color: #fff !important;
-            }
-        </style>
+  <title>Relatório Cotas Extra Indevidas | Portal FFA</title>
 
-    </head>
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.0.3/css/dataTables.dataTables.css" />
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.0.1/css/buttons.dataTables.css" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-    <body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
-        <!--nav-->
-        <?php include"menu.php"; ?>
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
 
-        <div id="layoutSidenav_content">
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
 
-            <main>
-                <div class="container-fluid px-4">
-                    <h1 class="h1 mt-2"> Relatório Cotas Extra Indevidas </h1>
-                    <div class="alert alert-info py-2 mt-2 mb-3" role="alert">
-                        <strong>Último registro de Cota Extra Indevida:</strong>
-                        <?php echo htmlspecialchars($ultimaAtualizacaoTexto, ENT_QUOTES, 'UTF-8'); ?>
-                        <?php if ($periodoRecenteTexto !== '') { ?>
-                            <span> | <strong>Período:</strong> <?php echo htmlspecialchars($periodoRecenteTexto, ENT_QUOTES, 'UTF-8'); ?></span>
-                        <?php } ?>
-                    </div>
-                    <div id="collapseExample4" style="width: 100%;">
-                        <form action="./detalhes-cota-extra-indevidas.php" method="post">
-                            <h5><b>Selecione a Data:</b></h5>
+    .page-wrapper {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
 
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <label for="exampleInputEmail1"><h5>Semana:</h5></label>
-                                    <select class="form-select mb-3" name="diai">
-                                        <option value=""> Selecione a data </option>
-                                        <?php
-                                            $hoje = time(); // Obtém a data e hora atual
-                                            $dia_da_semana = date('w', $hoje); // Obtém o dia da semana (0 é domingo, 1 é segunda-feira, 2 é terça-feira, etc.)
-                                            $opcoesSemanas = array();
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
 
-                                            if ($dia_da_semana == 1) {
-                                                $segunda_atual = $hoje; // Hoje é uma segunda-feira
-                                            } else {
-                                                $segunda_atual = strtotime('last Monday', $hoje); // Caso contrário, obtenha a última segunda-feira
-                                            }
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
 
-                                            $contador = 0;
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
 
-                                            while ($contador < 4) {
-                                                $dataval = date('Y-m-d', $segunda_atual);
-                                                $opcoesSemanas[] = $dataval;
-                                                
-                                                $dataFormatada = date('d/m/Y', strtotime($dataval));
-                                                print"<option value='$dataval'" . ($diai == $dataval ? ' selected' : '') . ">$dataFormatada</option>";
+    .form-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
 
-                                                $segunda_atual = strtotime('-7 days', $segunda_atual); // Subtrai 7 dias para a próxima segunda-feira
-                                                $contador++;
-                                            }
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.92rem;
+    }
 
-                                            if ($diaiUltimaAlteracao !== '' && !in_array($diaiUltimaAlteracao, $opcoesSemanas, true)) {
-                                                $textoOpcaoPeriodoRecente = $periodoRecenteTexto !== '' ? $periodoRecenteTexto : date('d/m/Y', strtotime($diaiUltimaAlteracao));
-                                                print"<option value='$diaiUltimaAlteracao'" . ($diai == $diaiUltimaAlteracao ? ' selected' : '') . ">Período mais recente: $textoOpcaoPeriodoRecente</option>";
-                                            }
-                    
-                                        ?>
-                                    </select>
-                                </div>
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
 
-                                <div class="col-md-3">
-                                    <label for="exampleInputEmail1" style=" width: 100%; color: white;"><h5>.</h5></label>
-                                    <input type="submit" class="btn btn-success"  value="Filtrar">
-                                </div>
-                            </div>
-                        </form>
-                    </div>
+    .acoes-detalhe-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+    }
 
-                    <div class="btn-group d-flex justify-content-center mb-4 mt-4" role="group" aria-label="Grupo de Botões">            
-                        <button type="button" class="btn btn-primary mx-2" onclick="endOS()">Rota OS</button>
-                        <button type="button" class="btn btn-secondary mx-2" onclick="endGPS()">Rota GPS</button>
-                        <button type="button" class="btn btn-success mx-2" onclick="endAniel()">Endereço Aniel</button>
-                        <button type="button" class="btn btn-danger mx-2" onclick="foraEscala()">Fora Escala</button>
-                        <button type="button" class="btn btn-warning mx-2" onclick="foraHorario()">Fora Horário</button>
-                        <button type="button" class="btn btn-info mx-2" onclick="extratoKmProj()">Extrato KM Proj</button>
-                        <button type="button" class="btn btn-light mx-2" onclick="enderecoForaTOA()">Outras Atividades</button>
-                    </div>
-        
-                    <div class="card mt-4 mb-4">
-                        <div class="card-header">
-                            <a href="./dashboard.php" class="btn btn-secondary">
-                                <i class="fa-solid fa-arrow-left"></i>
-                                Voltar para Dashboard
-                            </a href="./dashboard.php">
-                        </div>
-                        <div class="card-body">
-                            <!--tabela para entrada de dados-->
-                            <table id='datatablesSimple' class='table table-bordered'>
-                                <thead>
-                                    <tr>
-                                        <th> </th>
-                                        <th>Matricula</th>
-                                        <th>Nome</th>
-                                        <th>Centro de Custo</th>
-                                        <th>Placa</th>
-                                        <th>Supervisor</th>                            
-                                        <th>Km Proj. Inicial</th>
-                                        <th>Km Proj. Atual</th>
-                                        <th>KM OS</th>
-                                        <th>Orc. Inicial</th>
-                                        <th>Orc. Atual</th>
-                                        <th>Sld. Remanejamento</th>
-                                        <th>Fundo Frota</th>
-                                        <th>Sld. Cartão</th>
-                                        <!--<th>Valor Retirado</th>
-                                        <th>Tot. Extra</th>-->
-                                        <th>Data Pedido</th>
-                                        <th>Justificativa Técnico</th>
-                                        <th>Valor Pedido</th>
-                                        <th>Valor Inserido</th>
-                                        <th>Just. Supervisor</th>
-                                        <th>Data Aceito</th>
-                                    </tr>
-                                </thead>
-                                
-                                <tbody>
-                                    <?php     
-                                        if ($diaf == '' or $diai == '') {
-                
-                                            print "
-                                                <tr>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
+    .table-cotas-indevidas {
+      font-size: 0.82rem;
+    }
 
-                                                    <!--<td>Sem Dados</td>
-                                                    <td>Sem Dados</td>-->
+    .table-cotas-indevidas th,
+    .table-cotas-indevidas td {
+      vertical-align: middle;
+    }
 
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                    <td>Sem Dados</td>
-                                                </tr>";
-                                        } else {
-                                            $sql = "SELECT matricula, ROUND(orcsemanal,2), ROUND(kmproj,0), ROUND(kmos,0), gps, sldcartao, totalextra, data, justificativa, valor, valorinserido, dataaceite, matsup, justsup, qtdgasta, qtdretirada, ROUND(kmprojatual,0), ROUND(orcsematual,2), id FROM bdfrota.tbcotaextraac where dataaceite > '$diai 00:00:00' and dataaceite < '$diaf 23:39:59' and cota_validade = '1' order by data";
-                                            $resultado = mysql_query($sql) or die (mysql_error());
-                
-                                            while ($row = mysql_fetch_array($resultado)){
+    input[type="radio"].radio-selecao {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
 
-                                                $mattec = $row[0];
-                                                $orcsemanal = $row[1];
-                                                $kmproj = $row[2];
-                                                $kmos = $row[3];
-                                                $sldcartao = $row[5];
-                                                $totalextra = $row[6];
-                                                $data = $row[7];
-                                                $justificativa = $row[8];
-                                                $valor = $row[9];
-                                                $valorinserido = $row[10];
-                                                $dataaceite = $row[11];
-                                                $matsup = $row[12];
-                                                $justsup = $row[13];
-                                                $qtdgasta = $row[14];
-                                                $qtdretirada = $row[15];
-                                                $kmprojatual = $row[16];
-                                                $orcsematual = $row[17];
-                                                $id = $row[18];
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
 
-                                                $data1 = new DateTime("$data");
-                                                $datav = $data1-> format('d/m/Y H:i:s');
+      .mobile-touch-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
 
-                                                $dataaceite1 = new DateTime("$dataaceite");
-                                                $dataaceitev = $dataaceite1-> format('d/m/Y H:i:s');
+<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
+  <?php include "menu.php"; ?>
 
-                                                $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$mattec'";
-                                                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                                $row2 = mysql_fetch_array($resultado2);
-                                                $placa = $row2[0];
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
 
-                                                $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-                                                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                                $row2 = mysql_fetch_array($resultado2);
-                                                $nometec = $row2[0];
-                                                $ccusto = $row2[1];
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Relatório Cotas Extra Indevidas
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Análise semanal de cotas extras aceitas e conferência de rotas, escalas e saldos
+              </p>
+            </div>
+            <div class="d-flex flex-column flex-sm-row gap-2">
+              <button type="button" class="btn btn-success mobile-touch-btn px-4" onclick="exportarCotasIndevidasExcel()">
+                <i class="fas fa-file-excel"></i>
+                <span>Exportar Excel</span>
+              </button>
+              <a href="./dashboard.php" class="btn btn-light mobile-touch-btn px-4">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Voltar para Dashboard</span>
+              </a>
+            </div>
+          </div>
 
-                                                $sql3 = "SELECT nome FROM bdfrota.tbusuario where matricula = '$matsup'";
-                                                $resultado3 = mysql_query($sql3) or die (mysql_error());
-                                                $row3 = mysql_fetch_array($resultado3);
-                                                $nomesup = $row3[0];
+          <!-- Aviso de Último Registro -->
+          <div class="alert alert-info py-2 px-3 mb-3 mb-md-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2" role="alert">
+            <i class="fas fa-info-circle mt-1 mt-sm-0"></i>
+            <div>
+              <strong>Último registro de Cota Extra Indevida:</strong>
+              <?= htmlspecialchars($ultimaAtualizacaoTexto, ENT_QUOTES, 'UTF-8') ?>
+              <?php if ($periodoRecenteTexto !== ''): ?>
+                <span class="mx-1">|</span>
+                <strong>Período:</strong> <?= htmlspecialchars($periodoRecenteTexto, ENT_QUOTES, 'UTF-8') ?>
+              <?php endif; ?>
+            </div>
+          </div>
 
-                                                //remanejamento positivo
-                                                $sql4 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$diaf 23:59:59' AND tipo=1;";                          
-                                                $resultado4 = mysql_query($sql4) or die (mysql_error());
-                                                $row4 = mysql_fetch_array($resultado4);
-                                                $remanejpositivo = $row4[0];
-                                                
-                                                //remanejamento negativo
-                                                $sql5 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$diaf 23:59:59' AND tipo=0;";                          
-                                                $resultado5 = mysql_query($sql5) or die (mysql_error());
-                                                $row5 = mysql_fetch_array($resultado5);
-                                                $remanejnegativo = $row5[0];
-                                                
-                                                $saldoremanej = $remanejpositivo-$remanejnegativo;
+          <!-- Card Filtro por Semana -->
+          <div class="card card-custom mb-3 mb-md-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 fw-semibold text-dark">
+              <i class="fas fa-filter me-2 text-primary"></i>Selecione a Data
+            </div>
+            <div class="card-body p-3 p-md-4">
+              <form action="./detalhes-cota-extra-indevidas.php" method="post" class="row g-3 align-items-end">
+                <?php if ($matsup !== ''): ?>
+                  <input type="hidden" name="matsupf" value="<?= htmlspecialchars($matsup, ENT_QUOTES, 'UTF-8') ?>" />
+                <?php endif; ?>
 
-                                                //saldo fundo frota
-                                                $sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$diaf 23:59:59' AND tipo=1 AND perfil_autor=4; ";                          
-                                                $resultado6 = mysql_query($sql6) or die (mysql_error());
-                                                $row6 = mysql_fetch_array($resultado6);
-                                                $ffrota = $row6[0];
-                                                $ffrota = str_replace(".", ",", $ffrota);
-
-                                                print "
-                                                <tr>
-                                                    <td><input type='radio' name='idtbpedido' id='$id' value='$id'></label></td>
-                                                    <td>$mattec</td>
-                                                    <td>$nometec</td>
-                                                    <td>$ccusto</td>
-                                                    <td>$placa</td>
-                                                    <td>$nomesup</td>
-                                                    <td>$kmproj km</td>
-                                                    <td>$kmprojatual km</td>
-                                                    <td>$kmos km</td>
-                                                    <td>R$ $orcsemanal</td>
-                                                    <td>R$ $orcsematual</td>
-                                                    <td>R$ $saldoremanej</td>
-                                                    <td>R$ $ffrota</td>
-                                                    <td>R$ $sldcartao</td>
-                                                    
-                                                    <!--<td>$qtdretirada</td>
-                                                    <td>$totalextra</td>-->
-
-                                                    <td>$datav</td>
-                                                    <td>$justificativa</td>
-                                                    <td>R$ $valor</td>
-                                                    <td>R$ $valorinserido</td>
-                                                    <td>$justsup</td>
-                                                    <td>$dataaceitev</td>
-                                                </tr>";
-                                            }
-                                        }
-                                    ?>
-                                    
-                                </tbody>
-                            </table>
-                            <!--<form action="./control/gerarexcelcota-extra-indevida.php" method="post">
-                                <?php 
-                                print "<input type='hidden' name='diai' value='$diai'>";
-                                print "<input type='hidden' name='diaf' value='$diaf'>";?>
-                                <div class="form-group col-md-2">
-                                    <label for="exampleInputEmail1"><b style="color: white">.</b></label>
-                                    <input type="submit" class="form-control form-control-md btn btn-success" value="GERAR EXCEL">
-                                </div>
-                            </form>-->
-                        </div>
-                    </div>
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="diai">
+                    Semana (Segunda-feira) <span class="text-danger">*</span>
+                  </label>
+                  <select class="form-select mobile-touch-input" name="diai" id="diai" required>
+                    <option value="">Selecione a data</option>
+                    <?php foreach ($opcoesSemanas as $semana): ?>
+                      <?php $valEsc = htmlspecialchars($semana['valor'], ENT_QUOTES, 'UTF-8'); ?>
+                      <option value="<?= $valEsc ?>" <?= ($diai === $semana['valor']) ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($semana['texto'], ENT_QUOTES, 'UTF-8') ?>
+                      </option>
+                    <?php endforeach; ?>
+                    <?php if ($incluirOpcaoRecente): ?>
+                      <?php $recEsc = htmlspecialchars($diaiUltimaAlteracao, ENT_QUOTES, 'UTF-8'); ?>
+                      <option value="<?= $recEsc ?>" <?= ($diai === $diaiUltimaAlteracao) ? 'selected' : '' ?>>
+                        Período mais recente: <?= htmlspecialchars($textoOpcaoRecente, ENT_QUOTES, 'UTF-8') ?>
+                      </option>
+                    <?php endif; ?>
+                  </select>
                 </div>
-            </main>
 
-            <footer class="py-4 bg-light mt-auto" style="bottom: 0; start: 0; width: 100%;">
-                <div class="container-fluid px-4">
-                    <div class="d-flex align-items-center justify-content-between small">
-                        <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                        <!--<div>
-                            <a href="#">Privacy Policy</a>
-                                            &middot;
-                            <a href="#">Terms &amp; Conditions</a>
-                        </div>!-->
-                    </div>
+                <div class="col-12 col-md-3">
+                  <button type="submit" class="btn btn-success mobile-touch-btn px-4">
+                    <i class="fas fa-search"></i>
+                    <span>Filtrar</span>
+                  </button>
                 </div>
-            </footer>
+              </form>
+            </div>
+          </div>
+
+          <!-- Card Ações de Detalhamento -->
+          <div class="card card-custom mb-3 mb-md-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 fw-semibold text-dark">
+              <i class="fas fa-tools me-2 text-primary"></i>Conferência do Registro Selecionado
+            </div>
+            <div class="card-body p-3 p-md-4">
+              <div class="acoes-detalhe-grid" role="group" aria-label="Grupo de Botões">
+                <button type="button" class="btn btn-primary mobile-touch-btn px-3" onclick="abrirDetalhePedido('../detalhes-kmoscotaind.php', false)">
+                  <i class="fas fa-route"></i>
+                  <span>Rota OS</span>
+                </button>
+                <button type="button" class="btn btn-secondary mobile-touch-btn px-3" onclick="abrirDetalhePedido('./gerarelgpsrodado.php', true)">
+                  <i class="fas fa-location-dot"></i>
+                  <span>Rota GPS</span>
+                </button>
+                <button type="button" class="btn btn-success mobile-touch-btn px-3" onclick="abrirDetalhePedido('../detalhes-endcasa.php', false)">
+                  <i class="fas fa-house-user"></i>
+                  <span>Endereço Aniel</span>
+                </button>
+                <button type="button" class="btn btn-danger mobile-touch-btn px-3" onclick="abrirDetalhePedido('../detalhes-foraescalacotaind.php', false)">
+                  <i class="fas fa-calendar-xmark"></i>
+                  <span>Fora Escala</span>
+                </button>
+                <button type="button" class="btn btn-warning mobile-touch-btn px-3 text-dark" onclick="abrirDetalhePedido('../detalhes-forahorariocotaind.php', false)">
+                  <i class="fas fa-clock"></i>
+                  <span>Fora Horário</span>
+                </button>
+                <button type="button" class="btn btn-info mobile-touch-btn px-3 text-dark" onclick="abrirDetalhePedido('../detalhes-extratokmproj.php', false)">
+                  <i class="fas fa-list-ol"></i>
+                  <span>Extrato KM Proj</span>
+                </button>
+                <button type="button" class="btn btn-light border mobile-touch-btn px-3" onclick="abrirDetalhePedido('../detalhes-enderecoforatoa.php', false)">
+                  <i class="fas fa-map-pin"></i>
+                  <span>Outras Atividades</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Tabela -->
+          <div class="card card-custom mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 d-flex justify-content-between align-items-center gap-2">
+              <span class="fw-semibold text-dark">
+                <i class="fas fa-table me-2 text-primary"></i>Registros de Cota Extra Indevida
+              </span>
+              <span class="badge bg-primary rounded-pill px-3 py-2">
+                <?= count($registros) ?> registro(s)
+              </span>
+            </div>
+
+            <div class="card-body p-3 p-md-4">
+              <div class="table-responsive">
+                <table id="datatablesSimple" class="table table-striped table-bordered table-hover table-cotas-indevidas align-middle mb-0 w-100">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="text-center text-nowrap">Sel.</th>
+                      <th class="text-nowrap">Matricula</th>
+                      <th class="text-nowrap">Nome</th>
+                      <th class="text-nowrap">Centro de Custo</th>
+                      <th class="text-nowrap">Placa</th>
+                      <th class="text-nowrap">Supervisor</th>
+                      <th class="text-nowrap">Km Proj. Inicial</th>
+                      <th class="text-nowrap">Km Proj. Atual</th>
+                      <th class="text-nowrap">KM OS</th>
+                      <th class="text-nowrap">Orc. Inicial</th>
+                      <th class="text-nowrap">Orc. Atual</th>
+                      <th class="text-nowrap">Sld. Remanejamento</th>
+                      <th class="text-nowrap">Fundo Frota</th>
+                      <th class="text-nowrap">Sld. Cartão</th>
+                      <th class="text-nowrap">Data Pedido</th>
+                      <th class="text-nowrap">Justificativa Técnico</th>
+                      <th class="text-nowrap">Valor Pedido</th>
+                      <th class="text-nowrap">Valor Inserido</th>
+                      <th class="text-nowrap">Just. Supervisor</th>
+                      <th class="text-nowrap">Data Aceito</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php foreach ($registros as $item): ?>
+                      <?php $idSafe = htmlspecialchars((string)$item['id'], ENT_QUOTES, 'UTF-8'); ?>
+                      <tr>
+                        <td class="text-center">
+                          <input
+                            type="radio"
+                            class="radio-selecao"
+                            name="idtbpedido"
+                            id="pedido_<?= $idSafe ?>"
+                            value="<?= $idSafe ?>"
+                          />
+                        </td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['matricula'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['nome'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['ccusto'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['placa'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['supervisor'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['kmproj_inicial'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['kmproj_atual'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['km_os'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['orc_inicial'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['orc_atual'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['sld_remanejamento'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['fundo_frota'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['sld_cartao'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap" data-order="<?= htmlspecialchars($item['data_pedido_sort'], ENT_QUOTES, 'UTF-8') ?>">
+                          <?= htmlspecialchars($item['data_pedido'], ENT_QUOTES, 'UTF-8') ?>
+                        </td>
+                        <td><?= htmlspecialchars($item['justificativa'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['valor_pedido'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap"><?= htmlspecialchars($item['valor_inserido'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($item['just_supervisor'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="text-nowrap" data-order="<?= htmlspecialchars($item['data_aceite_sort'], ENT_QUOTES, 'UTF-8') ?>">
+                          <?= htmlspecialchars($item['data_aceite'], ENT_QUOTES, 'UTF-8') ?>
+                        </td>
+                      </tr>
+                    <?php endforeach; ?>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
 
         </div>
-    </body>
+      </div>
+    </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-    <script src="src/js/scripts.js"></script>
-    <script>
-        function endOS() {
-            var radios = document.getElementsByName('idtbpedido');
-            var corSelecionada;
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
+        </div>
+      </div>
+    </footer>
+  </div>
 
-            for (var i = 0; i < radios.length; i++) {
-                if (radios[i].checked) {
-                    corSelecionada = radios[i].value;
-                    
-                }
-            }
+  <script src="https://code.jquery.com/jquery-3.7.1.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.datatables.net/2.0.3/js/dataTables.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/dataTables.buttons.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.dataTables.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.html5.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.print.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
 
-            if (corSelecionada) {
-                var url = '../frotas/detalhes-kmoscotaind.php'; // URL de destino
+  <script type="text/javascript">
+    const DADOS_EXCEL_COTAS_INDEVIDAS = <?= json_encode($exportacaoExcel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    const DATA_INICIO_FILTRO = <?= json_encode($diai, JSON_UNESCAPED_UNICODE) ?>;
+    const DATA_FIM_FILTRO = <?= json_encode($diaf, JSON_UNESCAPED_UNICODE) ?>;
 
-                var form = document.createElement('form');
-                form.setAttribute('method', 'post');
-                form.setAttribute('action', url);
-                form.setAttribute('target', '_blank'); // Abre em uma nova aba
+    $(document).ready(function () {
+      new DataTable('#datatablesSimple', {
+        order: [[14, 'asc']],
+        language: {
+          decimal: '',
+          emptyTable: 'Nada para exibir',
+          info: 'Mostrando de _START_ até _END_ de _TOTAL_ registros',
+          infoEmpty: 'Exibindo página 0 de 0 de 0 registros',
+          infoFiltered: '(filtrado do total de _MAX_ registros)',
+          infoPostFix: '',
+          thousands: '.',
+          lengthMenu: 'Exibir _MENU_ registros',
+          loadingRecords: 'Carregando...',
+          processing: 'Processando...',
+          search: 'Buscar:',
+          zeroRecords: 'Nenhum resultado encontrado',
+          paginate: {
+            first: 'Primeira',
+            last: 'Última',
+            next: 'Próxima',
+            previous: 'Anterior'
+          }
+        },
+        lengthMenu: [
+          [10, 25, 50, 100, -1],
+          [10, 25, 50, 100, 'Todos']
+        ],
+        pageLength: 25
+      });
+    });
 
-                var input = document.createElement('input');
-                input.setAttribute('type', 'hidden');
-                input.setAttribute('name', 'idtbpedido');
-                input.setAttribute('value', corSelecionada);
+    function obterPedidoSelecionado() {
+      const marcado = document.querySelector('input[name="idtbpedido"]:checked');
+      return marcado ? marcado.value : '';
+    }
 
-                form.appendChild(input);
+    function abrirDetalhePedido(url, exibirAvisoAguarde) {
+      const idSelecionado = obterPedidoSelecionado();
+      if (!idSelecionado) {
+        alert('Selecione um item antes de continuar');
+        return;
+      }
 
-                document.body.appendChild(form);
-                form.submit();
-            } else {
-                alert('Selecione um item antes de continuar');
-            }
-        }
+      const form = document.createElement('form');
+      form.setAttribute('method', 'post');
+      form.setAttribute('action', url);
+      form.setAttribute('target', '_blank');
 
-        function endGPS() {
-            var radios = document.getElementsByName('idtbpedido');
-            var corSelecionada;
+      const input = document.createElement('input');
+      input.setAttribute('type', 'hidden');
+      input.setAttribute('name', 'idtbpedido');
+      input.setAttribute('value', idSelecionado);
 
-            for (var i = 0; i < radios.length; i++) {
-                if (radios[i].checked) {
-                    corSelecionada = radios[i].value;
-                    
-                }
-            }
+      form.appendChild(input);
+      document.body.appendChild(form);
+      form.submit();
+      document.body.removeChild(form);
 
-            if (corSelecionada) {
-                var url = 'https://ffa.painel-telecom.com:4545/gerarelgpsrodado.php'; // URL de destino
+      if (exibirAvisoAguarde) {
+        alert('Relatório está sendo gerado, por favor, aguarde');
+      }
+    }
 
-                var form = document.createElement('form');
-                form.setAttribute('method', 'post');
-                form.setAttribute('action', url);
-                form.setAttribute('target', '_blank'); // Abre em uma nova aba
+    function exportarCotasIndevidasExcel() {
+      if (typeof XLSX === 'undefined') {
+        alert('Biblioteca de exportação Excel indisponível no momento.');
+        return;
+      }
 
-                var input = document.createElement('input');
-                input.setAttribute('type', 'hidden');
-                input.setAttribute('name', 'idtbpedido');
-                input.setAttribute('value', corSelecionada);
+      let worksheet;
+      if (Array.isArray(DADOS_EXCEL_COTAS_INDEVIDAS) && DADOS_EXCEL_COTAS_INDEVIDAS.length > 0) {
+        worksheet = XLSX.utils.json_to_sheet(DADOS_EXCEL_COTAS_INDEVIDAS);
+      } else {
+        const tabela = document.getElementById('datatablesSimple');
+        worksheet = XLSX.utils.table_to_sheet(tabela);
+      }
 
-                form.appendChild(input);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Cotas Indevidas');
 
-                document.body.appendChild(form);
-                form.submit();
-                alert('Relatório está sendo gerado, por favor, aguarde');
-            } else {
-                alert('Selecione um item antes de continuar');
-            }
-        }
+      const sufixoData = (DATA_INICIO_FILTRO && DATA_FIM_FILTRO)
+        ? ('_' + DATA_INICIO_FILTRO + '_' + DATA_FIM_FILTRO)
+        : '';
+      const nomeArquivo = 'cotas-extra-indevidas' + sufixoData + '.xlsx';
 
-        function endAniel() {
-            var radios = document.getElementsByName('idtbpedido');
-            var corSelecionada;
+      const xlsxFile = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([xlsxFile], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = URL.createObjectURL(blob);
 
-            for (var i = 0; i < radios.length; i++) {
-                if (radios[i].checked) {
-                    corSelecionada = radios[i].value;
-                    
-                }
-            }
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
 
-            if (corSelecionada) {
-                var url = '../frotas/detalhes-endcasa.php'; // URL de destino
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    }
+  </script>
+</body>
 
-                var form = document.createElement('form');
-                form.setAttribute('method', 'post');
-                form.setAttribute('action', url);
-                form.setAttribute('target', '_blank'); // Abre em uma nova aba
-
-                var input = document.createElement('input');
-                input.setAttribute('type', 'hidden');
-                input.setAttribute('name', 'idtbpedido');
-                input.setAttribute('value', corSelecionada);
-
-                form.appendChild(input);
-
-                document.body.appendChild(form);
-                form.submit();
-            } else {
-                alert('Selecione um item antes de continuar');
-            }
-        }
-
-        function foraEscala() {
-            var radios = document.getElementsByName('idtbpedido');
-            var corSelecionada;
-
-            for (var i = 0; i < radios.length; i++) {
-                if (radios[i].checked) {
-                    corSelecionada = radios[i].value;
-                    
-                }
-            }
-
-            if (corSelecionada) {
-                var url = '../frotas/detalhes-foraescalacotaind.php'; // URL de destino
-
-                var form = document.createElement('form');
-                form.setAttribute('method', 'post');
-                form.setAttribute('action', url);
-                form.setAttribute('target', '_blank'); // Abre em uma nova aba
-
-                var input = document.createElement('input');
-                input.setAttribute('type', 'hidden');
-                input.setAttribute('name', 'idtbpedido');
-                input.setAttribute('value', corSelecionada);
-
-                form.appendChild(input);
-
-                document.body.appendChild(form);
-                form.submit();
-            } else {
-                alert('Selecione um item antes de continuar');
-            }
-        }
-
-        function foraHorario() {
-            var radios = document.getElementsByName('idtbpedido');
-            var corSelecionada;
-
-            for (var i = 0; i < radios.length; i++) {
-                if (radios[i].checked) {
-                    corSelecionada = radios[i].value;
-                    
-                }
-            }
-
-            if (corSelecionada) {
-                var url = '../frotas/detalhes-forahorariocotaind.php'; // URL de destino
-
-                var form = document.createElement('form');
-                form.setAttribute('method', 'post');
-                form.setAttribute('action', url);
-                form.setAttribute('target', '_blank'); // Abre em uma nova aba
-
-                var input = document.createElement('input');
-                input.setAttribute('type', 'hidden');
-                input.setAttribute('name', 'idtbpedido');
-                input.setAttribute('value', corSelecionada);
-
-                form.appendChild(input);
-
-                document.body.appendChild(form);
-                form.submit();
-            } else {
-                alert('Selecione um item antes de continuar');
-            }
-        }
-
-        function extratoKmProj() {
-            var radios = document.getElementsByName('idtbpedido');
-            var corSelecionada;
-
-            for (var i = 0; i < radios.length; i++) {
-                if (radios[i].checked) {
-                    corSelecionada = radios[i].value;
-                    
-                }
-            }
-
-            if (corSelecionada) {
-                var url = '../frotas/detalhes-extratokmproj.php'; // URL de destino
-
-                var form = document.createElement('form');
-                form.setAttribute('method', 'post');
-                form.setAttribute('action', url);
-                form.setAttribute('target', '_blank'); // Abre em uma nova aba
-
-                var input = document.createElement('input');
-                input.setAttribute('type', 'hidden');
-                input.setAttribute('name', 'idtbpedido');
-                input.setAttribute('value', corSelecionada);
-
-                form.appendChild(input);
-
-                document.body.appendChild(form);
-                form.submit();
-            } else {
-                alert('Selecione um item antes de continuar');
-            }
-        }
-        function enderecoForaTOA() {
-            var radios = document.getElementsByName('idtbpedido');
-            var corSelecionada;
-
-            for (var i = 0; i < radios.length; i++) {
-                if (radios[i].checked) {
-                    corSelecionada = radios[i].value;
-                    
-                }
-            }
-
-            if (corSelecionada) {
-                var url = '../frotas/detalhes-enderecoforatoa.php'; // URL de destino
-
-                var form = document.createElement('form');
-                form.setAttribute('method', 'post');
-                form.setAttribute('action', url);
-                form.setAttribute('target', '_blank'); // Abre em uma nova aba
-
-                var input = document.createElement('input');
-                input.setAttribute('type', 'hidden');
-                input.setAttribute('name', 'idtbpedido');
-                input.setAttribute('value', corSelecionada);
-
-                form.appendChild(input);
-
-                document.body.appendChild(form);
-                form.submit();
-            } else {
-                alert('Selecione um item antes de continuar');
-            }
-        }
-    </script>
-    <!--script para criar data table-->
-    <script>
-        //função iniciar data table 
-        $(document).ready( function () {
-            /*$('#datatablesSimple').DataTable({
-                "columnDefs": [
-                            { "title": "Data e Hora", "width": "50%"}
-            });*/
-            new DataTable('#datatablesSimple', {
-                scrollX: true,
-                order: [[10, 'desc']],
-                layout: {
-                    topStart: {
-                        buttons: [
-                            {
-                                extend: 'excelHtml5',
-                                text: 'Excel',
-                                className: 'btn btn-success text-white'
-                            }
-                        ]
-                    }
-                },
-                language: {
-                    emptyTable: 'Nenhum dado disponível na tabela',
-                    zeroRecords: 'Nenhum registro encontrado',
-                    info: 'Mostrando _START_ a _END_ de _TOTAL_ registros',
-                    infoEmpty: 'Mostrando 0 a 0 de 0 registros',
-                    infoFiltered: '(filtrado de _MAX_ registros no total)',
-                    lengthMenu: 'Mostrar _MENU_ registros',
-                    loadingRecords: 'Carregando...',
-                    processing: 'Processando...',
-                    search: 'Pesquisar:',
-                    paginate: {
-                        first: 'Primeiro',
-                        last: 'Último',
-                        next: 'Próximo',
-                        previous: 'Anterior'
-                    }
-                }
-            });
-        });
-    </script>
 </html>

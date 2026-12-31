@@ -4,7 +4,7 @@ setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 
 // Inicia sessão
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -12,7 +12,7 @@ $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
 
 // Verifica se o usuário está logado
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -29,13 +29,14 @@ $data = date('Y-m-d');
 
 // Inclui arquivos de conexão e funções
 include "conecta.php";
+$pdo = app_db('FROTAS');
 include_once "./func/log.php";
 
 // Calcula as datas da semana atual
-if (strftime('%A') == "domingo") {
+if (app_strftime('%A') == "domingo") {
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -75,19 +76,24 @@ if (strftime('%A') == "domingo") {
         <main style="width: 100%;">
             <div class="container-fluid px-4" style="width: 100%;">
                 <h1 class="h1 pt-2 pb-2"> Aprovação de Rota <?php
-                $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-                $resultado = mysql_query($sql) or die(mysql_error());
-                $row = mysql_fetch_array($resultado);
+                $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = :p0";
+                $sqlParams = [':p0' => $matricula];
+                $resultado = app_prepare_strict($pdo, $sql);
+app_stmt_execute($resultado, $sqlParams);
+                $row = $resultado->fetch(PDO::FETCH_BOTH);
                 $idtbsupervisor = $row[0];
 
                 if ($idtbsupervisor == '') {
                     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
                 }
 
-                $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula in (SELECT matricula FROM bdfrota.tbusuario where idtbsupervisor = '$idtbsupervisor') and dataac >= '$data 00:00:00'";
-                $resultado = mysql_query($sql) or die(mysql_error());
-                $row = mysql_fetch_array($resultado);
-                if (mysql_num_rows($resultado) >= 1) {
+                $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula in (SELECT matricula FROM bdcorp.tbusuario where idtbsupervisor = :p0) and dataac >= :p1";
+
+                $sqlParams = [':p0' => $idtbsupervisor, ':p1' => $data . ' 00:00:00'];
+                $resultado = app_prepare_strict($pdo, $sql);
+app_stmt_execute($resultado, $sqlParams);
+                $row = $resultado->fetch(PDO::FETCH_BOTH);
+                if ($row !== false) {
                     print "<a href='./cotasdescontosup.php' style='text-decoration: none;'>
                 <img src='./src/images/email.svg' alt='Ícone de e-mail' class='mb-2 ms-2' style='height: 2em; vertical-align: middle;'>
                 </a>";
@@ -107,14 +113,16 @@ if (strftime('%A') == "domingo") {
                         <tbody>
                             <?php
                             $sql = "SELECT a.matricula, b.nome, COUNT(c.idtbtoaqui) as total 
-                        FROM bdfrota.tbusuario a 
-                        INNER JOIN bdaniel.tbfuncionario b ON a.matricula = b.matricula 
+                        FROM bdcorp.tbusuario a 
+                        INNER JOIN bdcorp.tbfuncionario b ON a.matricula = b.matricula 
                         INNER JOIN bdfrota.tbtoaqui c ON a.matricula = c.matricula 
-                        WHERE a.idtbsupervisor = $idtbsupervisor 
+                        WHERE a.idtbsupervisor = :p0 
                         AND c.aceite = 0 
                         GROUP BY a.matricula, b.nome";
-                            $resultado = mysql_query($sql) or die(mysql_error());
-                            while ($row = mysql_fetch_array($resultado)) {
+                            $sqlParams = [':p0' => $idtbsupervisor];
+                            $resultado = app_prepare_strict($pdo, $sql);
+app_stmt_execute($resultado, $sqlParams);
+                            while ($row = $resultado->fetch(PDO::FETCH_BOTH)) {
                                 $matriculatec = $row[0];
                                 $nometec = $row[1];
                                 echo "<tr>

@@ -105,9 +105,9 @@ $horainfracao = $horainfracao . ":00";
 $diainfracao = $datainfracao . " " . $horainfracao;
 
 //buscando cpf
-$sql = "SELECT nome, cpf FROM bdaniel.tbfuncionario WHERE matricula='$matriculac';";
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-$row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+$sql = "SELECT nome, cpf FROM bdcorp.tbfuncionario WHERE matricula='$matriculac';";
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+$row = app_fetch_array($resultado, PDO::FETCH_BOTH);
 $cpf = $row['cpf'];
 $nomec = $row['nome'];
 
@@ -119,8 +119,8 @@ if ($etapa == '') {
 //print $placa."<br>". $filial."<br>". $ccusto."<br>".$fornecedor."<br>". $anotacao."<br>". $tipoinfracao."<br>". $autoinfracao."<br>". $diainfracao."<br>". $datalimitecond."<br>". $datalimiteloc."<br>". $expedicao."<br>". $recebimento."<br>". $vencimento."<br>". $codigom."<br>". $pontos."<br>". $gravidade."<br>". $valor."<br>". $valdesconto."<br>". $taxaadm."<br>". $juros."<br>". $valtotal."<br>". $orgao."<br>". $endereco."<br>". $municipio."<br>". $matriculac."<br>". $nomec."<br>". $numparcelas."<br>". $valparcelas."<br>". $descontoapartir."<br>". $descontadocondutor."<br>". $tipodesconto."<br>". $datadesconto."<br>". $realinfrator."<br>". $pessoaindicada."<br>". $condassinatura."<br>". $reciboassinado."<br>". $recusaassinar;
 
 $sql1 = "SELECT placa FROM bdfrota.tbveiculo WHERE placa='$placa';";
-$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-$row1 = mysqli_num_rows($resultado1);
+$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+$row1 = app_num_rows($resultado1);
 
 if ($row1 <= 0) {
 
@@ -135,16 +135,16 @@ if ($row1 <= 0) {
 VALUES 
 ('$placa', '$filial', '$ccusto', '$fornecedor', '$anotacao', '$tipoinfracao', '$autoinfracao', '$diainfracao', '$datalimitecond', '$datalimiteloc', '$expedicao','$recebimento', '$vencimento', '$codigom', '$pontos', '$gravidade', '$valor', '$valdesconto', '$taxaadm', '$juros', '$valtotal', '$orgao', '$endereco', '$municipio', '$matriculac','$nomec', '$numparcelas', '$valparcelas', '$descontoapartir', '$descontadocondutor', '$tipodesconto', '$datadesconto', '$realinfrator', '$pessoaindicada', '$condassinatura', '$reciboassinado',  '$recusaassinar',  '$status', '$etapa', '$descricaoinfra',  '$valcomdesc',  '$datarecorg', '$protrecorg',  '$comprpag',  '$pgempresa',  '$datapagempr',  '$motivonpg', '$numprotocolo', '$expprotocolo', '$recprotocolo')";
 
-    $resultado = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+    $resultado = app_query($conexao, $sql2) or die(app_db_error($conexao));
 
     $sql8 = "SELECT MAX(idtbmulta) AS idtbmulta FROM bdfrota.tbmulta WHERE placa='$placa' AND autoinfracao='$autoinfracao'; ";
-    $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-    $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+    $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+    $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
     $idtbmulta = $row8[0];
 
 
     $sql2 = "INSERT INTO bdfrota.tbmovidatramite(placa, autoinfra, pontuacao, gravidade, apCondDV, dtinfra, dtvenc, valor, status, nome, matricula, cpf, tramite, locadora, idmulta) VALUES ('$placa', '$autoinfracao', '$pontos', '$gravidade', '$datalimitecondf', '$diainfracao', '$vencimentof', '$valor', 1, '$nomec','$matriculac', '$cpf', 'Inserir infrator', '$fornecedor', '$idtbmulta');";
-    $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+    $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 
     //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
     $acao = 'Cadastrou multa';
@@ -158,6 +158,6 @@ VALUES
 }
 
 
-//mysqli_close($conexao);
+//app_db_close($conexao);
 
 ?>

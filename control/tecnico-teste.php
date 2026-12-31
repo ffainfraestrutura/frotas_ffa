@@ -2,7 +2,7 @@
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -17,10 +17,10 @@ include_once"../func/log.php";
 $matriculaf = $_POST['matricula'];
 $justificativa = $_POST['justificativa'];
 
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -100,14 +100,14 @@ $valor = $_POST['valor'];
 $valor = str_replace(".", "", $valor);
 $valor = str_replace(",", ".", $valor);
 
-$sql2 = "SELECT codempresa FROM bdaniel.tbfuncionario where matricula = '$matricula' and status <> 'demitido'";
-$resultado2 = mysql_query($sql2) or die (mysql_error());
-$row2 = mysql_fetch_array($resultado2);
+$sql2 = "SELECT codempresa FROM bdcorp.tbfuncionario where matricula = '$matricula' and status <> 'demitido'";
+$resultado2 = app_query($sql2) or die (app_db_error());
+$row2 = app_fetch_array($resultado2);
 $codempresa = $row2[0];
 
 $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, orcsemanal, kmproj, kmosatual, (valoraplicado - orcsemanal) as totalextra, slddscnt FROM bdfrota.tbsaldo where matricula = '$matricula' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $saldotec = $row2[0];
                         $saldotec = str_replace(".", ",", $saldotec);
                         $idtbsaldo = $row2[1];
@@ -119,20 +119,16 @@ $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, orcsemanal, kmproj, kmosatua
                         $valdesc = $row2[6];
 
                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matricula'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $placa = $row2[0];
-
-$servidor5="10.17.0.5";
-$usuario5="blvp";
-$senha5="@F3r7n6c2";
 $db5 = "bdfrota";
-$conexao5=mysqli_connect("$servidor5","$usuario5","$senha5","$db5") or die (mysqli_connect_error());
+$conexao5=app_db_for_name($db5);
 
 $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$segunda' group by placa";
 
-$resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-$row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+$resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+$row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
 $kmsem = $row5[0];
 if ($kmsem > 2500) {
     $kmsem = 0;
@@ -215,7 +211,7 @@ echo "$body";
 
     $sql = "INSERT INTO bdfrota.tbpedidostec (matricula, valor, justificativa, data, dir, orcsemanal, kmproj, kmos, gps, valordescontado, sldcartao, totalextra) values ('$matriculaf', '$valor', '$justificativa', '$hoje', '$dir_finald1', '$orcsemanal', '$kmproj', '$kmosatual', '$kmsem', '$valdesc', '$saldocartao', '$totalextra')";
     echo "<br> <br> $sql";
-    /*$resultado = mysql_query($sql) or die (mysql_error());
+    /*$resultado = app_query($sql) or die (app_db_error());
 
     $acao = 'Pediu cota extra';
     $flag = '2';

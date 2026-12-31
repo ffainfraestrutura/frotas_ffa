@@ -34,26 +34,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sql = 'UPDATE bdfrota.tbformulariopreenchido
                     SET profissional_nome = ?, profissional_matricula = ?, respostas = ?, atualizado_em = NOW()
                     WHERE id = ?';
-            $stmt = mysqli_prepare($conexao, $sql);
+            $stmt = app_prepare($conexao, $sql);
             if ($stmt) {
-                mysqli_stmt_bind_param($stmt, 'sssi', $profissionalNome, $profissionalMatricula, $json, $id);
+                app_stmt_bind_param($stmt, 'sssi', $profissionalNome, $profissionalMatricula, $json, $id);
             }
         } else {
             $autor = isset($_SESSION['matricula']) ? (string) $_SESSION['matricula'] : '';
             $sql = 'INSERT INTO bdfrota.tbformulariopreenchido
                     (tipo, nome_formulario, profissional_nome, profissional_matricula, data_preenchimento, respostas, criado_por_matricula)
                     VALUES (?, ?, ?, ?, NOW(), ?, ?)';
-            $stmt = mysqli_prepare($conexao, $sql);
+            $stmt = app_prepare($conexao, $sql);
             if ($stmt) {
-                mysqli_stmt_bind_param($stmt, 'ssssss', $tipo, $definicao['nome'], $profissionalNome, $profissionalMatricula, $json, $autor);
+                app_stmt_bind_param($stmt, 'ssssss', $tipo, $definicao['nome'], $profissionalNome, $profissionalMatricula, $json, $autor);
             }
         }
 
-        if ($stmt && mysqli_stmt_execute($stmt)) {
+        if ($stmt && app_stmt_execute($stmt)) {
             header('Location: listagem-formularios.php?salvo=1');
             exit;
         }
-        $erro = 'Não foi possível salvar o formulário: ' . ($stmt ? mysqli_stmt_error($stmt) : mysqli_error($conexao));
+        $erro = 'Não foi possível salvar o formulário: ' . ($stmt ? app_stmt_error($stmt) : app_db_error($conexao));
     }
 
     $registro['profissional_nome'] = $profissionalNome;

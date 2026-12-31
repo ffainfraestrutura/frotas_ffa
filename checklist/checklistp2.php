@@ -8,7 +8,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 if (empty($_SESSION['checklist_csrf_token'])) {
   $_SESSION['checklist_csrf_token'] = bin2hex(random_bytes(32));
@@ -19,7 +19,7 @@ $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'4'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -52,15 +52,15 @@ $id = $idinserido;
 
 // Busca os dados do Passo 1 (checklist) para exibir no modal
 $sqlDados = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria = '$id'";
-$resultadoDados = mysqli_query($con, $sqlDados) or die(mysqli_error($con));
-$dadosChecklist = mysqli_fetch_assoc($resultadoDados);
+$resultadoDados = app_query($con, $sqlDados) or die(app_db_error($con));
+$dadosChecklist = app_fetch_assoc($resultadoDados);
 
 // Formata os dados para exibição
 $tipoVistoria = '';
 if ($dadosChecklist['tipo']) {
     $sqlTipo = "SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist = '" . $dadosChecklist['tipo'] . "'";
-    $resTipo = mysqli_query($con, $sqlTipo);
-    if ($rowTipo = mysqli_fetch_assoc($resTipo)) {
+    $resTipo = app_query($con, $sqlTipo);
+    if ($rowTipo = app_fetch_assoc($resTipo)) {
         $tipoVistoria = $rowTipo['tipo'];
     }
 }
@@ -262,10 +262,17 @@ $dataVistoriaFormatada = date('d/m/Y', strtotime($dadosChecklist['datavistoria']
                     idtbvistoria = $id";
 
               // Executar a consulta
-              $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+              $resultado = app_query($con, $sql) or die(app_db_error($con));
 
               // Obter a primeira linha do resultado
-              $linha = mysqli_fetch_assoc($resultado);
+              $linha = app_fetch_assoc($resultado);
+              if (!is_array($linha)) {
+                  $linha = array_fill_keys([
+                      'frontal', 'traseira', 'direita', 'esquerda', 'painel',
+                      'selfie', 'cnh', 'extra1', 'extra2', 'extra3'
+                  ], 0);
+                  echo '<div class="alert alert-warning" role="alert">Não foi encontrado o registro de fotos desta vistoria. As fotos estão indicadas como não enviadas.</div>';
+              }
               
               // Criar elementos HTML com base nos valores da linha
               foreach ($linha as $chave => $valor) {
@@ -535,8 +542,9 @@ $dataVistoriaFormatada = date('d/m/Y', strtotime($dadosChecklist['datavistoria']
 
       </div>
       <div class="modal-footer d-flex justify-content-between">
-        <form method="post" action="./control/excluir-checklist.php" onsubmit="return confirm('Deseja excluir este checklist pendente? Os dados e vínculos de fotos serão removidos.');">
+        <form method="post" action="./control/excluir-checklist.php" onsubmit="if (!confirm('Deseja excluir este checklist pendente? Os dados e vínculos de fotos serão removidos.')) return false; this.elements.remover_vinculo.value = confirm('Deseja remover também o vínculo do condutor com este veículo?') ? '1' : '0'; return true;">
           <input type="hidden" name="idinserido" value="<?php echo (int) $idinserido; ?>">
+          <input type="hidden" name="remover_vinculo" value="0">
           <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['checklist_csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
           <button class="btn btn-danger" type="submit">
             <i class="fas fa-trash me-1"></i>Excluir e iniciar novo
@@ -584,13 +592,13 @@ $dataVistoriaFormatada = date('d/m/Y', strtotime($dadosChecklist['datavistoria']
       xhr.open('POST', './control/checklistp2-foto.php', true);
 
       xhr.onload = function() {
-          if (xhr.status === 200) {
+          if (xhr.status === 200 && xhr.responseText.trim() === 'OK') {
               // Aqui você pode tratar a resposta do servidor
               console.log(xhr.responseText);
               document.getElementById('resp'+localcarro).innerHTML = '1';
           } else {
               // Se houver um erro no envio
-              alert('Erro ao enviar o arquivo.');
+              alert(xhr.responseText || 'Erro ao enviar o arquivo.');
           }
       };
 

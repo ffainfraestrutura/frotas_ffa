@@ -1,29 +1,39 @@
 
       <?php
-        $sql5="SELECT nome, matricula, codempresa, codfilial, ccusto FROM bdaniel.tbfuncionario WHERE cpf='$cpf1' AND status<>'Demitido' ";
-        $resultado5=mysqli_query($con, $sql5) or die(mysqli_error($con));
-        $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
-          $condutor2=utf8_encode($row5['nome']);
-          $matrcond2=$row5['matricula'];
-          $codempresa2=$row5['codempresa'];
-          $codfilial2=$row5['codfilial'];
-          $ccusto2=utf8_encode($row5['ccusto']);
+require_once __DIR__ . '/../config/bootstrap.php';
+
+        $sql5="SELECT nome, matricula, codempresa, codfilial, ccusto FROM bdcorp.tbfuncionario WHERE cpf='$cpf1' AND status<>'Demitido' ";
+        $resultado5=app_query($con, $sql5) or die(app_db_error($con));
+        $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
+          $condutor2=(($row5['nome'] ?? ''));
+          $matrcond2=($row5['matricula'] ?? '');
+          $codempresa2=($row5['codempresa'] ?? '');
+          $codfilial2=($row5['codfilial'] ?? '');
+          $ccusto2=(($row5['ccusto'] ?? ''));
   
         $sql6="SELECT numcnh, categoria, validade FROM bdfrota.tbcnh WHERE matricula='$matrcond2' ";
-        $resultado6=mysqli_query($con, $sql6) or die(mysqli_error($con));
-        $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-          $cnh2=$row6['numcnh'];
-          $categoria2=$row6['categoria'];
-          $validade2=$row6['validade'];
+        $resultado6=app_query($con, $sql6) or die(app_db_error($con));
+        $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
+          $cnh2=($row6['numcnh'] ?? '');
+          $categoria2=($row6['categoria'] ?? '');
+          $validade2=($row6['validade'] ?? '');
 
-          $validade2a= explode(" ",$validade2);
-          $validade2b = explode("-", $validade2a[0]);
-          $validade2f = $validade2b[2]."/".$validade2b[1]."/".$validade2b[0];
+          $validade2f = '';
+          $validadeISO = substr((string) $validade2, 0, 10);
+          $dataValidade = DateTimeImmutable::createFromFormat('!Y-m-d', $validadeISO);
+          if ($dataValidade && $dataValidade->format('Y-m-d') === $validadeISO) {
+            $validade2f = $dataValidade->format('d/m/Y');
+          }
+          if ($matrcond2 !== '' && ($cnh2 === '' || $categoria2 === '' || $validade2f === '')) {
+            echo '<div class="alert alert-warning" role="alert"><strong>Atenção!</strong> Verificar sempre CNH antes de vincular condutor. Verificar o número, a categoria e a validade da CNH para continuar.</div>';
+          }
 
-        $sql7="SELECT * FROM bdaniel.tbfilial WHERE codfilial='$codfilial2' AND codempresa='$codempresa2' ";
-        $resultado7=mysqli_query($con, $sql7) or die(mysqli_error($con));
-        $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
-          $filial2=$row7['nome'];
+        $sql7="SELECT * FROM bdfrota.tbfilial WHERE codfilial='$codfilial2' AND codempresa='$codempresa2' ";
+        $resultado7=app_query($con, $sql7) or die(app_db_error($con));
+        $row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
+          $filial2=($row7['nome'] ?? '');
+
+        $dd = $dd ?? '';
 
         print "
         <!--div informações do condutor-->

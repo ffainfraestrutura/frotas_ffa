@@ -1,13 +1,13 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script>alert('Você deve logar para ter acesso');window.location='../index.php'</script>";
     exit;
 } elseif ($perfil != '3') {
@@ -18,10 +18,10 @@ if ($perfil == null) {
 include_once "../func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-if (strftime('%A') == "domingo") {
+if (app_strftime('%A') == "domingo") {
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -30,9 +30,9 @@ if (strftime('%A') == "domingo") {
 }
 
 include "../conecta.php";
-$sql2 = "SELECT valor, orcrecebido FROM bdfrota.tbgerente where matricula = '$matricula'";
-$resultado2 = mysql_query($sql2) or die(mysql_error());
-$row2 = mysql_fetch_array($resultado2);
+$sql2 = "SELECT valor, orcrecebido FROM bdcorp.tbgerente where matricula = '$matricula'";
+$resultado2 = app_query($sql2) or die(app_db_error());
+$row2 = app_fetch_array($resultado2);
 $saldo = $row2[0];
 $orccomp = $row2[1];
 ?>
@@ -96,13 +96,13 @@ $orccomp = $row2[1];
                                             p.idtbpedidoscoord,
                                             p.data
                                         FROM 
-                                            bdfrota.tbcoord c
+                                            bdcorp.tbcoord c
                                         INNER JOIN 
-                                            bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                                            bdcorp.tbfuncionario f ON c.matricula = f.matricula
                                         INNER JOIN 
                                             bdfrota.tbpedidoscoord p ON c.matricula = p.matricula
 										INNER JOIN
-											bdfrota.tbgerente g on c.idtbgerente = g.idtbgerente
+											bdcorp.tbgerente g on c.idtbgerente = g.idtbgerente
                                         WHERE 
                                             p.flag = 0
 										AND
@@ -110,9 +110,9 @@ $orccomp = $row2[1];
                                         ORDER BY 
                                             f.nome ASC";
 
-                                $resultado = mysql_query($sql) or die(mysql_error());
+                                $resultado = app_query($sql) or die(app_db_error());
 
-                                while ($row = mysql_fetch_assoc($resultado)):
+                                while ($row = app_fetch_assoc($resultado)):
                                     $matriculasup = $row['matricula'];
                                     $saldosup = number_format($row['saldo'], 2, ',', '.');
                                     $orccomp = number_format($row['orcrecebido'] ?? 0, 2, ',', '.');

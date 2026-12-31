@@ -1,198 +1,412 @@
 <?php
-  date_default_timezone_set('America/Sao_Paulo');
+date_default_timezone_set('America/Sao_Paulo');
 
-  // Defina o tempo de vida da sessão para 1 hora
-  $lifetime = 3600; // 1 hora em segundos
+// Defina o tempo de vida da sessão para 1 hora
+$lifetime = 3600; // 1 hora em segundos
 
-  // Configurar os parâmetros do cookie da sessão
-  session_set_cookie_params($lifetime);
+// Configurar os parâmetros do cookie da sessão
+session_set_cookie_params($lifetime);
 
-  // Iniciar a sessão
-  session_start();
-  $nome = $_SESSION['nome'];
-  $usuariof = $_SESSION['usuario'];
-  $matricula = $_SESSION['matricula'];
-  $perfil = $_SESSION['perfil'];
-  if ($perfil == null){
-    echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-  } elseif ($perfil <> '4'){
-    if($perfil <>'5'){
-      echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
-    }  
-  }
-  $_SESSION['perfil'] = $perfil;
-  $_SESSION['matricula'] = $matricula;
-  $_SESSION['nome'] = $nome;
-  $_SESSION['usuario'] = $usuariof;
+// Iniciar a sessão
+require_once __DIR__ . '/../config/session.php';
 
-  include"../conecta2.php";
-  include_once"./func/log.php";
-  header("Content-type: text/html; charset=utf-8");
+$nomeSessao = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = $_SESSION['matricula'] ?? '';
+$perfil = $_SESSION['perfil'] ?? null;
 
-  $placa=$_POST['placa'];
-  //$placa = 'RMY4B71';
+if ($perfil === null) {
+    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
+    exit;
+} elseif ($perfil <> '4' && $perfil <> '5') {
+    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+    exit;
+}
+
+$_SESSION['perfil'] = $perfil;
+$_SESSION['matricula'] = $matricula;
+$_SESSION['nome'] = $nomeSessao;
+$_SESSION['usuario'] = $usuariof;
+
+include "../conecta2.php";
+include_once "../func/log.php";
+header("Content-type: text/html; charset=utf-8");
+
+function normalizarTexto($valor)
+{
+    if ($valor === null) {
+        return '';
+    }
+
+    $texto = ((string)$valor);
+
+    if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
+        if (!mb_detect_encoding($texto, 'UTF-8', true)) {
+            $texto = mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1,Windows-1252,UTF-8');
+        }
+    }
+
+    $dicionario = [
+        'Ã¡' => 'á', 'Ã¢' => 'â', 'Ã£' => 'ã', 'Ã¤' => 'ä', 'Ãª' => 'ê', 'Ã©' => 'é', 'Ã¨' => 'è',
+        'Ã­' => 'í', 'Ã¬' => 'ì', 'Ã³' => 'ó', 'Ã´' => 'ô', 'Ãµ' => 'õ', 'Ã¶' => 'ö',
+        'Ãº' => 'ú', 'Ã¼' => 'ü', 'Ã§' => 'ç', 'Ã' => 'Á', 'Ã‚' => 'Â', 'Ãƒ' => 'Ã',
+        'Ã„' => 'Ä', 'Ã‰' => 'É', 'ÃŠ' => 'Ê', 'Ã' => 'Í', 'Ã“' => 'Ó', 'Ã”' => 'Ô',
+        'Ã•' => 'Õ', 'Ãš' => 'Ú', 'Ãœ' => 'Ü', 'Ã‡' => 'Ç', 'Ã±' => 'ñ', 'Ã‘' => 'Ñ',
+        'ÃƒÂ‡' => 'Ç', 'ÃƒÂƒ' => 'Ã', 'ÃƒÂ“' => 'Ó', 'ÃƒÂ‰' => 'É',
+        'Âº' => 'º', 'Âª' => 'ª', 'Â°' => '°', 'Â' => ''
+    ];
+
+    return strtr($texto, $dicionario);
+}
+
+function formatarDataHoraAssoc($valorData, string $padraoVazio = '00/00/0000 00:00:00'): string
+{
+    $str = trim((string)($valorData ?? ''));
+    if ($str === '' || $str === '0000-00-00' || $str === '0000-00-00 00:00:00' || strpos($str, '0000-00-00') === 0) {
+        return $padraoVazio;
+    }
+
+    try {
+        $dt = new DateTime($str);
+        return $dt->format('d/m/Y H:i:s');
+    } catch (Exception $e) {
+        return $padraoVazio;
+    }
+}
+
+$placa = strtoupper(trim((string)($_POST['placa'] ?? '')));
+
+$registros = [];
+if ($placa !== '') {
+    $sql = "SELECT * FROM bdfrota.tbcondutor WHERE placaassoc = '" . addslashes($placa) . "'";
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+
+    while ($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)) {
+        if (!is_array($row)) {
+            continue;
+        }
+
+        $nomeCondutor = normalizarTexto($row['nome'] ?? '');
+        $ativo = trim((string)($row['ativo'] ?? ''));
+        $placaassoc = normalizarTexto($row['placaassoc'] ?? $placa);
+        $dataassoc = trim((string)($row['dataassoc'] ?? ''));
+        $datadissoc = trim((string)($row['datadissoc'] ?? ''));
+
+        if ($ativo === '0') {
+            $statusCond = 'INATIVO';
+        } elseif ($ativo === '1') {
+            $statusCond = 'ATIVO';
+        } else {
+            $statusCond = normalizarTexto($ativo);
+        }
+
+        $dataassocf = formatarDataHoraAssoc($dataassoc, '00/00/0000 00:00:00');
+        $datadissocf = formatarDataHoraAssoc($datadissoc, '00/00/0000 00:00:00');
+
+        $registros[] = [
+            'placaassoc'   => $placaassoc,
+            'nome'         => $nomeCondutor,
+            'status'       => $statusCond,
+            'dataassocf'   => $dataassocf,
+            'datadissocf'  => $datadissocf,
+        ];
+    }
+}
+
+app_db_close($conexao);
+$totalRegistros = count($registros);
 ?>
 
 <!DOCTYPE html>
 <html lang="pt-br">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, , shrink-to-fit=no" />
-    <meta name="description" content="FFA" />
-    <meta name="author" content="FFA" />
-    <link rel="icon" type="image/png" href="../src/images/favicon.png"/>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Histórico Placa" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="../src/images/favicon.png" />
 
-    <title> Portal FFA </title>
+  <title>Histórico Placa | Portal FFA</title>
 
-    <!-- estilos próprios -->
-    <link href="../src/css/styles.css" rel="stylesheet" />    
+  <link href="../src/css/styles.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-    <!--link Material Symbols - simbolos do input-->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@48,400,0,0" />
+  <!-- jQuery e DataTables -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" />
+  <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
 
-    <!--data tables - css e js-->    
-    <link href="https://cdn.datatables.net/2.0.4/css/dataTables.dataTables.css" rel="stylesheet" />
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      overflow-x: hidden;
+    }
 
-  </head>
-  <body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
 
-    <!--nav-->
-    <?php include "./menu-teste.php"; ?>
+    .page-wrapper {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
 
-    <div id="layoutSidenav_content">
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
 
-      <main style="width: 100%;" class="mb-2">
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
 
-        <div class="container-fluid px-4" style="width: 80%;">
-          <h1 class="h1 pt-2 pb-2"> Histórico Placa </h1>
-          <?php 
-          print "<h2 class='h2'> $placa </h2>";
-          ?>
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
 
-          <!--div listagem historico-->
-          <div style="width: 100%;" class="mt-4 m-auto">
-            <table id="tabela1" class="table table-striped">
-              <thead>
-                <tr>
-                  <th>Placa </th>
-                  <th>Condutor </th>
-                  <th>Status</th>
-                  <th>Data de associação </th>
-                  <th>Data de dissociação </th>
-                </tr>
-              </thead>
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
 
-              <tbody>
-                <?php
-                //idtbcondutor, , matricula, ativo, , cartaoassoc, , , statuscond
-                $sql = "SELECT * FROM bdfrota.tbcondutor WHERE placaassoc='$placa';";
+    .badge-placa {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-weight: 700;
+      padding: 0.22em 0.5em;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      display: inline-block;
+    }
 
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                  $nome = $row['nome'];
-                  $ativo = $row['ativo'];
-                  $placaassoc = $row['placaassoc'];
-                  $dataassoc = $row['dataassoc'];
-                  $datadissoc = $row['datadissoc'];
+    .mobile-cond-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background-color: #ffffff;
+      padding: 1rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
 
-                  if($ativo =='0'){
-                    $status = 'INATIVO';
-                  }elseif ($ativo =='1') {
-                    $status = 'ATIVO';
-                  }
+    #tabela1 th,
+    #tabela1 td {
+      white-space: nowrap;
+      vertical-align: middle;
+    }
 
-                  $dataassoc1 = new DateTime($dataassoc);
-                  $dataassocf = $dataassoc1-> format( 'd/m/Y H:i:s' );
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
 
-                  if($datadissoc != '0000-00-00 00:00:00'){
-                    $datadissoc1 = new DateTime($datadissoc);
-                    $datadissocf = $datadissoc1-> format('d/m/Y H:i:s');
-                  }else{                  
-                    $datadissocf = "00/00/0000 00:00:00";
-                  }
-                  
+      .header-badges {
+        width: 100%;
+      }
 
-                  print "
-                  <tr>
-                    <td> $placaassoc </td>
-                    <td> $nome </td>
-                    <td> $status </td>                  
-                    <td> $dataassocf </td>
-                    <td> $datadissocf </td>
-                  </tr>";
+      .header-badges .badge {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
 
-                mysqli_close($conexao);
-                }
-                ?>
+<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
 
-              </tbody>   
-            </table>
+  <!-- nav -->
+  <?php include "../menu.php"; ?>
+
+  <div id="layoutSidenav_content">
+
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
+
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-user-clock me-2"></i>Histórico Placa
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Histórico de associação e dissociação de condutores vinculados à placa.
+              </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 header-badges">
+              <span class="badge bg-light text-dark px-3 py-2 rounded-pill shadow-sm">
+                <i class="fas fa-car text-primary me-1"></i>
+                Placa: <strong><?= htmlspecialchars($placa !== '' ? $placa : '—', ENT_QUOTES, 'UTF-8') ?></strong>
+              </span>
+              <span class="badge bg-primary text-white px-3 py-2 rounded-pill shadow-sm">
+                Registros: <strong><?= (int)$totalRegistros ?></strong>
+              </span>
+            </div>
+          </div>
+
+          <!-- Card Principal -->
+          <div class="card card-custom mb-4">
+            <div class="card-body p-3 p-md-4">
+
+              <!-- VISÃO MOBILE (< 992px) -->
+              <div class="d-lg-none">
+                <div class="mb-3">
+                  <label for="mobileSearchCond" class="form-label small fw-bold text-secondary text-uppercase mb-1">
+                    Buscar condutor ou data
+                  </label>
+                  <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+                    <input type="search" id="mobileSearchCond" class="form-control mobile-touch-input" placeholder="Nome do condutor, status ou data...">
+                  </div>
+                </div>
+
+                <?php if (empty($registros)): ?>
+                  <div class="text-center text-muted py-4">
+                    Nenhum registro de condutor encontrado para esta placa.
+                  </div>
+                <?php else: ?>
+                  <div id="mobileCondList" class="d-flex flex-column gap-3">
+                    <?php foreach ($registros as $r):
+                      $placaSafe  = htmlspecialchars($r['placaassoc'], ENT_QUOTES, 'UTF-8');
+                      $nomeSafe   = htmlspecialchars($r['nome'], ENT_QUOTES, 'UTF-8');
+                      $statusSafe = htmlspecialchars($r['status'], ENT_QUOTES, 'UTF-8');
+                      $dtAsSafe   = htmlspecialchars($r['dataassocf'], ENT_QUOTES, 'UTF-8');
+                      $dtDisSafe  = htmlspecialchars($r['datadissocf'], ENT_QUOTES, 'UTF-8');
+                      $badgeClass = ($r['status'] === 'ATIVO') ? 'bg-success' : 'bg-secondary';
+                    ?>
+                      <div class="mobile-cond-card" data-search="<?= mb_strtolower("$placaSafe $nomeSafe $statusSafe $dtAsSafe $dtDisSafe", 'UTF-8') ?>">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                          <div>
+                            <span class="badge-placa"><?= $placaSafe ?></span>
+                            <div class="fw-bold text-dark mt-1"><?= $nomeSafe !== '' ? $nomeSafe : '—' ?></div>
+                          </div>
+                          <span class="badge <?= $badgeClass ?>"><?= $statusSafe !== '' ? $statusSafe : '—' ?></span>
+                        </div>
+
+                        <div class="small text-muted">
+                          <div><strong>Associação:</strong> <?= $dtAsSafe ?></div>
+                          <div><strong>Dissociação:</strong> <?= $dtDisSafe ?></div>
+                        </div>
+                      </div>
+                    <?php endforeach; ?>
+                  </div>
+                <?php endif; ?>
+              </div>
+
+              <!-- VISÃO DESKTOP (>= 992px) -->
+              <div class="d-none d-lg-block">
+                <div class="table-responsive">
+                  <table id="tabela1" class="table table-striped table-hover w-100">
+                    <thead>
+                      <tr>
+                        <th>Placa</th>
+                        <th>Condutor</th>
+                        <th>Status</th>
+                        <th>Data de associação</th>
+                        <th>Data de dissociação</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <?php foreach ($registros as $r):
+                        $placaSafe  = htmlspecialchars($r['placaassoc'], ENT_QUOTES, 'UTF-8');
+                        $nomeSafe   = htmlspecialchars($r['nome'], ENT_QUOTES, 'UTF-8');
+                        $statusSafe = htmlspecialchars($r['status'], ENT_QUOTES, 'UTF-8');
+                        $dtAsSafe   = htmlspecialchars($r['dataassocf'], ENT_QUOTES, 'UTF-8');
+                        $dtDisSafe  = htmlspecialchars($r['datadissocf'], ENT_QUOTES, 'UTF-8');
+                      ?>
+                        <tr>
+                          <td><?= $placaSafe ?></td>
+                          <td><?= $nomeSafe ?></td>
+                          <td><?= $statusSafe ?></td>
+                          <td><?= $dtAsSafe ?></td>
+                          <td><?= $dtDisSafe ?></td>
+                        </tr>
+                      <?php endforeach; ?>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
           </div>
 
         </div>
-      </main>
+      </div>
+    </main>
 
-      <footer class="py-4 bg-light mt-auto">
-        <div class="container-fluid px-4">
-          <div class="d-flex align-items-center justify-content-between small">
-              <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-              <!--<div>
-                  <a href="#">Privacy Policy</a>
-                  &middot;
-                  <a href="#">Terms &amp; Conditions</a>
-              </div>-->
-          </div>
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
         </div>
-      </footer>
-    </div>
+      </div>
+    </footer>
+  </div>
 
-    <!-- jquery -->
-    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="../src/js/scripts.js"></script>
 
-    <!-- /bootstrap -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script>
+    $(document).ready(function () {
+      $('#mobileSearchCond').on('input', function () {
+        var termo = $(this).val().toLowerCase().trim();
+        $('#mobileCondList .mobile-cond-card').each(function () {
+          var texto = $(this).data('search') || '';
+          $(this).toggle(texto.indexOf(termo) !== -1);
+        });
+      });
 
-    <!-- moment/datatable -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.2/moment.min.js"></script>
-    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/2.0.4/js/dataTables.js"></script>
-
-    <!-- fontawesome -->
-    <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
-
-    <!-- scripts próprios -->
-    <script src="src/js/scripts.js"></script>
-
-    <!-- script local -->
-    <script>
-      //função data table para criar barra de rolagem
-      $(document).ready(function () {
-          DataTable.datetime('DD/MM/YYYY HH:mm:ss');
-          new DataTable('#tabela1', {
-            order: [[3, 'asc']],
-
-            language: {
-            decimal:        "",
-            emptyTable:     "Nada para exibir",
-            info:           "Mostrando de _START_ até _END_ de _TOTAL_ registros",
-            infoEmpty:      "Exibindo página 0 de 0 de 0 registros",
-            infoFiltered:   "(filtrado do total de _MAX_ registros)",
-            infoPostFix:    "",
-            thousands:      ",",
-            lengthMenu:     "Exibir _MENU_ registros",
+      if ($.fn.DataTable) {
+        $('#tabela1').DataTable({
+          order: [[3, 'asc']],
+          pageLength: 25,
+          language: {
+            decimal: "",
+            emptyTable: "Nada para exibir",
+            info: "Mostrando de _START_ até _END_ de _TOTAL_ registros",
+            infoEmpty: "Exibindo página 0 de 0 de 0 registros",
+            infoFiltered: "(filtrado do total de _MAX_ registros)",
+            infoPostFix: "",
+            thousands: ",",
+            lengthMenu: "Exibir _MENU_ registros",
             loadingRecords: "Carregando...",
-            processing:     "Processando...",
-            search:         "Buscar:",
-            zeroRecords:    "Nenhum resultado encontrado",
+            processing: "Processando...",
+            search: "Buscar:",
+            zeroRecords: "Nenhum resultado encontrado",
             paginate: {
-                first:      "Primeira",
-                last:       "Última",
-                next:       "Próxima",
-                previous:   "Anterior"
+              first: "Primeira",
+              last: "Última",
+              next: "Próxima",
+              previous: "Anterior"
             }
           }
-          });
-      });
-    </script>
+        });
+      }
+    });
+  </script>
 
-  </body>
+</body>
 </html>

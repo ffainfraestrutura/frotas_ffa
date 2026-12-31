@@ -1,25 +1,16 @@
 <?php
-include_once "../../conecta03.php";
+try {
+include_once __DIR__ . '/../../conecta03.php';
 
-$inicio = $_POST['inicio'];
-$fim = $_POST['fim'];
+$inicio = is_string($_POST['inicio'] ?? null) ? $_POST['inicio'] : '';
+$fim = is_string($_POST['fim'] ?? null) ? $_POST['fim'] : '';
+$dataInicio = DateTimeImmutable::createFromFormat('!Y-m-d', $inicio);
+$dataFim = DateTimeImmutable::createFromFormat('!Y-m-d', $fim);
+if (!$dataInicio || !$dataFim || $dataInicio->format('Y-m-d') !== $inicio || $dataFim->format('Y-m-d') !== $fim || $dataInicio > $dataFim) {
+    http_response_code(400);
+    exit('Informe um periodo valido para exportar.');
+}
 
-header("Content-type: text/html; charset=utf-8");
-?>
-<!--**
-  * gera excel
- *-->
-<!DOCTYPE html>
-<html lang="pt-br">
-
-<head>
-  <meta charset="utf-8">
-  <title>Relatório Inventário Veículos</title>
-
-  <head>
-
-  <body>
-    <?php
     // Definimos o nome do arquivo que será exportado
     $arquivo = "gerarexcelperiodo-$inicio-$fim.xls";
 
@@ -89,13 +80,13 @@ header("Content-type: text/html; charset=utf-8");
           <th>Status do veículo</th>            
         </tr>";
 
-    //$sql = "SELECT DISTINCT * FROM bdfrota.tbvistoria WHERE datavistoria>='$inicio' AND datavistoria<='$fim' AND (idtbvistoria<2995 or  idtbvistoria>3015) AND idtbvistoria<>3028 AND idtbvistoria<>3031 AND idtbvistoria<>3032 AND placa<>'ABC1234'; ";
+    //$sql = "SELECT DISTINCT * FROM bdfrota.tbvistoria WHERE datavistoria>='$inicio' AND datavistoria<='$fim' AND (idtbvistoria<2995 or  idtbvistoria>3015) AND idtbvistoria<>3028 AND idtbvistoria<>3031 AND idtbvistoria<>3032 AND placa NOT IN ('ABC1234', 'ABC1245', 'ABC1122') AND statusreg=1; ";
     
-    $sql = "SELECT DISTINCT * FROM bdfrota.tbvistoria WHERE datavistoria BETWEEN '$inicio 00:00:00' AND '$fim 23:59:59' AND nome<>'' AND (idtbvistoria<2995 or  idtbvistoria>3015) AND idtbvistoria NOT IN (3028, 3031, 3032, 4719, 4718) AND placa<>'ABC1234'; ";
+    $sql = "SELECT DISTINCT * FROM bdfrota.tbvistoria WHERE datavistoria BETWEEN ? AND ? AND (idtbvistoria<2995 or  idtbvistoria>3015) AND idtbvistoria NOT IN (3028, 3031, 3032, 4719, 4718) AND placa NOT IN ('ABC1234', 'ABC1245', 'ABC1122') AND statusreg=1; ";
 
-    $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+    $resultado = app_query($con, $sql, [$inicio . ' 00:00:00', $fim . ' 23:59:59']) or die(app_db_error($con));
 
-    while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+    while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
       $nomec = $row['nome'];
       $matriculac = $row['matricula'];
       $cpfc = $row['cpf'];
@@ -112,8 +103,8 @@ header("Content-type: text/html; charset=utf-8");
       $matrvistoriador = $row['matrvistoriador'];
 
       $datavistoria = $row['datavistoria'];
-      $estado = strtoupper($row['estado']);
-      $avaria = strtoupper($row['avaria']);
+      $estado = strtoupper($row['estado'] ?? '');
+      $avaria = strtoupper($row['avaria'] ?? '');
       $hodometro = $row['hodometro'];
       $documentacao = $row['documentacao'];
       $niveltanque = $row['niveltanque'];
@@ -126,52 +117,52 @@ header("Content-type: text/html; charset=utf-8");
         $statusveic = '1';
       }
 
-      $drenagem = strtoupper($row['drenagem']);
-      $teto = strtoupper($row['teto']);
-      $tetoesp = strtoupper($row['tetoesp']);
-      $tetoesq = strtoupper($row['tetoesq']);
-      $tetodir = strtoupper($row['tetodir']);
-      $frente = strtoupper($row['frente']);
-      $capo = strtoupper($row['capo']);
-      $parabrisa = strtoupper($row['parabrisa']);
-      $farolesq = strtoupper($row['farolesq']);
-      $faroldir = strtoupper($row['faroldir']);
-      $parachoque = strtoupper($row['parachoque']);
-      $grade = strtoupper($row['grade']);
-      $latesq = strtoupper($row['latesq']);
-      $paralamaesq = strtoupper($row['paralamaesq']);
-      $retrovesq = strtoupper($row['retrovesq']);
-      $cxaresq = strtoupper($row['cxaresq']);
-      $ptdiantesq = strtoupper($row['ptdiantesq']);
-      $pttrasesq = strtoupper($row['pttrasesq']);
-      $latdir = strtoupper($row['latdir']);
-      $paralamadir = strtoupper($row['paralamadir']);
-      $retrovdir = strtoupper($row['retrovdir']);
-      $cxardir = strtoupper($row['cxardir']);
-      $ptdiantdir = strtoupper($row['ptdiantdir']);
-      $pttrasdir = strtoupper($row['pttrasdir']);
-      $traseira = strtoupper($row['traseira']);
-      $lantesq = strtoupper($row['lantesq']);
-      $lantdir = strtoupper($row['lantdir']);
-      $tmpmala = strtoupper($row['tmpmala']);
-      $parachoquet = strtoupper($row['parachoquet']);
-      $itinterno = strtoupper($row['itinterno']);
-      $painel = strtoupper($row['painel']);
-      $som = strtoupper($row['som']);
-      $bancos = strtoupper($row['bancos']);
-      $ilumint = strtoupper($row['ilumint']);
-      $tmpbag = strtoupper($row['tmpbag']);
-      $retrovint = strtoupper($row['retrovint']);
-      $tapetes = strtoupper($row['tapetes']);
-      $pneus = strtoupper($row['pneus']);
-      $step = strtoupper($row['step']);
-      $marcapneus = strtoupper($row['marcapneus']);
-      $kitstep = strtoupper($row['kitstep']);
-      $calotas = strtoupper($row['calotas']);
-      $bateria = strtoupper($row['bateria']);
-      $safecar = strtoupper($row['safecar']);
-      $limpint = strtoupper($row['limpint']);
-      $limpext = strtoupper($row['limpext']);
+      $drenagem = strtoupper($row['drenagem'] ?? '');
+      $teto = strtoupper($row['teto'] ?? '');
+      $tetoesp = strtoupper($row['tetoesp'] ?? '');
+      $tetoesq = strtoupper($row['tetoesq'] ?? '');
+      $tetodir = strtoupper($row['tetodir'] ?? '');
+      $frente = strtoupper($row['frente'] ?? '');
+      $capo = strtoupper($row['capo'] ?? '');
+      $parabrisa = strtoupper($row['parabrisa'] ?? '');
+      $farolesq = strtoupper($row['farolesq'] ?? '');
+      $faroldir = strtoupper($row['faroldir'] ?? '');
+      $parachoque = strtoupper($row['parachoque'] ?? '');
+      $grade = strtoupper($row['grade'] ?? '');
+      $latesq = strtoupper($row['latesq'] ?? '');
+      $paralamaesq = strtoupper($row['paralamaesq'] ?? '');
+      $retrovesq = strtoupper($row['retrovesq'] ?? '');
+      $cxaresq = strtoupper($row['cxaresq'] ?? '');
+      $ptdiantesq = strtoupper($row['ptdiantesq'] ?? '');
+      $pttrasesq = strtoupper($row['pttrasesq'] ?? '');
+      $latdir = strtoupper($row['latdir'] ?? '');
+      $paralamadir = strtoupper($row['paralamadir'] ?? '');
+      $retrovdir = strtoupper($row['retrovdir'] ?? '');
+      $cxardir = strtoupper($row['cxardir'] ?? '');
+      $ptdiantdir = strtoupper($row['ptdiantdir'] ?? '');
+      $pttrasdir = strtoupper($row['pttrasdir'] ?? '');
+      $traseira = strtoupper($row['traseira'] ?? '');
+      $lantesq = strtoupper($row['lantesq'] ?? '');
+      $lantdir = strtoupper($row['lantdir'] ?? '');
+      $tmpmala = strtoupper($row['tmpmala'] ?? '');
+      $parachoquet = strtoupper($row['parachoquet'] ?? '');
+      $itinterno = strtoupper($row['itinterno'] ?? '');
+      $painel = strtoupper($row['painel'] ?? '');
+      $som = strtoupper($row['som'] ?? '');
+      $bancos = strtoupper($row['bancos'] ?? '');
+      $ilumint = strtoupper($row['ilumint'] ?? '');
+      $tmpbag = strtoupper($row['tmpbag'] ?? '');
+      $retrovint = strtoupper($row['retrovint'] ?? '');
+      $tapetes = strtoupper($row['tapetes'] ?? '');
+      $pneus = strtoupper($row['pneus'] ?? '');
+      $step = strtoupper($row['step'] ?? '');
+      $marcapneus = strtoupper($row['marcapneus'] ?? '');
+      $kitstep = strtoupper($row['kitstep'] ?? '');
+      $calotas = strtoupper($row['calotas'] ?? '');
+      $bateria = strtoupper($row['bateria'] ?? '');
+      $safecar = strtoupper($row['safecar'] ?? '');
+      $limpint = strtoupper($row['limpint'] ?? '');
+      $limpext = strtoupper($row['limpext'] ?? '');
 
       if ($avaria == '1') {
         $avaria = 'SIM';
@@ -238,9 +229,9 @@ header("Content-type: text/html; charset=utf-8");
 
       //retornando tipo de vistoria
       $sql1 = "SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist='$tipo' ";
-      $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-      $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-      $tipo = $row1['tipo'];
+      $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
+      $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
+      $tipo = $row1['tipo'] ?? '';
 
       //tratando relatorio assinado
       if ($assinado == '1') {
@@ -251,9 +242,9 @@ header("Content-type: text/html; charset=utf-8");
 
       //retornando status do veículo
       $sql2 = "SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusveic' ";
-      $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-      $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
-      $statusveic = $row2['status'];
+      $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+      $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
+      $statusveic = $row2['status'] ?? '';
 
       /*tratando o nivel do tanque
       $niveltanque1=explode("/", $niveltanque);
@@ -331,14 +322,15 @@ header("Content-type: text/html; charset=utf-8");
     header("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
     header("Cache-Control: no-cache, must-revalidate");
     header("Pragma: no-cache");
-    header("Content-type: application/x-msexcel");
+    header("Content-type: application/vnd.ms-excel; charset=utf-8");
     header("Content-Disposition: attachment; filename=\"{$arquivo}\"");
     header("Content-Description: PHP Generated Data");
 
     // Envia o conteúdo do arquivo
     echo $html;
-    ?>
-  </body>
-
-</html>
-<?php header('../gerarrelatorioperiodo.php')?>
+} catch (Throwable $e) {
+    error_log('Falha no Excel de vistorias por periodo: ' . $e->getMessage());
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Nao foi possivel gerar o Excel. Confira a estrutura das tabelas de vistoria e a conexao com o banco.';
+}

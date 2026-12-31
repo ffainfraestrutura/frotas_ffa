@@ -22,7 +22,7 @@ if ($deletedRows) {
             list($id, $table) = explode(',', $entry);
             $idColumn = $table == 'bdfrota.tbosrota' ? 'idtbosrota' : 'idtbosrotalatlong';
             $sql = "DELETE FROM $table WHERE $idColumn = '$id'";
-            mysql_query($sql) or die(mysql_error());
+            app_query($sql) or die(app_db_error());
         }
     }
 }
@@ -42,7 +42,7 @@ foreach ($matriculas as $index => $matricula) {
     // Verifica se é uma linha nova (sem id associado)
     if (empty($ids[$index])) {
         $sql = "INSERT INTO $table (matricula, endereco, cidade, data, eta, numero_de_ordem, latitude, longitude, kmrota) VALUES ('$matricula', '$endereco', '$cidade', '$dia', '$hora', '$os', '$latitude', '$longitude', '$km')";
-        mysql_query($sql) or die(mysql_error());
+        app_query($sql) or die(app_db_error());
     }
 }
 

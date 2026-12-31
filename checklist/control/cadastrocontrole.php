@@ -3,13 +3,13 @@
 
 $senha     =  addslashes($_POST['pass']);
 
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $servidor="10.27.0.100";
 $usuario="blvp";
 $senhacon="qrdrps";
 //$db="bdfrota";,'$db';
 
-$conexao=mysqlI_connect($servidor,$usuario,$senhacon) or die(mysqli_error());
+$conexao=mysqlI_connect($servidor,$usuario,$senhacon) or die(app_db_error());
 
 $matricula = $_SESSION['matricula'];
 $_SESSION['matricula'] = $matricula;
@@ -20,40 +20,40 @@ if ($matricula == '' or $senha == '') {
 } else {
 
   $sql = "SELECT matriculasup FROM bdfrota.tbtecnico where matricula = '$matricula'";
-  $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-  $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+  $resultado = app_query($conexao, $sql) or die (app_db_error());
+  $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
   $matriculasup = $row['matriculasup'];
 
-  $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matriculasup'";
-  $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-  $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+  $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matriculasup'";
+  $resultado = app_query($conexao, $sql) or die (app_db_error());
+  $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
   $idtbsupervisor = $row['idtbsupervisor'];
 
-  $sql = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matricula'";
-  $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-  $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+  $sql = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matricula'";
+  $resultado = app_query($conexao, $sql) or die (app_db_error());
+  $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
   $nome = $row['nome'];
 
   $perfil = 0;
 
 
-  $sql = "SELECT * FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-  $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-  if (mysqli_num_rows($resultado)>0)
+  $sql = "SELECT * FROM bdcorp.tbsupervisor where matricula = '$matricula'";
+  $resultado = app_query($conexao, $sql) or die (app_db_error());
+  if (app_num_rows($resultado)>0)
       {
         $perfil = "1";
       }
 
 
-  $sql = "SELECT * FROM bdfrota.tbcoord where matricula = '$matricula'";
-  $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
-  if (mysqli_num_rows($resultado)>0)
+  $sql = "SELECT * FROM bdcorp.tbcoord where matricula = '$matricula'";
+  $resultado = app_query($conexao, $sql) or die (app_db_error());
+  if (app_num_rows($resultado)>0)
       {
         $perfil = "2";
       }
 
-  $sql = "INSERT INTO bdfrota.tbusuario (matricula, usuario, senha, idtbsupervisor, nome, perfil) VALUES ('".$matricula."','".$matricula."','".$senha."','".$idtbsupervisor."','".$nome."','".$perfil."')";
-  $resultado = mysqli_query($conexao, $sql) or die (mysqli_error());
+  $sql = "INSERT INTO bdcorp.tbusuario (matricula, usuario, senha, idtbsupervisor, nome, perfil) VALUES ('".$matricula."','".$matricula."','".$senha."','".$idtbsupervisor."','".$nome."','".$perfil."')";
+  $resultado = app_query($conexao, $sql) or die (app_db_error());
 
     echo "<script>alert('Usuário criado com sucesso');</script>";
   echo "<script>window.location=\"../\"</script>";

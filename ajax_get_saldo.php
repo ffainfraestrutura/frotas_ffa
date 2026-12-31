@@ -2,7 +2,7 @@
 // Arquivo: ajax_get_saldo.php
 
 header('Content-Type: application/json');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 if (!isset($_POST['matricula']) || !isset($_SESSION['matricula'])) {
     echo json_encode(['success' => false, 'message' => 'Acesso negado.']);
@@ -10,26 +10,22 @@ if (!isset($_POST['matricula']) || !isset($_SESSION['matricula'])) {
 }
 
 // Inclui sua conexão MySQLi
-include "conecta05.php"; 
-include_once "./func/consultacartao.php";
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/func/consultacartao.php';
 
 $matricula_tec = $_POST['matricula'];
 $response = ['success' => false];
 
 $sql = "SELECT v.unidade, v.placa 
-        FROM bdaniel.tbfuncionario b
+        FROM bdcorp.tbfuncionario b
         LEFT JOIN bdfrota.tbveiculo v ON b.matricula = v.matcond
-        WHERE b.matricula = ?";
+        WHERE b.matricula = :matricula";
 
-// Convertido para MySQLi
-$stmt = mysqli_prepare($conexao05, $sql);
-mysqli_stmt_bind_param($stmt, 's', $matricula_tec);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-$data = mysqli_fetch_assoc($result);
-mysqli_stmt_close($stmt);
-
-
+$pdo = app_db('FROTAS');
+$stmt = app_prepare_strict($pdo, $sql);
+$stmt->bindValue(':matricula', (string) $matricula_tec, PDO::PARAM_STR);
+app_stmt_execute($stmt);
+$data = $stmt->fetch();
 if ($data && !empty($data['placa'])) {
     $unidade = $data['unidade'];
     if($unidade != "RJ" && $unidade != "ES" && $unidade != ""){

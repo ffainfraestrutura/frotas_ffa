@@ -1,12 +1,8 @@
 <?php
-$servidor="10.27.0.100";
-$usuario="blvp";
-$senha="qrdrps";
-
-$conexao=mysql_connect("$servidor","$usuario","$senha") or die (mysql_error());
-
-$db=mysql_select_db("bdindicador");
-
-// Define o charset para UTF-8
-mysql_set_charset('utf8', $conexao);
+require_once __DIR__ . '/../config/database.php';
+$dbConfig = app_db_config('INDICADOR');
+$servidor = $dbConfig['host'];
+$usuario = $dbConfig['user'];
+$senha = $dbConfig['password'];
+$conexao = app_db('INDICADOR');
 ?>

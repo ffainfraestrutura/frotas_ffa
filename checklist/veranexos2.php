@@ -7,7 +7,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_GET['nome'] ?? ($_SESSION['nome'] ?? '');
 $usuariof = $_GET['usuario'] ?? ($_SESSION['usuario'] ?? '');
@@ -15,7 +15,7 @@ $matricula1 = $_GET['matriculausuario'] ?? ($_SESSION['matricula'] ?? '');
 $perfil = $_GET['perfil'] ?? ($_SESSION['perfil'] ?? '');
 $tipoUsuario = $_GET['tipo'] ?? ($_SESSION['tipo'] ?? '');
 
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'4'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -140,9 +140,9 @@ header("Content-type: text/html; charset=utf-8");
           <?php
             $sql1 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria='$idtbvistoria';";
 
-            $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+            $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-            $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
+            $row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC);
 
             if (!$row1) {
               echo "<div class='alert alert-warning mt-3'>Vistoria manual não encontrada.</div>";
@@ -153,8 +153,8 @@ header("Content-type: text/html; charset=utf-8");
               $placa = $row1['placa'];
               $modelo = $row1['modelo'];
               $statusveic = $row1['statusveic'];
-              $ano = $row1['ano'];
-              $ccusto = $row1['ccusto'];
+              $anofabricacao = $row1['anofabricacao'] ?? '';
+              $ccusto = $row1['centrocusto'] ?? '';
               $tipo = $row1['tipo'];
               $vistoriador = $row1['vistoriador'];
               $matrvistoriador = $row1['matrvistoriador'];
@@ -192,27 +192,27 @@ header("Content-type: text/html; charset=utf-8");
 
             $sql5 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria = '$idtbvistoria';";
                           
-            $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-            $row5 = mysqli_fetch_array($resultado5, MYSQLI_ASSOC);
-              $extra1 = $row5['extra1'];
-              $extra2 = $row5['extra2'];
-              $extra3 = $row5['extra3'];
-              $extra4 = $row5['extra4'];
-              $extra5 = $row5['extra5'];
+            $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+            $row5 = app_fetch_array($resultado5, PDO::FETCH_ASSOC);
+              $extra1 = $row5['extra1'] ?? '';
+              $extra2 = $row5['extra2'] ?? '';
+              $extra3 = $row5['extra3'] ?? '';
+              $extra4 = $row5['extra4'] ?? '';
+              $extra5 = $row5['extra5'] ?? '';
 
-            $href1 = 'https://ffa.painel-telecom.com:4242/frotas/checklist'.$extra1;
-            $href2 = 'https://ffa.painel-telecom.com:4242/frotas/checklist'.$extra2;
-            $href3 = 'https://ffa.painel-telecom.com:4242/frotas/checklist'.$extra3;
-            $href4 = 'https://ffa.painel-telecom.com:4242/frotas/checklist'.$extra4;
-            $href5 = 'https://ffa.painel-telecom.com:4242/frotas/checklist'.$extra5;
+            $href1 = '/' . ltrim((string) $extra1, '/');
+            $href2 = '/' . ltrim((string) $extra2, '/');
+            $href3 = '/' . ltrim((string) $extra3, '/');
+            $href4 = '/' . ltrim((string) $extra4, '/');
+            $href5 = '/' . ltrim((string) $extra5, '/');
 
-            $link = 'https://ffa.painel-telecom.com:4242/frotas/checklist/fpdf/relatorio.php';
+            $link = 'https://ffa.frotas.painel-telecom.com/checklist/fpdf/relatorio.php';
 
             $relatoriopdf = "
             <form method='post' action='$link' target='_blank'>
               <input type='hidden' name='idtbvistoria' value='$idtbvistoria'/>                      
               <input type='hidden' name='datavistoria' value='$datavistoria'/>
-              <input type='hidden' name='placa' value='$placacorreta'/>
+              <input type='hidden' name='placa' value='$placa'/>
               <button class='btn btn-success' type='submit'> Relatório PDF</button>
             </form>";
               
@@ -368,8 +368,8 @@ header("Content-type: text/html; charset=utf-8");
                 <option value=''> Selecione a opção </option>
             <?php
               $sql="SELECT * FROM bdfrota.tbatipovist WHERE idtbatipovist<>'1';";
-              $resultado=mysqli_query($con, $sql) or die(mysqli_error($con));
-              while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+              $resultado=app_query($con, $sql) or die(app_db_error($con));
+              while($row=app_fetch_array($resultado, PDO::FETCH_BOTH)){
                 $idtbatipovist=$row['idtbatipovist'];
                 $tipo=$row['tipo'];
                 $selected = ($idtbatipovist == $tipov) ? "selected=\"selected\"" : null;
@@ -418,9 +418,9 @@ header("Content-type: text/html; charset=utf-8");
                 <option value=''> Selecione a opção </option>
               <?php
                 $sql3="SELECT * FROM bdfrota.tbastatusvel WHERE idtbastatusvel in ('1','2','5','18','36', '32')"; //idtbastatusvel, status
-                $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+                $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-                while($row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC)){
+                while($row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC)){
                   $idtbastatusvel = $row3['idtbastatusvel'];
                   $statusveic = $row3['status'];
 

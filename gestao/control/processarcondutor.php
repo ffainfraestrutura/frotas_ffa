@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -8,7 +8,7 @@ $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
 // Verifica permissões
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location='../../index.php'</script>";
     exit;
 }
@@ -16,38 +16,38 @@ if ($perfil == null) {
 include "../../conecta2.php";
 
 // Define charset para UTF-8
-mysqli_set_charset($conexao, "utf8");
+app_db_set_charset($conexao, "utf8");
 
 header("Content-type: text/html; charset=utf-8");
 
 // Recebe os dados do formulário com tratamento UTF-8
 // Informações Pessoais
-$nome = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['nome'], 'UTF-8'));
-$datanascimento = mysqli_real_escape_string($conexao, $_POST['datanascimento']);
+$nome = app_escape_string($conexao, mb_strtoupper($_POST['nome'], 'UTF-8'));
+$datanascimento = app_escape_string($conexao, $_POST['datanascimento']);
 
 // Documentos
-$cpf = mysqli_real_escape_string($conexao, $_POST['cpf']);
-$rg = mysqli_real_escape_string($conexao, $_POST['rg']);
+$cpf = app_escape_string($conexao, $_POST['cpf']);
+$rg = app_escape_string($conexao, $_POST['rg']);
 
 // Informações de Endereço
-$endereco = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['endereco'], 'UTF-8'));
-$numres = mysqli_real_escape_string($conexao, $_POST['numres']);
-$bairro = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['bairro'], 'UTF-8'));
-$cidade = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['cidade'], 'UTF-8'));
-$cep = mysqli_real_escape_string($conexao, $_POST['cep']);
-$estado = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['estado'], 'UTF-8'));
-$email = mysqli_real_escape_string($conexao, $_POST['email']);
+$endereco = app_escape_string($conexao, mb_strtoupper($_POST['endereco'], 'UTF-8'));
+$numres = app_escape_string($conexao, $_POST['numres']);
+$bairro = app_escape_string($conexao, mb_strtoupper($_POST['bairro'], 'UTF-8'));
+$cidade = app_escape_string($conexao, mb_strtoupper($_POST['cidade'], 'UTF-8'));
+$cep = app_escape_string($conexao, $_POST['cep']);
+$estado = app_escape_string($conexao, mb_strtoupper($_POST['estado'], 'UTF-8'));
+$email = app_escape_string($conexao, $_POST['email']);
 
 // Dados Contratuais
-$matfunc = mysqli_real_escape_string($conexao, $_POST['matfunc']);
-$mataux = mysqli_real_escape_string($conexao, $_POST['mataux']);
-$status = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['status'], 'UTF-8'));
-$dtadmissao = mysqli_real_escape_string($conexao, $_POST['dtadmissao']);
-$codempresa = mysqli_real_escape_string($conexao, $_POST['codempresa']); // idtbfilial
-$ccusto = mysqli_real_escape_string($conexao, mb_strtoupper(trim($_POST['ccusto']), 'UTF-8'));
-$cargo = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['cargo'], 'UTF-8'));
-$projeto = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['projeto'], 'UTF-8'));
-$uf_trabalho = mysqli_real_escape_string($conexao, mb_strtoupper($_POST['uf_trabalho'], 'UTF-8'));
+$matfunc = app_escape_string($conexao, $_POST['matfunc']);
+$mataux = app_escape_string($conexao, $_POST['mataux']);
+$status = app_escape_string($conexao, mb_strtoupper($_POST['status'], 'UTF-8'));
+$dtadmissao = app_escape_string($conexao, $_POST['dtadmissao']);
+$codempresa = app_escape_string($conexao, $_POST['codempresa']); // idtbfilial
+$ccusto = app_escape_string($conexao, mb_strtoupper(trim($_POST['ccusto']), 'UTF-8'));
+$cargo = app_escape_string($conexao, mb_strtoupper($_POST['cargo'], 'UTF-8'));
+$projeto = app_escape_string($conexao, mb_strtoupper($_POST['projeto'], 'UTF-8'));
+$uf_trabalho = app_escape_string($conexao, mb_strtoupper($_POST['uf_trabalho'], 'UTF-8'));
 
 // Validação de campos obrigatórios MÍNIMOS
 if (empty($nome)) {
@@ -150,10 +150,10 @@ error_log("Cargo: " . $cargo);
 error_log("Empresa (idtbfilial): " . $codempresa);
 
 // Verifica se a matrícula já existe
-$sql_verifica = "SELECT matricula FROM bdaniel.tbfuncionario WHERE matricula = '$matfunc'";
-$resultado_verifica = mysqli_query($conexao, $sql_verifica);
+$sql_verifica = "SELECT matricula FROM bdcorp.tbfuncionario WHERE matricula = '$matfunc'";
+$resultado_verifica = app_query($conexao, $sql_verifica);
 
-if ($resultado_verifica && mysqli_num_rows($resultado_verifica) > 0) {
+if ($resultado_verifica && app_num_rows($resultado_verifica) > 0) {
     echo "<script language='javascript' type='text/javascript'>
         alert('Matrícula já cadastrada no sistema!');
         window.location='../cadastrar_condutorespj.php';
@@ -163,7 +163,7 @@ if ($resultado_verifica && mysqli_num_rows($resultado_verifica) > 0) {
 
 // Verifica se houve erro na consulta
 if (!$resultado_verifica) {
-    error_log("Erro na verificação de matrícula: " . mysqli_error($conexao));
+    error_log("Erro na verificação de matrícula: " . app_db_error($conexao));
 }
 
 // Prepara valores tratados para evitar SQL vazio
@@ -175,7 +175,7 @@ $val_dtadmissao = !empty($dtadmissao) ? "'$dtadmissao'" : "NULL";
 $val_codempresa = !empty($codempresa) ? "'$codempresa'" : "NULL"; // Salva o idtbfilial
 
 // Prepara a query de inserção com apenas os campos da tabela tbfuncionario
-$sql = "INSERT INTO bdaniel.tbfuncionario (
+$sql = "INSERT INTO bdcorp.tbfuncionario (
     matricula,
     nome,
     dtnasc,
@@ -224,51 +224,51 @@ error_log("=== SQL GERADO ===");
 error_log($sql);
 
 // O cadastro e o respectivo log devem ser gravados juntos.
-mysqli_begin_transaction($conexao);
+app_transaction_begin($conexao);
 
 // Executa a query
-$resultado = mysqli_query($conexao, $sql);
+$resultado = app_query($conexao, $sql);
 
 if ($resultado) {
     // Verifica se realmente foi inserido
-    $linhas_afetadas = mysqli_affected_rows($conexao);
+    $linhas_afetadas = app_affected_rows($conexao);
     error_log("Linhas afetadas: " . $linhas_afetadas);
     
     if ($linhas_afetadas > 0) {
-        $ultimo_id = mysqli_insert_id($conexao);
+        $ultimo_id = app_insert_id($conexao);
         error_log("ID inserido: " . $ultimo_id);
 
         // Log da operação de cadastro
         $data_hora = date('Y-m-d H:i:s');
-        $mat_autor_log = mysqli_real_escape_string($conexao, $matricula1);
+        $mat_autor_log = app_escape_string($conexao, $matricula1);
         $sql_log = "INSERT INTO bdfrota.tblog (data_e_hora, acao, matricula, mat_autor, tipo, placa)
                     VALUES ('$data_hora', 'mat_autor cadastrou condutor PJ matricula', '$matfunc', '$mat_autor_log', 'cadastro', '')";
-        $resultado_log = mysqli_query($conexao, $sql_log);
+        $resultado_log = app_query($conexao, $sql_log);
 
         if (!$resultado_log) {
-            $erro_log = mysqli_error($conexao);
-            mysqli_rollback($conexao);
+            $erro_log = app_db_error($conexao);
+            app_transaction_rollback($conexao);
             error_log("Erro ao gravar log de cadastro: " . $erro_log);
             echo "<script language='javascript' type='text/javascript'>
                 alert('Não foi possível registrar o cadastro e seu log. Nenhuma alteração foi gravada.');
                 window.location='../cadastrar_condutorespj.php';
             </script>";
-            mysqli_close($conexao);
+            app_db_close($conexao);
             exit();
         }
 
-        mysqli_commit($conexao);
+        app_transaction_commit($conexao);
 
         echo "<script language='javascript' type='text/javascript'>
             if (confirm('Condutor cadastrado com sucesso! Matrícula: $matfunc\\n\\nDeseja cadastrar a CNH agora?')) {
-                window.open('https://ffa.painel-telecom.com:4545/frotas/gestao/cadastrocnh.php?matricula=$matfunc', '_blank');
+                window.open('https://ffa.frotas.painel-telecom.com/gestao/cadastrocnh.php?matricula=$matfunc', '_blank');
                 window.location='../listar_condutorespj.php';
             } else {
                 window.location='../listar_condutorespj.php';
             }
         </script>";
     } else {
-        mysqli_rollback($conexao);
+        app_transaction_rollback($conexao);
         error_log("AVISO: Query executada mas nenhuma linha foi afetada");
         echo "<script language='javascript' type='text/javascript'>
             alert('Nenhum registro foi inserido. Verifique os dados informados.');
@@ -276,9 +276,9 @@ if ($resultado) {
         </script>";
     }
 } else {
-    $erro = mysqli_error($conexao);
-    $errno = mysqli_errno($conexao);
-    mysqli_rollback($conexao);
+    $erro = app_db_error($conexao);
+    $errno = app_db_errno($conexao);
+    app_transaction_rollback($conexao);
     error_log("ERRO MySQL [$errno]: " . $erro);
     error_log("SQL com erro: " . $sql);
     
@@ -298,6 +298,6 @@ if ($resultado) {
     </script>";
 }
 
-mysqli_close($conexao);
+app_db_close($conexao);
 ?>
 <!--  -->

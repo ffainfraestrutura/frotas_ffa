@@ -7,12 +7,12 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -90,15 +90,15 @@ header("Content-type: text/html; charset=utf-8");
                 //print $idtbmulta;
                 $sql = "SELECT * FROM bdfrota.tbmulta WHERE idtbmulta = '$idtbmulta'";
 
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-                while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
                   $placa = $row['placa'];
-                  $filial = utf8_encode($row['filial']);
-                  $ccusto = utf8_encode($row['ccusto']);
-                  $fornecedor = utf8_encode($row['fornecedor']);
-                  $anotacao = utf8_encode($row['anotacao']);
-                  $tipoinfracao = utf8_encode($row['tipoinfracao']);
+                  $filial = ($row['filial']);
+                  $ccusto = ($row['ccusto']);
+                  $fornecedor = ($row['fornecedor']);
+                  $anotacao = ($row['anotacao']);
+                  $tipoinfracao = ($row['tipoinfracao']);
                   $autoinfracao= $row['autoinfracao'];
                   $datainfracao = $row['datainfracao'];
                   $datalimitecond = $row['datalimitecond'];
@@ -108,22 +108,22 @@ header("Content-type: text/html; charset=utf-8");
                   $vencimento = $row['vencimento'];
                   $codigom = $row['codigom'];
                   $pontos = $row['pontos'];
-                  $gravidade = utf8_encode($row['gravidade']);
+                  $gravidade = ($row['gravidade']);
                   $valor= $row['valor'];
                   $valdesconto = $row['valdesconto'];
                   $taxaadm = $row['taxaadm'];
                   $juros = $row['juros'];
                   $valtotal = $row['valtotal'];
-                  $orgao = utf8_encode($row['orgao']);
-                  $endereco = utf8_encode($row['endereco']);
-                  $municipio = utf8_encode($row['municipio']);
+                  $orgao = ($row['orgao']);
+                  $endereco = ($row['endereco']);
+                  $municipio = ($row['municipio']);
                   $matriculac = $row['matriculac'];
-                  $nomec = utf8_encode($row['nomec']);
+                  $nomec = ($row['nomec']);
                   $numparcelas = $row['numparcelas'];
                   $valparcelas = $row['valparcelas'];
                   $descontoapartir = $row['descontoapartir'];
                   $descontadocondutor = $row['descontadocondutor'];
-                  $tipodesconto = utf8_encode($row['tipodesconto']);
+                  $tipodesconto = ($row['tipodesconto']);
                   $datadesconto = $row['datadesconto'];
                   $realinfrator = $row['realinfrator'];
                   $pessoaindicada = $row['pessoaindicada'];
@@ -132,14 +132,14 @@ header("Content-type: text/html; charset=utf-8");
                   $recusaassinar = $row['recusaassinar']; // , , , , recprotocolo
                   $status=$row['status'];
                   $etapa = $row['etapa'];
-                  $descricaoinfra = utf8_encode($row['descricaoinfra']);
+                  $descricaoinfra = ($row['descricaoinfra']);
                   $valcomdesc = $row['valcomdesc'];
                   $datarecorg = $row['datarecorg'];
                   $protrecorg = $row['protrecorg'];
                   $comprpag = $row['comprpag'];
                   $pgempresa = $row['pgempresa'];
                   $datapagempr = $row['datapagempr'];
-                  $motivonpg = utf8_decode($row['motivonpg']);
+                  $motivonpg = app_utf8_to_latin1($row['motivonpg']);
                   $numprotocolo = $row['numprotocolo'];
                   $expprotocolo = $row['expprotocolo'];
                   $recprotocolo = $row['recprotocolo'];
@@ -206,13 +206,13 @@ header("Content-type: text/html; charset=utf-8");
                     <option value=" "> Selecione a filial </option>
                     <?php  
                       //$sql="SELECT * FROM bdfrota.tbfilial WHERE ativo=1;";
-                    $sql="SELECT idtbfilial, nome FROM bdaniel.tbfilial";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $sql="SELECT idtbfilial, nome FROM bdcorp.tbfilial";
+                      $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                     
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                      while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                         /*$idtbfilial = $row['idtbfilial'];
                         $codigo = $row['codigo'];
-                        $descricao= utf8_encode($row['descricao']);
+                        $descricao= ($row['descricao']);
                         $ativo = $row['ativo'];*/
 
                         $idtbfilial = $row['idtbfilial'];
@@ -233,13 +233,13 @@ header("Content-type: text/html; charset=utf-8");
                 <select class="form-select" name="ccusto" required>
                   <option value=" "> Selecione o centro de custo  </option>
                   <?php  
-                    $sql="SELECT DISTINCT(ccusto) FROM bdaniel.tbfuncionario WHERE ccusto<>'' AND status = 'Ativo' ORDER BY ccusto;";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $sql="SELECT DISTINCT(ccusto) FROM bdcorp.tbfuncionario WHERE ccusto<>'' AND status = 'Ativo' ORDER BY ccusto;";
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                   
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
                       //$idtbfornecedor = $row['idtbfornecedor'];
-                      //$fantasia = utf8_encode($row['fantasia']);
-                      $ccusto1 = utf8_encode($row[0]);
+                      //$fantasia = ($row['fantasia']);
+                      $ccusto1 = ($row[0]);
 
                       $selected = ($ccusto == $ccusto1) ? "selected=\"selected\"" : null;
 
@@ -256,11 +256,11 @@ header("Content-type: text/html; charset=utf-8");
                   <option value=" "> Selecione o fornecedor  </option>
                   <?php  
                     $sql="SELECT idtbfornecedor, fantasia FROM bdfrota.tbfornecedor;";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                   
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                       $idtbfornecedor = $row['idtbfornecedor'];
-                      $fantasia = utf8_encode($row['fantasia']);
+                      $fantasia = ($row['fantasia']);
                       
                       $selected = ($fornecedor == $idtbfornecedor) ? "selected=\"selected\"" : null;
 

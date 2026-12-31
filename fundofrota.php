@@ -1,14 +1,14 @@
 <?php
     setlocale(LC_ALL, 'pt_BR.utf8');
     date_default_timezone_set('America/Sao_Paulo');
-    session_start();
+    require_once __DIR__ . '/config/session.php';
     
     $nome = $_SESSION['nome'];
     $usuariof = $_SESSION['usuario'];
     $matricula = $_SESSION['matricula'];
     $perfil = $_SESSION['perfil'];
     
-    if ($perfil == null){
+    if ($perfil === null){
         echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
     } elseif ($perfil <> '4' && $perfil<>'5'){
         echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -27,10 +27,10 @@
     include_once"./func/log.php";
     header("Content-type: text/html; charset=utf-8");
     
-    if (strftime('%A') == "domingo" ){
+    if (app_strftime('%A') == "domingo" ){
         $segunda = date('Y-m-d', strtotime('last monday'));
         $domingo = date('Y-m-d');
-    } elseif (strftime('%A') == "segunda") {
+    } elseif (app_strftime('%A') == "segunda") {
         $segunda = date('Y-m-d');
         $domingo = date('Y-m-d', strtotime('next sunday'));
     } else {
@@ -81,8 +81,8 @@
                             //$sql1 = "SELECT ((round(sum(orcsemanal),2)*5)/100) AS saldofrota FROM bdfrota.tbsaldo where data > '$ultdom'";
                             $sql1 = "SELECT saldoatual, idtbsaldofrota FROM bdfrota.tbsaldofrota WHERE data_e_hora<='$ultseg';";
                             
-                            $resultado1 = mysql_query($sql1) or die (mysql_error());
-                            $row1 = mysql_fetch_array($resultado1);
+                            $resultado1 = app_query($sql1) or die (app_db_error());
+                            $row1 = app_fetch_array($resultado1);
                             $saldofrota = $row1[0];
 
                             $saldofrota = round($saldofrota, 2);
@@ -115,9 +115,9 @@
                                         <option value=" "> Selecione o coordenador </option>
                                         <?php
                                         $i=0;
-                                        $sql2 = "SELECT DISTINCT (a.idtbcoordenador), b.nome,b.matricula FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        while($row2 = mysql_fetch_array($resultado2)){
+                                        $sql2 = "SELECT DISTINCT (a.idtbcoordenador), b.nome,b.matricula FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        while($row2 = app_fetch_array($resultado2)){
                                             $idcoord = $row2[0];
                                             $nomecoord = $row2[1];
                                             $matcoord = $row2[2];
@@ -144,9 +144,9 @@
                                             $i=0;
                                             $idselect;
 
-                                            $sql3 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador order by b.nome;";                        
-                                            $resultado3 = mysql_query($sql3) or die(mysql_error());
-                                            while($row3 = mysql_fetch_array($resultado3)){
+                                            $sql3 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador order by b.nome;";                        
+                                            $resultado3 = app_query($sql3) or die(app_db_error());
+                                            while($row3 = app_fetch_array($resultado3)){
                                                 $matsupf = $row3[0];
                                                 $idcoord = $row3[1];
                                                 $nomesup = $row3[2];
@@ -192,13 +192,13 @@
                                     //print "$cargoesc = $supervesc = $coordesc ";
                                     
                                     if($cargoesc == 'coord'){
-                                        $sql4= "SELECT a.matricula, b.nome, a.valor, a.orcrecebido from bdfrota.tbcoord  a, bdaniel.tbfuncionario b where a.matricula='$coordesc' AND a.matricula=b.matricula";
-                                        $resultado4 = mysql_query($sql4) or die(mysql_error());
+                                        $sql4= "SELECT a.matricula, b.nome, a.valor, a.orcrecebido from bdcorp.tbcoord  a, bdcorp.tbfuncionario b where a.matricula='$coordesc' AND a.matricula=b.matricula";
+                                        $resultado4 = app_query($sql4) or die(app_db_error());
                                         
                                         //totorcomp - tudo recebido na semana
                                     }elseif($cargoesc == 'superv'){
-                                        $sql4= "SELECT a.matricula, b.nome, a.valor, a.totorccomp from bdfrota.tbsupervisor  a, bdaniel.tbfuncionario b where a.matricula='$supervesc' AND a.matricula=b.matricula";
-                                        $resultado4 = mysql_query($sql4) or die(mysql_error());
+                                        $sql4= "SELECT a.matricula, b.nome, a.valor, a.totorccomp from bdcorp.tbsupervisor  a, bdcorp.tbfuncionario b where a.matricula='$supervesc' AND a.matricula=b.matricula";
+                                        $resultado4 = app_query($sql4) or die(app_db_error());
                                     }else{
                                         print "
                                         <tr>
@@ -212,7 +212,7 @@
                                     }                                   
                                     
                                     
-                                    while($row4 = mysql_fetch_array($resultado4)){
+                                    while($row4 = app_fetch_array($resultado4)){
                                         $matpesq = $row4[0];
                                         $nomepesq = $row4[1];
                                         $saldoatual = $row4[2];

@@ -16,10 +16,10 @@ $datetime->setISODate($datetime->format('Y'), $datetime->format('W'), 7);
 // Formate a data para 'Y-m-d' (ou o formato desejado)
 $diaf = $datetime->format('Y-m-d');
 $datasem = new DateTime($diai);
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {

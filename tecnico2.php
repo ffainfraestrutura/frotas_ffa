@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -20,17 +20,17 @@ include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
 $sql = "SELECT * FROM bdfrota.tbmulta WHERE etapa LIKE 'AGUARDANDO ASSINATURA%' AND autoinfracao IN (SELECT autoinfra FROM bdfrota.tbmovidatramite WHERE matricula = '$matricula' AND (reciboass='' OR reciboass='nao' OR recibolocass=0)); ";
-$resultado = mysql_query($sql) or die(mysql_error());
-$nummultas = mysql_num_rows($resultado);
+$resultado = app_query($sql) or die(app_db_error());
+$nummultas = app_num_rows($resultado);
 
 $sql = "select count(*) as qtd_descontos from bdfrota.tbdescontousoindevido where matricula = '$matricula' and aval_coordenador = 1 and aceite_colaborador is null";
-$numdescontos = mysql_query($sql) or die(mysql_error());
-$numdescontos = mysql_fetch_assoc($numdescontos);
+$numdescontos = app_query($sql) or die(app_db_error());
+$numdescontos = app_fetch_assoc($numdescontos);
 $numdescontos = $numdescontos['qtd_descontos'];
 
 $sql = "select count(*) as qtd_bloqueio from bdfrota.tbdescontousoindevido where matricula = '$matricula' and bloqueio = 1";
-$bloqueio = mysql_query($sql) or die(mysql_error());
-$bloqueio = mysql_fetch_assoc($bloqueio);
+$bloqueio = app_query($sql) or die(app_db_error());
+$bloqueio = app_fetch_assoc($bloqueio);
 $bloqueio = $bloqueio['qtd_bloqueio'];
 ?>
 
@@ -81,9 +81,9 @@ $bloqueio = $bloqueio['qtd_bloqueio'];
                     <?php
                     print "$nome";
                     $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula = '$matricula' and actec = '0'";
-                    $resultado = mysql_query($sql) or die(mysql_error());
-                    $row = mysql_fetch_array($resultado);
-                    if (mysql_num_rows($resultado) >= 1) {
+                    $resultado = app_query($sql) or die(app_db_error());
+                    $row = app_fetch_array($resultado);
+                    if (app_num_rows($resultado) >= 1) {
                         print "<a href='./cotasdesconto.php' style='text-decoration: none;'>
                 <img src='./src/images/email.svg' alt='Ícone de e-mail' class='mb-2 ms-2' style='height: 2em; vertical-align: middle;'>
             </a>";
@@ -111,19 +111,19 @@ $bloqueio = $bloqueio['qtd_bloqueio'];
                 <p>
                     <?php
                     $sql1 = "SELECT hodometro, placa FROM bdfrota.tbveiculo WHERE matcond='$matricula';";
-                    $resultado1 = mysql_query($sql1) or die(mysql_error());
-                    $row1 = mysql_fetch_array($resultado1);
+                    $resultado1 = app_query($sql1) or die(app_db_error());
+                    $row1 = app_fetch_array($resultado1);
                     $hodometro = $row1['hodometro'];
                     $placa = $row1['placa'];
 
                     $sql2 = "SELECT max(idtbmanprev) as idtbmanprev FROM bdfrota.tbmanprev WHERE placa='$placa' AND status='CONCLUIDO' ";
-                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                    $resultado2 = app_query($sql2) or die(app_db_error());
+                    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                     $idtbmanprev = $row2['idtbmanprev'];
 
                     $sql3 = "SELECT * FROM bdfrota.tbmanprev WHERE idtbmanprev='$idtbmanprev' ";
-                    $resultado3 = mysql_query($sql3) or die(mysql_error());
-                    $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                    $resultado3 = app_query($sql3) or die(app_db_error());
+                    $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                     $dataocorrencia = $row3['dataocorrencia'];
                     $hodometroman = $row3['hodometro'];
 
@@ -149,8 +149,8 @@ $bloqueio = $bloqueio['qtd_bloqueio'];
                 <div class="row">
                     <?php
                     $sql = "SELECT ROUND(valoraplicado,2) as valoraplicado, ROUND(kmproj,2) as kmproj, ROUND(kmosatual,2) as kmosatual, ROUND(kmproj * 0.75,2) as limite FROM bdfrota.tbsaldo where matricula = '$matricula' order by data desc limit 1";
-                    $resultado = mysql_query($sql) or die(mysql_error());
-                    $row = mysql_fetch_array($resultado);
+                    $resultado = app_query($sql) or die(app_db_error());
+                    $row = app_fetch_array($resultado);
                     $valoraplicado = $row['valoraplicado'];
                     if ($valoraplicado == '') {
                         $valoraplicado = 0;

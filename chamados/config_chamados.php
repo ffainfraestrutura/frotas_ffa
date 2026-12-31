@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -9,7 +9,7 @@ $perfil = $_SESSION['perfil'];
 $tipo = $_SESSION['tipo'];
 
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>
         alert('Você deve logar para ter acesso');
         window.location=\"../index.php\";
@@ -22,7 +22,7 @@ if ($perfil == null) {
 }
 
 
-// if ($perfil == null) {
+// if ($perfil === null) {
 //     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 // } elseif ($perfil <> '4' && $perfil <> '5' && $perfil <> '6') {
 //     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";

@@ -137,7 +137,7 @@ if (is_uploaded_file($_FILES['termoinfra']['tmp_name'])) {
 
 
 $sql1 = "UPDATE bdfrota.tbcnh SET politicauso='$politicauso', termocombust='$termocombustivel' WHERE matricula= '$matcond'";
-$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa);
 $acao='Enviou documentos de condutor';
@@ -146,5 +146,5 @@ $logresult = enviarlognovo($hoje, $acao, $matcond, $mat_autor, $tipo, $placa);
 
 echo "<script> window.alert('Documentos enviados com sucesso.');  window.location=\"../listagemgeralcondutores.php\" </script>";
 
-//mysqli_close($conexao);
+//app_db_close($conexao);
 ?>

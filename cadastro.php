@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/config/session.php';
 $matricula = $_SESSION['matricula'];
 $_SESSION['matricula'] = $matricula;
 include"conecta.php";

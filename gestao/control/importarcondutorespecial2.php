@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -6,7 +8,7 @@ date_default_timezone_set('America/Sao_Paulo');
 /*selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include("../../conecta2.php");
 
@@ -34,42 +36,42 @@ if($_FILES["arquivo"]["name"] != '')
 		foreach($data as $row){
 			
 			if($row[0]<>'Nome'){ //lista de condutor
-				$nome = utf8_decode($row[0]);
+				$nome = app_utf8_to_latin1($row[0]);
 				$matriculacond = $row[1];
-				$status = utf8_decode($row[2]);
-				$statuscond = utf8_decode($row[3]);
-				$placa = utf8_decode($row[4]);
+				$status = app_utf8_to_latin1($row[2]);
+				$statuscond = app_utf8_to_latin1($row[3]);
+				$placa = app_utf8_to_latin1($row[4]);
 
 
 				$matriculacond=substr($matriculacond, 1);				
 
 				//tratando binarios
-				if(utf8_encode($status) == 'ATIVO' || utf8_encode($status) == 'ativo'){
+				if(($status) == 'ATIVO' || ($status) == 'ativo'){
 					$status = '1'; 
-				} elseif(utf8_encode($status) == 'INATIVO' || utf8_encode($status) == 'inativo') {
+				} elseif(($status) == 'INATIVO' || ($status) == 'inativo') {
 					$status='0';
 				} 
 
 				//tratando demissão
-				if(utf8_encode($statuscond) == 'DEMISSÃO' || utf8_encode($statuscond) == 'demissão'){
+				if(($statuscond) == 'DEMISSÃO' || ($statuscond) == 'demissão'){
 					$statuscond = 'DEMITIDO';
 				}
 
 				$sql="SELECT matricula FROM bdfrota.tbcondutor";
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                while($row=app_fetch_array($resultado, PDO::FETCH_BOTH)){
                 	$mat = $row['matricula'];
 
                 	if($mat == $matriculacond){
                 		$sql1="UPDATE bdfrota.tbcondutor SET statuscond = '$statuscond', ativo='$status' WHERE matricula = '$matriculacond' AND placaassoc='$placa' ";
-                		$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+                		$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
                 		echo "$sql1 <hr>";
                 	}
                 }
 
 
 				/*$sql="UPDATE bdfrota.tbcondutor SET ativo = '$status' WHERE matricula = '$matriculacond' ";
-                $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));*/
+                $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));*/
                 
 			}
 		}					

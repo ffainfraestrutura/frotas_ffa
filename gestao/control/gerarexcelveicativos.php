@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 
 include("../../conecta2.php");
 
@@ -131,44 +133,44 @@ if($statusa != ''){
     }
 } 
 
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
         
 $aplaca = $row['placa'];
 $bmarca = $row['marca'];
-$cmodelo = utf8_encode($row['modelo']);
+$cmodelo = ($row['modelo']);
 $ahodometro = $row['hodometro'];
-$atipoposse = utf8_encode($row['tipoposse']);
-$status = utf8_encode($row['status']);
+$atipoposse = ($row['tipoposse']);
+$status = ($row['status']);
 
-$dstatus = utf8_encode($row['statusvel']);
-$aoficina = utf8_encode($row['oficina']);
-$enome = utf8_encode($row['nomecol']);
+$dstatus = ($row['statusvel']);
+$aoficina = ($row['oficina']);
+$enome = ($row['nomecol']);
 $fnumcnh = $row['numcnh'];
 $fvalidade = $row['validade'];
 $dias_vencimento = $row['dias_vencimento'];
 $amatcond = $row['matcond'];
-$ecargo = utf8_encode($row['cargo']);
+$ecargo = ($row['cargo']);
 $adtentrega = $row['dtentrega'];
 $adtdevolucao = $row['dtdevolucao'];
 
 //$atipovel = $row['tipovel'];
-$atipovel = utf8_encode($row['tipovel']);
-$gnome = utf8_encode($row['unidade']);
+$atipovel = ($row['tipovel']);
+$gnome = ($row['unidade']);
 $eccusto = $row['ccusto'];
 $aanofabr = $row['anofabr'];
 $aanomodelo = $row['anomodelo'];
 $agpsemp = $row['gpsemp'];
 $atagpedagio = $row['tagpedagio'];
-$hfantasia = utf8_encode($row['idlocador']);
+$hfantasia = ($row['idlocador']);
 
 $adtdisponivelloc = $row['dtdisponivelloc'];
 $adtdevolucaoloc = $row['dtdevolucaoloc'];
 $avalaquisicao = $row['valaquisicao'];
-$aobsveiculo = utf8_encode($row['obsveiculo']);
+$aobsveiculo = ($row['obsveiculo']);
 $adatamovimentacao = $row['datamovimentacao'];
-$basegestao = utf8_encode($row['basegestao']);
+$basegestao = ($row['basegestao']);
 
 $dttermo = $row['dttermodisp'];
 $dtdisp = $row['dtdesmobilizacao'];
@@ -186,28 +188,28 @@ $dtdisp = $row['dtdesmobilizacao'];
  }
 
  $sql1="SELECT status FROM bdfrota.tbastatusvel WHERE  idtbastatusvel ='$dstatus' ";
-     $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-    $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-        $dstatus= utf8_encode($row1['status']);
+     $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+    $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
+        $dstatus= ($row1['status']);
 
     //idtbmarcaveic, marca
     $sql2="SELECT marca FROM bdfrota.tbmarcaveic WHERE  idtbmarcaveic ='$bmarca' ";
-     $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+     $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
         $bmarca=$row2['marca'];
 
     //idtbmodeloveic, modelo, marca
     $sql3="SELECT modelo FROM bdfrota.tbmodeloveic WHERE  idtbmodeloveic ='$cmodelo' ";
-    $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-    $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+    $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+    $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
         $cmodelo=$row3['modelo'];
 
     //nomecol
-    $sql4="SELECT nome, cargo, codfilial, codempresa, cpf FROM bdaniel.tbfuncionario WHERE  matricula ='$amatcond' ";
-    $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-    $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
-        $enome=utf8_encode($row4['nome']);
-        $ecargo= utf8_encode($row4['cargo']);
+    $sql4="SELECT nome, cargo, codfilial, codempresa, cpf FROM bdcorp.tbfuncionario WHERE  matricula ='$amatcond' ";
+    $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+    $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
+        $enome=($row4['nome']);
+        $ecargo= ($row4['cargo']);
         $codfilial = $row4['codfilial'];
         $codempresa  = $row4['codempresa'];
         $cpf  = $row4['cpf'];
@@ -215,8 +217,8 @@ $dtdisp = $row['dtdesmobilizacao'];
 
     // , uf, categoria, matricula, pontos, consulta, suspensa
     $sql5="SELECT numcnh,validade,DATEDIFF(validade, CURDATE()) AS dias_vencimento FROM bdfrota.tbcnh WHERE  matricula ='$amatcond' ";
-    $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-    $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+    $resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
+    $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
         $fnumcnh=$row5['numcnh'];
         $fvalidade= $row5['validade'];
         $dias_vencimento= $row5['dias_vencimento'];
@@ -224,42 +226,42 @@ $dtdisp = $row['dtdesmobilizacao'];
 
     //$atipovel idtbatipovel, tipo
     $sql6="SELECT tipo FROM bdfrota.tbatipovel WHERE  idtbatipovel ='$atipovel' ";
-    $resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-    $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-        $atipovel=utf8_encode($row6['tipo']);
+    $resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+    $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
+        $atipovel=($row6['tipo']);
 
-    //$gnome bdaniel.tbfilial g
-    /*$sql7="SELECT nome FROM bdaniel.tbfilial WHERE  codempresa ='$codempresa' AND codfilial = '$codfilial' ";
-    $resultado7 = mysqli_query($conexao, $sql7) or die(mysqli_error($conexao));
-    $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
+    //$gnome bdcorp.tbfilial g
+    /*$sql7="SELECT nome FROM bdcorp.tbfilial WHERE  codempresa ='$codempresa' AND codfilial = '$codfilial' ";
+    $resultado7 = app_query($conexao, $sql7) or die(app_db_error($conexao));
+    $row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
         $gnome=$row7['nome'];*/
      
     //$hfantasia idtbfornecedor fantasia,
     $sql8="SELECT fantasia FROM bdfrota.tbfornecedor WHERE  idtbfornecedor ='$hfantasia'";
-    $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-    $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
-        $hfantasia=utf8_encode($row8['fantasia']);
+    $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+    $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
+        $hfantasia=($row8['fantasia']);
 
     //ultima vistoria
     $sql9="SELECT MAX(idtbvistoria) AS idtbvistoria FROM bdfrota.tbvistoria WHERE  placa ='$aplaca'";
-    $resultado9 = mysqli_query($conexao, $sql9) or die(mysqli_error($conexao));
-    $row9 = mysqli_fetch_array($resultado9, MYSQLI_BOTH);
-        $maxidtbvistoria= utf8_encode($row9['idtbvistoria']);
+    $resultado9 = app_query($conexao, $sql9) or die(app_db_error($conexao));
+    $row9 = app_fetch_array($resultado9, PDO::FETCH_BOTH);
+        $maxidtbvistoria= ($row9['idtbvistoria']);
 
     $sql10="SELECT datavistoria FROM bdfrota.tbvistoria WHERE  idtbvistoria ='$maxidtbvistoria'";
-    $resultado10 = mysqli_query($conexao, $sql10) or die(mysqli_error($conexao));
-    $row10 = mysqli_fetch_array($resultado10, MYSQLI_BOTH);
-        $datavistoria= utf8_encode($row10['datavistoria']);
+    $resultado10 = app_query($conexao, $sql10) or die(app_db_error($conexao));
+    $row10 = app_fetch_array($resultado10, PDO::FETCH_BOTH);
+        $datavistoria= ($row10['datavistoria']);
 
     //ultima movimentacao
     $sql11="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE placa='$aplaca' AND (tipo='cadastro' OR tipo='edição') ";
-    $resultado11 = mysqli_query($conexao, $sql11) or die(mysqli_error($conexao));
-    $row11 = mysqli_fetch_array($resultado11, MYSQLI_BOTH);
+    $resultado11 = app_query($conexao, $sql11) or die(app_db_error($conexao));
+    $row11 = app_fetch_array($resultado11, PDO::FETCH_BOTH);
       $idtblog=$row11['idtblog'];
 
     $sql12="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog' ";
-    $resultado12 = mysqli_query($conexao, $sql12) or die(mysqli_error($conexao));
-    $row12 = mysqli_fetch_array($resultado12, MYSQLI_BOTH);
+    $resultado12 = app_query($conexao, $sql12) or die(app_db_error($conexao));
+    $row12 = app_fetch_array($resultado12, PDO::FETCH_BOTH);
       $acao=$row12['acao'];
       $autor=$row12['mat_autor'];
       $datamov=$row12['data_e_hora'];
@@ -268,9 +270,9 @@ $dtdisp = $row['dtdesmobilizacao'];
     if($autor=='003535' || $autor=='003427'){
       $autor = 'EQUIPE TI';
     }else{
-      $sql13="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor'; ";
-        $resultado13 = mysqli_query($conexao, $sql13) or die(mysqli_error($conexao));
-        $row13 = mysqli_fetch_array($resultado13, MYSQLI_BOTH);
+      $sql13="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor'; ";
+        $resultado13 = app_query($conexao, $sql13) or die(app_db_error($conexao));
+        $row13 = app_fetch_array($resultado13, PDO::FETCH_BOTH);
           $autor=$row13['nome'];
     }
     

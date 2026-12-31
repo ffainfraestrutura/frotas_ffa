@@ -13,8 +13,8 @@ $autorizadoPor = $registro ? $registro['autorizado_por'] : (string) $_SESSION['n
 $erro = '';
 
 // As listas vêm das tabelas oficiais de condutores e veículos da frota.
-$motoristas = mysqli_query($conexao, "SELECT matricula, MAX(nome) AS nome FROM bdfrota.tbcondutor WHERE ativo = 1 AND nome <> '' GROUP BY matricula ORDER BY nome");
-$veiculos = mysqli_query($conexao, "SELECT DISTINCT placa FROM bdfrota.tbveiculo WHERE visivel = 1 AND status = 1 AND placa <> '' ORDER BY placa");
+$motoristas = app_query($conexao, "SELECT matricula, MAX(nome) AS nome FROM bdfrota.tbcondutor WHERE ativo = 1 AND nome <> '' GROUP BY matricula ORDER BY nome");
+$veiculos = app_query($conexao, "SELECT DISTINCT placa FROM bdfrota.tbveiculo WHERE visivel = 1 AND status = 1 AND placa <> '' ORDER BY placa");
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $campos = array('data', 'cc', 'motorista_matricula', 'placa', 'defeito', 'servico_executado', 'valor_total', 'endereco');
@@ -31,15 +31,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         || !checkdate((int) $partesData[2], (int) $partesData[3], (int) $partesData[1])) {
         $erro = 'Informe uma data válida.';
     } else {
-        $stmtMotorista = mysqli_prepare($conexao, "SELECT nome, matricula FROM bdfrota.tbcondutor WHERE ativo = 1 AND matricula = ? ORDER BY idtbcondutor DESC LIMIT 1");
-        mysqli_stmt_bind_param($stmtMotorista, 's', $dados['motorista_matricula']);
-        mysqli_stmt_execute($stmtMotorista);
-        $motorista = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtMotorista));
+        $stmtMotorista = app_prepare($conexao, "SELECT nome, matricula FROM bdfrota.tbcondutor WHERE ativo = 1 AND matricula = ? ORDER BY idtbcondutor DESC LIMIT 1");
+        app_stmt_bind_param($stmtMotorista, 's', $dados['motorista_matricula']);
+        app_stmt_execute($stmtMotorista);
+        $motorista = app_fetch_assoc(app_stmt_get_result($stmtMotorista));
 
-        $stmtPlaca = mysqli_prepare($conexao, "SELECT placa FROM bdfrota.tbveiculo WHERE visivel = 1 AND status = 1 AND placa = ? LIMIT 1");
-        mysqli_stmt_bind_param($stmtPlaca, 's', $dados['placa']);
-        mysqli_stmt_execute($stmtPlaca);
-        $placa = mysqli_fetch_assoc(mysqli_stmt_get_result($stmtPlaca));
+        $stmtPlaca = app_prepare($conexao, "SELECT placa FROM bdfrota.tbveiculo WHERE visivel = 1 AND status = 1 AND placa = ? LIMIT 1");
+        app_stmt_bind_param($stmtPlaca, 's', $dados['placa']);
+        app_stmt_execute($stmtPlaca);
+        $placa = app_fetch_assoc(app_stmt_get_result($stmtPlaca));
 
         if (!$motorista || !$placa) {
             $erro = 'Selecione um motorista e uma placa válidos nas listas.';
@@ -54,9 +54,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         SET data = ?, cc = ?, motorista_nome = ?, motorista_matricula = ?, placa = ?,
                             defeito = ?, servico_executado = ?, valor_total = ?, endereco = ?, atualizado_em = NOW()
                         WHERE id = ?';
-                $stmt = mysqli_prepare($conexao, $sql);
+                $stmt = app_prepare($conexao, $sql);
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, 'sssssssssi', $dados['data'], $dados['cc'], $nomeMotorista,
+                    app_stmt_bind_param($stmt, 'sssssssssi', $dados['data'], $dados['cc'], $nomeMotorista,
                         $matriculaMotorista, $dados['placa'], $dados['defeito'], $dados['servico_executado'],
                         $dados['valor_total'], $dados['endereco'], $id);
                 }
@@ -66,19 +66,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         (data, cc, motorista_nome, motorista_matricula, placa, defeito, servico_executado,
                          valor_total, autorizado_por, autorizado_matricula, endereco)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-                $stmt = mysqli_prepare($conexao, $sql);
+                $stmt = app_prepare($conexao, $sql);
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, 'sssssssssss', $dados['data'], $dados['cc'], $nomeMotorista,
+                    app_stmt_bind_param($stmt, 'sssssssssss', $dados['data'], $dados['cc'], $nomeMotorista,
                         $matriculaMotorista, $dados['placa'], $dados['defeito'], $dados['servico_executado'],
                         $dados['valor_total'], $autorizadoPor, $autorMatricula, $dados['endereco']);
                 }
             }
 
-            if ($stmt && mysqli_stmt_execute($stmt)) {
+            if ($stmt && app_stmt_execute($stmt)) {
                 header('Location: listagem-formularios-conserto-pneu.php?salvo=1');
                 exit;
             }
-            $erro = 'Não foi possível salvar o formulário: ' . ($stmt ? mysqli_stmt_error($stmt) : mysqli_error($conexao));
+            $erro = 'Não foi possível salvar o formulário: ' . ($stmt ? app_stmt_error($stmt) : app_db_error($conexao));
         }
     }
     $dados['autorizado_por'] = $autorizadoPor;
@@ -105,8 +105,8 @@ function valorConserto($respostas, $campo, $padrao = '')
 <div class="row">
   <div class="col-md-4 mb-3"><label class="form-label" for="data">Data *</label><input class="form-control" type="date" id="data" name="data" required value="<?= valorConserto($respostas, 'data') ?>"></div>
   <div class="col-md-8 mb-3"><label class="form-label" for="cc">CC *</label><input class="form-control" id="cc" name="cc" maxlength="100" required value="<?= valorConserto($respostas, 'cc') ?>"></div>
-  <div class="col-md-6 mb-3"><label class="form-label" for="motorista_matricula">Motorista *</label><select class="form-select busca" id="motorista_matricula" name="motorista_matricula" required><option value="">Selecione o motorista</option><?php if ($motoristas): while ($motorista = mysqli_fetch_assoc($motoristas)): ?><option value="<?= formularioEscapar($motorista['matricula']) ?>" <?= valorConserto($respostas, 'motorista_matricula') === formularioEscapar($motorista['matricula']) ? 'selected' : '' ?>><?= formularioEscapar($motorista['nome']) ?> — <?= formularioEscapar($motorista['matricula']) ?></option><?php endwhile; endif; ?></select></div>
-  <div class="col-md-6 mb-3"><label class="form-label" for="placa">Placa *</label><select class="form-select busca" id="placa" name="placa" required><option value="">Selecione a placa</option><?php if ($veiculos): while ($veiculo = mysqli_fetch_assoc($veiculos)): ?><option value="<?= formularioEscapar($veiculo['placa']) ?>" <?= valorConserto($respostas, 'placa') === formularioEscapar($veiculo['placa']) ? 'selected' : '' ?>><?= formularioEscapar($veiculo['placa']) ?></option><?php endwhile; endif; ?></select></div>
+  <div class="col-md-6 mb-3"><label class="form-label" for="motorista_matricula">Motorista *</label><select class="form-select busca" id="motorista_matricula" name="motorista_matricula" required><option value="">Selecione o motorista</option><?php if ($motoristas): while ($motorista = app_fetch_assoc($motoristas)): ?><option value="<?= formularioEscapar($motorista['matricula']) ?>" <?= valorConserto($respostas, 'motorista_matricula') === formularioEscapar($motorista['matricula']) ? 'selected' : '' ?>><?= formularioEscapar($motorista['nome']) ?> — <?= formularioEscapar($motorista['matricula']) ?></option><?php endwhile; endif; ?></select></div>
+  <div class="col-md-6 mb-3"><label class="form-label" for="placa">Placa *</label><select class="form-select busca" id="placa" name="placa" required><option value="">Selecione a placa</option><?php if ($veiculos): while ($veiculo = app_fetch_assoc($veiculos)): ?><option value="<?= formularioEscapar($veiculo['placa']) ?>" <?= valorConserto($respostas, 'placa') === formularioEscapar($veiculo['placa']) ? 'selected' : '' ?>><?= formularioEscapar($veiculo['placa']) ?></option><?php endwhile; endif; ?></select></div>
   <div class="col-12 mb-3"><label class="form-label" for="defeito">Defeito *</label><textarea class="form-control" id="defeito" name="defeito" rows="3" maxlength="3000" required><?= valorConserto($respostas, 'defeito') ?></textarea></div>
   <div class="col-12 mb-3"><label class="form-label" for="servico_executado">Serviço executado *</label><textarea class="form-control" id="servico_executado" name="servico_executado" rows="3" maxlength="3000" required><?= valorConserto($respostas, 'servico_executado') ?></textarea></div>
   <div class="col-md-4 mb-3"><label class="form-label" for="valor_total">Valor total *</label><div class="input-group"><span class="input-group-text">R$</span><input class="form-control" id="valor_total" name="valor_total" maxlength="30" required value="<?= valorConserto($respostas, 'valor_total') ?>"></div></div>

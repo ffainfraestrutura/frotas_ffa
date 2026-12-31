@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -25,10 +25,10 @@ function periodoEncerrado($diaEncerramento, $horaEncerramento) {
 $diaEncerramento = 1; // padrão: segunda-feira
 $horaEncerramento = 15; // padrão: 15h
 $sqlConfigEscala = "SELECT dia_encerramento, hora_encerramento FROM tbconfiguracao_escala_tecnicos_feriado ORDER BY id DESC LIMIT 1";
-$resultConfigEscala = mysqli_query($conn, $sqlConfigEscala);
+$resultConfigEscala = app_query($conn, $sqlConfigEscala);
 
-if ($resultConfigEscala && mysqli_num_rows($resultConfigEscala) > 0) {
-    $configEscala = mysqli_fetch_assoc($resultConfigEscala);
+if ($resultConfigEscala && app_num_rows($resultConfigEscala) > 0) {
+    $configEscala = app_fetch_assoc($resultConfigEscala);
     $diaTabela = (int)$configEscala['dia_encerramento'];
     $horaTabela = (int)$configEscala['hora_encerramento'];
 
@@ -61,11 +61,11 @@ if (!$limpar) {
     }
 }
 
-mysql_query("DELETE FROM bdfrota.tbescala_feriado_tecnico WHERE YEARWEEK(dia, 1) = YEARWEEK(NOW(), 1) AND mat_coord = '{$matricula}'");
+app_query("DELETE FROM bdfrota.tbescala_feriado_tecnico WHERE YEARWEEK(dia, 1) = YEARWEEK(NOW(), 1) AND mat_coord = '{$matricula}'");
 
 if (!$limpar) {
     foreach($escalas as $escala) {
-        mysql_query("INSERT INTO bdfrota.tbescala_feriado_tecnico (matricula, dia, status, mat_coord) VALUES (
+        app_query("INSERT INTO bdfrota.tbescala_feriado_tecnico (matricula, dia, status, mat_coord) VALUES (
             '{$escala['matricula']}',
             NOW(),
             '{$escala['status']}',

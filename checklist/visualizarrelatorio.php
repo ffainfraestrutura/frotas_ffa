@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -145,16 +145,16 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA - matricula= '$matricula1' AND datavistoria='$datavistoria';
         $sql1 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria'";
         
-        $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+        $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
-          $nome = utf8_encode($row['nome']);
+        while($row = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
+          $nome = ($row['nome']);
           $matricula = $row['matricula'];
           $cpf = $row['cpf'];
           $cnh = $row['cnh'];
-          $categoriacnh = utf8_encode($row['categoriacnh']);
+          $categoriacnh = ($row['categoriacnh']);
           $validadecnh = $row['validadecnh'];
-          $statusveic= utf8_encode($row['statusveic']);
+          $statusveic= ($row['statusveic']);
           
 
           $validadecnh1 = explode(" ",$validadecnh);
@@ -163,8 +163,8 @@ header("Content-type: text/html; charset=utf-8");
 
           //tratando status do veiculo
           $sql5="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusveic';";
-          $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-          $row5=mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+          $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+          $row5=app_fetch_array($resultado5, PDO::FETCH_BOTH);
             $statusveic = $row5[0];
 
         }
@@ -217,15 +217,15 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
         $sql2 = "SELECT placa, modelo, anofabricacao, unidade, centrocusto FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
         
-        $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
+        $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
+        while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
           $placa = $row['placa'];
-          $modelo = utf8_encode($row['modelo']);
+          $modelo = ($row['modelo']);
           $anofabricacao = $row['anofabricacao'];
-          $unidade = utf8_encode($row['unidade']);
-          //$centrocusto = utf8_encode($row['centrocusto']);
-          $centrocusto = utf8_encode($row['centrocusto']);
+          $unidade = ($row['unidade']);
+          //$centrocusto = ($row['centrocusto']);
+          $centrocusto = ($row['centrocusto']);
         }
 
         print "
@@ -273,18 +273,18 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATA VISTORIA
         $sql2 = "SELECT tipo, vistoriador, matrvistoriador, datavistoria, estado, avaria, hodometro, niveltanque, observacao FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
         
-        $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
+        $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
-          $tipo = utf8_encode($row['tipo']);
-          $vistoriador = utf8_encode($row['vistoriador']);
+        while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
+          $tipo = ($row['tipo']);
+          $vistoriador = ($row['vistoriador']);
           $matrvistoriador = $row['matrvistoriador'];
           $datavistoria = $row['datavistoria'];
-          $estado = utf8_encode($row['estado']);
+          $estado = ($row['estado']);
           $avaria = $row['avaria'];
           $hodometro = $row['hodometro'];
           $niveltanque = $row['niveltanque'];
-          $observacao = utf8_encode($row['observacao']);
+          $observacao = ($row['observacao']);
 
           $datavistoria1 = explode(" ",$datavistoria);
           $datavistoria2 = explode("-",$datavistoria1[0]);
@@ -298,9 +298,9 @@ header("Content-type: text/html; charset=utf-8");
 
           //TRATANDO TIPO
           $sql6="SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist='$tipo' ";
-          $resultado6= mysqli_query($con, $sql6) or die(mysqli_error($con));
-          $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
-            $tipo= utf8_encode($row6[0]);
+          $resultado6= app_query($con, $sql6) or die(app_db_error($con));
+          $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
+            $tipo= ($row6[0]);
         }
 
         print "
@@ -355,9 +355,9 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIA PELA MATRICULA DO CONDUTOR E DATAVISTORIA
         $sql3 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria'";
         
-        $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+        $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado3, MYSQLI_ASSOC)){
+        while($row = app_fetch_array($resultado3, PDO::FETCH_ASSOC)){
           $documentacao = $row['documentacao'];
           $teto= strtoupper($row['teto']);
           $tetoesp= strtoupper($row['tetoesp']);
@@ -708,144 +708,51 @@ header("Content-type: text/html; charset=utf-8");
           <!-- div fotos -->
           <div class="mt-4 pt-2 col-12 border-top border-dark" id='fotos'>
           <?php
-          //PEGANDO INFORMAÇÕES NA bdfrota.TBVISTORIAFOTOS PELA PLACA
-          $sql4 = "SELECT placa, frontal, traseira, direita, esquerda, bateria, selfie, extra1, extra2, extra3 FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria'";
-
-          $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-
-          while($row = mysqli_fetch_array($resultado4, MYSQLI_ASSOC)){
-            $placa = $row['placa'];
-            $frontal = $row['frontal'];
-            $traseira = $row['traseira'];
-            $direita = $row['direita'];
-            $esquerda = $row['esquerda'];
-            $bateria = $row['bateria'];
-            $selfie = $row['selfie'];
-            $gps = $row['gps'];
-            $extra1 = $row['extra1'];
-            $extra2 = $row['extra2'];
-            $extra3 = $row['extra3'];
-            $extra4 = $row['extra4'];
-            $extra5 = $row['extra5'];
+          $sql4 = 'SELECT frontal, traseira, direita, esquerda, bateria, selfie, extra1, extra2, extra3, extra4, extra5 FROM bdfrota.tbvistoriafotos WHERE idtbvistoria = ?';
+          $resultado4 = app_query($con, $sql4, [$idtbvistoria]);
+          $fotos = $resultado4 ? (app_fetch_array($resultado4, PDO::FETCH_ASSOC) ?: []) : [];
+          print '<h6>Fotos da vistoria:</h6>';
+          $temFotos = false;
+          foreach (['frontal'=>'FRONTAL', 'traseira'=>'TRASEIRA', 'direita'=>'LATERAL DIREITA', 'esquerda'=>'LATERAL ESQUERDA', 'bateria'=>'BATERIA', 'selfie'=>'SELFIE VISTORIADOR', 'extra1'=>'EXTRA 1', 'extra2'=>'EXTRA 2', 'extra3'=>'EXTRA 3', 'extra4'=>'EXTRA 4', 'extra5'=>'EXTRA 5'] as $campo=>$titulo) {
+              $foto = trim((string)($fotos[$campo] ?? ''));
+              if ($foto === '') continue;
+              // Caminhos atuais partem da raiz do portal, sem o ponto do legado.
+              if (str_starts_with($foto, './docs/')) $foto = substr($foto, 1);
+              elseif (str_starts_with($foto, 'docs/')) $foto = '/' . $foto;
+              $temFotos = true;
+              $foto = htmlspecialchars($foto, ENT_QUOTES, 'UTF-8');
+              print "<div class='col-12 column'><p class='fw-bolder mb-0'>$titulo</p><img style='width:90%;' src='$foto' alt='$titulo'></div>";
           }
-
-          print "
-            <h6> Fotos da vistoria: </h6>
-
-            <!-- uma foto por linha -->
-            <!-- div foto frontal-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> FRONTAL </p>
-              <img style='width: 90%;' src='.$frontal' alt='foto frontal'>
-            </div>
-
-            <!-- div foto traseira-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> TRASEIRA </p>
-              <img style='width: 90%;' src='.$traseira' alt='foto traseira'>
-            </div>
-
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> LATERAL DIREITA </p>
-              <img style='width: 90%;' src='.$direita' alt='foto lateral direita'>
-            </div>
-
-            <!-- div foto lateral esquerda-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> LATERAL ESQUERDA </p>
-              <img style='width: 90%;' src='.$esquerda' alt='foto lateral esuerda'>
-            </div>
-
-            <!-- div foto bateria-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> BATERIA </p>
-              <img style='width: 90%;' src='.$bateria' alt='foto da bateria'>
-            </div>
-
-            <!-- div foto selfie-->
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> SELFIE VISTORIADOR </p>
-              <img style='width: 90%;' src='.$selfie' alt='selfie do vistoriador'>
-            </div>
-
-            <!-- div foto gps
-            <div class='col-12 column'>
-              <p class='fw-bolder mb-0'> GPS </p>
-              <img style='width: 90%;' src='.$gps' alt='foto do gps'>
-            </div>-->";
-
-            if($extra1 <> null){
-              print"
-              <!-- div foto extra1 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 1 </p>
-                  <img style='width: 90%;' src='.$extra1' alt='foto extra1'>
-                </div>";
-            }
-
-            if($extra2 <> null){
-              print"
-              <!-- div foto extra2 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 2 </p>
-                  <img style='width: 90%;' src='.$extra2' alt='foto extra2'>
-                </div>";
-            }
-            
-            if($extra3 <> null){
-              print "
-              <!-- div foto extra3 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 3 </p>
-                  <img style='width: 90%;' src='.$extra3' alt='selfie extra3'>
-                </div>";
-            }
-
-            if($extra4 <> null){
-              print "
-              <!-- div foto extra4-->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 4 </p>
-                  <img style='width: 90%;' src='.$extra4' alt='foto extra4'>
-                </div>";
-            }
-
-            if($extra5 <> null){
-              print"
-              <!-- div foto extra5 -->
-                <div class='col-12 column'>
-                  <p class='fw-bolder mb-0'> EXTRA 5 </p>
-                  <img style='width: 90%;' src='.$extra5' alt='foto extra5'>
-                </div>";
-            }
+          if (!$resultado4) print '<p>Não foi possível consultar as fotos da vistoria.</p>';
+          elseif (!$temFotos) print '<p>Nenhuma foto cadastrada para esta vistoria.</p>';
           ?>
           </div>
 
           <!-- div assinatura -->
           <div class="mt-5 pt-5 col-12">
           <?php
-          $sql6= "SELECT matricula FROM bdaniel.tbfuncionario WHERE nome='".$vistoriador."';";
-          $resultado6 = mysqli_query($con, $sql6) or die(mysqli_error($con));
+          $sql6= "SELECT matricula FROM bdcorp.tbfuncionario WHERE nome='".$vistoriador."';";
+          $resultado6 = app_query($con, $sql6) or die(app_db_error($con));
 
-          while($row = mysqli_fetch_array($resultado6, MYSQLI_ASSOC)){
+          while($row = app_fetch_array($resultado6, PDO::FETCH_ASSOC)){
             $matriculavist = $row['matricula'];
           }
 
           $sql7 = "SELECT dir FROM bdfrota.tbvistoria WHERE idtbvistoria= '$idtbvistoria';";
-          $resultado7 = mysqli_query($con, $sql7) or die(mysqli_error($con));
+          $resultado7 = app_query($con, $sql7) or die(app_db_error($con));
 
-          while($row = mysqli_fetch_array($resultado7, MYSQLI_ASSOC)){
+          while($row = app_fetch_array($resultado7, PDO::FETCH_ASSOC)){
             $imgassinatura = $row['dir'];
           }
 
           /*if(file_exists("../../assinaturas/docs/colass/$matricula.png") && file_exists(".$imgassinatura")){*/
             print"
             <div>
-              <img style='width: 30%; height: 80%;' src='.$imgassinatura'>
+              <img style='width: 30%; height: 80%;' src='$imgassinatura'>
             <div>
 
             <div class='mt-1 d-flex justify-content-center'>
-              <img style='width: 60%; height: 60%;' class='text-center' src='http://ffasip.ddns.net:4242/assinaturas/docs/colass/$matricula.png'>
+              <img style='width: 60%; height: 60%;' class='text-center' src='https://files.painel-telecom.com/assinaturas//$matricula.png'>
             </div>";
           //}
           print"
@@ -866,8 +773,8 @@ header("Content-type: text/html; charset=utf-8");
             <div class="col-12 col-md-6 mt-1 text-center">
             <?php
               $sql8 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria= '$idtbvistoria';";
-              $resultado8 = mysqli_query($con, $sql8) or die(mysqli_error($con));
-              $linhas = mysqli_num_rows($resultado8);
+              $resultado8 = app_query($con, $sql8) or die(app_db_error($con));
+              $linhas = app_num_rows($resultado8);
 
               if($linhas <= 0){
                 $link = './fpdf/relatorio.php';

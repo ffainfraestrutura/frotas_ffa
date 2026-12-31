@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '3' and $perfil <> '4' and $perfil <> '5'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -49,13 +49,13 @@ header("Content-type: text/html; charset=utf-8");
 
         <?php
             $sql = "SELECT data, ROUND(orcamentosistema,2),  ROUND(orcamentofinal,2),  ROUND(saldoorcamento,2), idtborcamentomensal, ROUND(orcamentocomplementar,2), ROUND(cotafrota,2) FROM bdfrota.tborcamentomensal order by data desc";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $data = $row[0];
             $orcamentosistema = str_replace(".", ",", $row[1]);
             $orcamentofinal = str_replace(".", ",", $row[2]);
             $saldoorcamento = str_replace(".", ",", $row[3]);
-            $mesesc = strftime('%B',strtotime("$data"));
+            $mesesc = app_strftime('%B',strtotime("$data"));
             $id = $row[4];
             $orccomplementar = $row[5];
             $cotafrota = $row[6];
@@ -264,7 +264,7 @@ header("Content-type: text/html; charset=utf-8");
             data: {
                 labels: [
 <?php     
-if (strftime('t') >= 21) {
+if (date('t') >= 21) {
 
     $mesini = date('m');
     $anoini = date('y');
@@ -290,7 +290,7 @@ if (strftime('t') >= 21) {
 
 }
 
-$diah = strftime('t');
+$diah = date('t');
 $ontem = $diah - 1;
 
 $dataini = "20$anoini-$mesini-21";
@@ -307,17 +307,17 @@ GROUP BY matricula
 HAVING soma_kmtotal <= 2000
 ORDER BY soma_kmtotal desc LIMIT 5";
 
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       $i = 0;
       while ($i < 5) {
-        $row = mysql_fetch_array($resultado);
+        $row = app_fetch_array($resultado);
         $matriculaf = $row[0];
         $totval = $row[1];
         $maior = 0;
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomefunc = $row2[0];
         $nomeprim = explode(" ", $nomefunc);
 
@@ -340,18 +340,18 @@ FROM (
 GROUP BY matricula
 HAVING soma_kmtotal <= 2000
 ORDER BY soma_kmtotal desc LIMIT 5";
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       $i = 0;
       while ($i < 5) {
-        $row = mysql_fetch_array($resultado);
+        $row = app_fetch_array($resultado);
         $totval = $row[1];
         if ($valorkm > $maior) {
             $maior = $valorkm;
         }
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomefunc = $row2[0];
         $nomeprim = explode(" ", $nomefunc);
 
@@ -428,17 +428,17 @@ GROUP BY matricula
 HAVING soma_kmtotal <= 2000
 ORDER BY soma_kmtotal desc LIMIT 5";
 
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       $i = 0;
       while ($i < 5) {
-        $row = mysql_fetch_array($resultado);
+        $row = app_fetch_array($resultado);
         $matriculaf = $row[0];
         $totval = $row[1];
         $maior = 0;
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomefunc = $row2[0];
         $nomeprim = explode(" ", $nomefunc);
 
@@ -461,18 +461,18 @@ FROM (
 GROUP BY matricula
 HAVING soma_kmtotal <= 2000
 ORDER BY soma_kmtotal desc LIMIT 5";
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       $i = 0;
       while ($i < 5) {
-        $row = mysql_fetch_array($resultado);
+        $row = app_fetch_array($resultado);
         $totval = $row[1];
         if ($valorkm > $maior) {
             $maior = $valorkm;
         }
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomefunc = $row2[0];
         $nomeprim = explode(" ", $nomefunc);
 
@@ -542,17 +542,17 @@ $sql = "SELECT  matsup, sum(valorinserido) as valor
 FROM bdfrota.tbcotaextraac
 where dataaceite > '2023-08-28 00:00:00' and dataaceite < '2023-09-03 23:39:59' and cota_validade = '1'  group by matsup order by valor desc";
 
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       $i = 0;
       
       while ($i < 5) {
-        $row = mysql_fetch_array($resultado);
+        $row = app_fetch_array($resultado);
         $matsup = $row[0];
         $valortotal = $row[1];
         
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matsup'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matsup'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nomesup = $row2[0];
         $nomesup1 = explode(" ", $nomesup);
 
@@ -572,10 +572,10 @@ $sql = "SELECT  matsup, sum(valorinserido) as valor
 FROM bdfrota.tbcotaextraac
 where dataaceite > '2023-08-28 00:00:00' and dataaceite < '2023-09-03 23:39:59' and cota_validade = '1'  group by matsup order by valor desc";
 
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       $i = 0;
       while ($i < 5) {
-        $row = mysql_fetch_array($resultado);
+        $row = app_fetch_array($resultado);
         $matsup = $row[0];
         $valortotal = $row[1];  
 

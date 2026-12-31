@@ -51,12 +51,11 @@ try {
         JOIN tbveiculo v ON tls.placa = v.placa
         WHERE data_referencia = :data_referencia
         AND tls.status = 0
-        AND v.unidade in ('ES', 'RJ')
         ORDER BY data_hora DESC
     ";
 
-    $stmt = $db->prepare($sql);
-    $stmt->execute([
+    $stmt = app_prepare_strict($db, $sql);
+    app_stmt_execute($stmt, [
         ':data_referencia' => $dataReferencia
     ]);
 

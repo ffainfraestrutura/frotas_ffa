@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '4' && $perfil <> '5'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -125,21 +125,21 @@ function moeda(a, e, r, t) {
                       WHERE p.flag = 0 
                       ORDER BY p.data DESC";
 
-              $resultado = mysql_query($sql) or die (mysql_error());
+              $resultado = app_query($sql) or die (app_db_error());
               
-              while($row = mysql_fetch_array($resultado)){
+              while($row = app_fetch_array($resultado)){
                 $matriculager = $row[0];
                 
                 // Busca informações do gerente
                 $sql2 = "SELECT a.valor, b.nome, b.codempresa 
-                         FROM bdfrota.tbgerente a, bdaniel.tbfuncionario b 
+                         FROM bdcorp.tbgerente a, bdcorp.tbfuncionario b 
                          WHERE a.matricula = b.matricula 
                          AND a.matricula = '$matriculager'";
                 
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
+                $resultado2 = app_query($sql2) or die (app_db_error());
                 
-                if (mysql_num_rows($resultado2) > 0) {
-                    $row2 = mysql_fetch_array($resultado2);
+                if (app_num_rows($resultado2) > 0) {
+                    $row2 = app_fetch_array($resultado2);
                     $saldoger = $row2[0];
                     $saldoger_fmt = str_replace(".", ",", $saldoger);
                     $nomeger = $row2[1];
@@ -157,9 +157,9 @@ function moeda(a, e, r, t) {
                              WHERE matricula = '$matriculager' AND flag = 0 
                              ORDER BY data DESC";
                     
-                    $resultado3 = mysql_query($sql3) or die (mysql_error());
+                    $resultado3 = app_query($sql3) or die (app_db_error());
                     
-                    while ($row3 = mysql_fetch_array($resultado3)) {
+                    while ($row3 = app_fetch_array($resultado3)) {
                         $justificativa = $row3[0];
                         $valorsolicitado = $row3[1];
                         $valorsolicitado_fmt = str_replace(".", ",", $valorsolicitado);

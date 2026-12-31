@@ -16,7 +16,7 @@ $_SESSION['usuario'] = $usuariof;
 
 $matriculaat = $_POST['matriculaat'];
 
-include './vendor/autoload.php';
+require_once __DIR__ . '/config/dependencies.php';
 
 include "./conecta.php";
 
@@ -97,7 +97,7 @@ echo "<script>window.location=\"./rotasemmassaligga.php\"</script>";
 //echo "Foi $dataos";
 
 $sql = "INSERT INTO bdfrota.tbimportrotamassatim(matricula, data) VALUES ('$matriculaat', '$hoje')";
-$resultado = mysql_query($sql) or die (mysql_error());
+$resultado = app_query($sql) or die (app_db_error());
 echo"<script language='javascript' type='text/javascript'>alert('Importado com sucesso sucesso!!!');window.location=\"./rotasmassaliggaretorno.php\"</script>";
 
 

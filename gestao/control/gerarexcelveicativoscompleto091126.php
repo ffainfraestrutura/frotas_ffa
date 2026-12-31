@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 
 include("../../conecta03.php");
 include_once "../../func/log3.php";
@@ -142,8 +144,8 @@ $in = "('1241','1767','1764','1765','1326')";
     }
     //print $sql;
     
-    $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-    while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+    $resultado = app_query($con, $sql) or die(app_db_error($con));
+    while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
 
       $placa = $row['placa'];
       $matricula = $row['matcond'];
@@ -178,7 +180,7 @@ $in = "('1241','1767','1764','1765','1326')";
       $qteixos = $row['qtdeixos'];
       $qtneus = $row['qtdpneus'];
       $tanque = $row['tanque'];
-      $ccusto = utf8_encode($row['ccusto']);
+      $ccusto = ($row['ccusto']);
       $contrato = $row['contrato'];
       $basegestao = $row['basegestao'];
 
@@ -196,46 +198,46 @@ $in = "('1241','1767','1764','1765','1326')";
 
 
       $sql1 = "SELECT status FROM bdfrota.tbastatusvel WHERE  idtbastatusvel ='$statusvel' ";
-      $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-      $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+      $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
+      $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
       $statusvel = $row1['status'];
 
       //idtbmarcaveic, marca
       $sql2 = "SELECT marca FROM bdfrota.tbmarcaveic WHERE  idtbmarcaveic ='$marca' ";
-      $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-      $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+      $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+      $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
       $marcaf = $row2['marca'];
 
       //idtbmodeloveic, modelo, marca
       $sql3 = "SELECT modelo FROM bdfrota.tbmodeloveic WHERE  idtbmodeloveic ='$modelo' ";
-      $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-      $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+      $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+      $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
       $modelof = $row3['modelo'];
 
       //nomecond
-      $sql4 = "SELECT nome,cargo, status FROM bdaniel.tbfuncionario WHERE  matricula ='$matricula' ";
-      $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-      $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+      $sql4 = "SELECT nome,cargo, status FROM bdcorp.tbfuncionario WHERE  matricula ='$matricula' ";
+      $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+      $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
       $nomecond = $row4['nome'];
       $statuscond = $row4['status'];
       $cargocond = $row4['cargo'];
 
       //$atipovel idtbatipovel, tipo
       $sql6 = "SELECT tipo FROM bdfrota.tbatipovel WHERE  idtbatipovel ='$tipovel' ";
-      $resultado6 = mysqli_query($con, $sql6) or die(mysqli_error($con));
-      $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
+      $resultado6 = app_query($con, $sql6) or die(app_db_error($con));
+      $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
       $tipovel = $row6['tipo'];
 
       //$hfantasia idtbfornecedor fantasia,
       $sql8 = "SELECT fantasia FROM bdfrota.tbfornecedor WHERE  idtbfornecedor ='$idlocador'";
-      $resultado8 = mysqli_query($con, $sql8) or die(mysqli_error($con));
-      $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+      $resultado8 = app_query($con, $sql8) or die(app_db_error($con));
+      $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
       $locadora = $row8['fantasia'];
 
       /*if(($ccusto==' ' || empty($ccusto)) && !empty($matricula)){*/
-      // $sql9="SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matricula'; ";
-      // $resultado9 = mysqli_query($con, $sql9) or die(mysqli_error($con));
-      // $row9 = mysqli_fetch_array($resultado9, MYSQLI_BOTH);
+      // $sql9="SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matricula'; ";
+      // $resultado9 = app_query($con, $sql9) or die(app_db_error($con));
+      // $row9 = app_fetch_array($resultado9, PDO::FETCH_BOTH);
       //   $ccusto= $row9['ccusto'];
       //}
     

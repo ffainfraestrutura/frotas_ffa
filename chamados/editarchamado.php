@@ -1,17 +1,21 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
+require_once __DIR__ . '/../config/session.php';
+if (empty($_SESSION['matricula']) || !isset($_SESSION['perfil']) || $_SESSION['perfil'] === '') {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../index.php');
+    exit;
+}
+if (!in_array((string) $_SESSION['perfil'], ['4', '5', '6'], true)) {
+    http_response_code(403);
+    exit('Sem permissão para editar chamados.');
+}
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-$tipo=$_SESSION['tipo'];
-
-if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
-} elseif ($perfil <> '4' && $perfil <> '5' && $perfil <> '6'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
-}
+$tipo = $_SESSION['tipo'] ?? '';
 
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
@@ -62,9 +66,12 @@ header("Content-type: text/html; charset=utf-8");
             <div>
             <form action='./control/editarchamado.php' method="post" >
             <?php
-            $sql="SELECT * FROM bdfrota.tbchamados WHERE idtbchamados='".$idtbchamados."'; ";
-            $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-            while ($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)) {
+            $detalhes = '';
+            $sql = 'SELECT * FROM bdfrota.tbchamados WHERE idtbchamados = :id';
+            $stmt = app_prepare_strict(app_db('FROTAS'), $sql);
+$stmt->bindValue(':id', (int) $idtbchamados, PDO::PARAM_INT);
+app_stmt_execute($stmt);
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $numero = $row['idtbchamados'];
                 $matricula = $row['matricula'];
                 $nome = $row['nome'];
@@ -82,6 +89,14 @@ header("Content-type: text/html; charset=utf-8");
                 $status=$row['status'];
                 $enderecog = $row['enderecog'];
                 $observacao = $row['observacao'];
+                $detalhes = match ($tipodechamado) {
+                    'Comunicado de Sinistro' => $tiposinistro,
+                    'Solicitação de Manutenção Preventiva' => $tipomanuprev,
+                    'Solicitação de Manutenção Corretiva' => $tipomanucor,
+                    'Solicitação de Guincho' => $enderecog,
+                    default => '',
+                };
+                $detalhes = htmlspecialchars((string) ($detalhes ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
             }
 
@@ -157,9 +172,10 @@ header("Content-type: text/html; charset=utf-8");
                     <select name="status" id='status' class='form-select form-select' required onchange="verifica();">
                         <option value=' '> </option>
                     <?php //idtbstatuscham, status
-                    $sql2 = "SELECT * FROM bdfrota.tbastatuscham;";
-                    $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-                    while ($row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)) {
+                    $sql2 = 'SELECT * FROM bdfrota.tbastatuscham';
+                    $stmt2 = app_prepare_strict(app_db('FROTAS'), $sql2);
+app_stmt_execute($stmt2);
+                    while ($row2 = $stmt2->fetch(PDO::FETCH_ASSOC)) {
                         $idtbstatuscham=$row2['idtbstatuscham'];
                         $status1=$row2['status'];
 

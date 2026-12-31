@@ -22,20 +22,20 @@ if(strpos($placa, "-") !== false){
 }
 
 $sql="SELECT placa FROM bdfrota.tbveiculo WHERE placa='$placa' ";
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-$linha = mysqli_num_rows($resultado);
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+$linha = app_num_rows($resultado);
 
 if($linha>0){
 
   /*$sql1="SELECT MAX(idtbcondutor) AS idtbcondutor FROM bdfrota.tbcondutor WHERE placaassoc='$placa' ";
-  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-  $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+  $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
     $idtbcondutor = $row1['idtbcondutor'];*/
 
 
   /*$sql2="SELECT datadissoc FROM bdfrota.tbcondutor WHERE idtbcondutor='$idtbcondutor' ";
-  $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-  $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+  $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+  $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
     $datad = $row2['datadissoc'];
 
     $datad1= explode(" ", $datad);
@@ -45,14 +45,14 @@ if($linha>0){
   //idtbcondutor, nome, matricula, ativo, placaassoc, cartaoassoc, dataassoc, datadissoc
 
   /*$sql2="SELECT ativo FROM bdfrota.tbcondutor WHERE idtbcondutor='$idtbcondutor' ";
-  $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-  $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+  $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+  $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
     $ativo = $row2['ativo'];*/
 
   $sql1="SELECT * FROM bdfrota.tbcondutor WHERE placaassoc='$placa' AND ativo='1' ";
-  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-  $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-  $linha1 = mysqli_num_rows($resultado1);
+  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+  $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
+  $linha1 = app_num_rows($resultado1);
 
   //if($datad2 != '0000-00-00'){
   //if($ativo != '1'){
@@ -60,10 +60,10 @@ if($linha>0){
 
     $sql="INSERT INTO bdfrota.tbcondutor (nome, matricula, ativo, placaassoc, cartaoassoc, dataassoc) VALUES ('$nome', '$matricula', '1', '$placa', '$cartao', '$dataassoc'); ";
 
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
     $sql4 = "UPDATE bdfrota.tbveiculo SET matcond= '$matricula',  datamovimentacao='$hoje', statusvel='1', status='1' WHERE placa ='$placa' ";
-    $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
+    $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
 
     //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
     $acao='Associou veiculo';
@@ -86,5 +86,5 @@ if($linha>0){
 }
 
 
-//mysqli_close($conexao);
+//app_db_close($conexao);
 ?>

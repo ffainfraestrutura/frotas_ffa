@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/config/session.php';
 include("conecta.php");
 include_once "func/log.php";
 
@@ -38,8 +38,8 @@ if (!$presencaServiceCarregada || !$presencaPolicyCarregada) {
   redirecionarErroBootstrapDev('Falha ao carregar classes de presença.');
 }
 
-$usuariof = mysql_real_escape_string(isset($_POST['login']) ? $_POST['login'] : '');
-$pass = mysql_real_escape_string(isset($_POST['pass']) ? $_POST['pass'] : '');
+$usuariof = app_escape_string(isset($_POST['login']) ? $_POST['login'] : '');
+$pass = app_escape_string(isset($_POST['pass']) ? $_POST['pass'] : '');
 
 $presencaService = new PresencaService($connBdPonto);
 $presencaPolicy = new PresencaPolicy();
@@ -117,18 +117,18 @@ function validarPresencaTecnicoDev($matricula, $destino, PresencaService $presen
   redirecionarDev($decisaoPresenca['mensagem'], 'indexDEV.php');
 }
 
-$sql = "SELECT nome, matricula, perfil, pacesso, tipo, filial FROM bdfrota.tbusuario WHERE usuario = '$usuariof' AND senha = '$pass'";
-$resultado = mysql_query($sql) or die(mysql_error());
+$sql = "SELECT nome, matricula, perfil, pacesso, tipo, filial FROM bdcorp.tbusuario WHERE usuario = '$usuariof' AND senha = '$pass'";
+$resultado = app_query($sql) or die(app_db_error());
 
-if (mysql_num_rows($resultado) <= 0) {
-  $sql = "SELECT matricula FROM bdfrota.tbusuario WHERE usuario = '$usuariof'";
-  $resultado = mysql_query($sql) or die(mysql_error());
+if (app_num_rows($resultado) <= 0) {
+  $sql = "SELECT matricula FROM bdcorp.tbusuario WHERE usuario = '$usuariof'";
+  $resultado = app_query($sql) or die(app_db_error());
 
-  if (mysql_num_rows($resultado) <= 0) {
-    $sql = "SELECT idtbfuncionario FROM bdaniel.tbfuncionario where matricula = '$usuariof'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+  if (app_num_rows($resultado) <= 0) {
+    $sql = "SELECT idtbfuncionario FROM bdcorp.tbfuncionario where matricula = '$usuariof'";
+    $resultado = app_query($sql) or die(app_db_error());
 
-    if (mysql_num_rows($resultado) >= 1) {
+    if (app_num_rows($resultado) >= 1) {
       $_SESSION['matricula'] = $usuariof;
       redirecionarDev('PRIMEIRO ACESSO: Criar usuário', 'cadastro.php');
     } else {
@@ -138,7 +138,7 @@ if (mysql_num_rows($resultado) <= 0) {
     redirecionarDev('Senha incorreta', 'indexDEV.php');
   }
 } else {
-  $row = mysql_fetch_array($resultado);
+  $row = app_fetch_array($resultado);
   $pacesso = $row['pacesso'];
 
   if ($pacesso == 0) {
@@ -151,9 +151,9 @@ if (mysql_num_rows($resultado) <= 0) {
   $tipo = $row['tipo'];
   $filial = $row['filial'];
 
-  $sql = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matricula'";
-  $resultado = mysql_query($sql) or die(mysql_error());
-  $row = mysql_fetch_array($resultado);
+  $sql = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matricula'";
+  $resultado = app_query($sql) or die(app_db_error());
+  $row = app_fetch_array($resultado);
   $ccusto = $row['ccusto'];
 
   if (stripos($ccusto, "claro") !== false) {

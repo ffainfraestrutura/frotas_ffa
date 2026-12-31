@@ -1,23 +1,24 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-if ($perfil == null) {
-    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
+require_once __DIR__ . '/config/session.php';
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = $_SESSION['matricula'] ?? '';
+$perfil = $_SESSION['perfil'] ?? null;
+if ($perfil === null || $matricula === '') {
+    header('Location: index.php');
+    exit;
 }
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
 
-$diai = $_POST["diai"];
-$diaf = $_POST["diaf"];
+$diai = $_POST["diai"] ?? '';
+$diaf = $_POST["diaf"] ?? '';
 
-$matsup = $_POST["matsupf"];
+$matsup = $_POST["matsupf"] ?? '';
 
 include "conecta.php";
 include_once "./func/log.php";
@@ -113,13 +114,13 @@ header("Content-type: text/html; charset=utf-8");
                             <tbody>
                                 <?php
                                 $sql = "select * from bdfrota.tbdescontousoindevido where matricula = '$matricula' and aval_coordenador = 1 and aceite_colaborador is null";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                if (mysql_num_rows($resultado) > 0) {
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                if (app_num_rows($resultado) > 0) {
+                                    while ($row = app_fetch_array($resultado)) {
                                         $custoTotal = $row['valor_desconto'];
-                                        $sql = "select nome from bdaniel.tbfuncionario where matricula = '" . $row['matricula'] . "'";
-                                        $funcionario = mysql_query($sql) or die(mysql_error());
-                                        $funcionario = mysql_fetch_assoc($funcionario);
+                                        $sql = "select nome from bdcorp.tbfuncionario where matricula = '" . $row['matricula'] . "'";
+                                        $funcionario = app_query($sql) or die(app_db_error());
+                                        $funcionario = app_fetch_assoc($funcionario);
                                         $situacao = $row['situacao'];
                                         echo "<tr>
                                                     <td><button class='btn btn-primary' onclick='assinar(\"{$row['id']}\")'>Assinar</button></td>

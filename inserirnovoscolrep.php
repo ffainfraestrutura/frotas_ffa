@@ -4,8 +4,8 @@
 include"conecta.php";
 
 $sql = "SELECT matricula, placa, valor FROM bdfrota.tbplacaxvalor";
-$resultado = mysql_query($sql) or die (mysql_error());
-while($row = mysql_fetch_array($resultado)){
+$resultado = app_query($sql) or die (app_db_error());
+while($row = app_fetch_array($resultado)){
 
 	$matricula = $row[0];
 	$saldo = $row[2];
@@ -15,7 +15,7 @@ while($row = mysql_fetch_array($resultado)){
 
 	$sql2 = "INSERT INTO bdfrota.tbsaldo (matricula, data, sldprjtd, saldo, valoraplicado, orcsemanal, kmproj) VALUES ('$matricula', '2023-02-13', '$saldo', '$saldo', '$saldo', '$saldo', '$kmproj')";
 	echo "$sql2 <br>";
-	$resultado2 = mysql_query($sql2) or die (mysql_error());
+	$resultado2 = app_query($sql2) or die (app_db_error());
 
 }
 

@@ -12,8 +12,8 @@ if (isset($data['id']) && isset($data['matricula'])) {
     $id = $data['id'];
     $matricula = $data['matricula'];
     $sql = "UPDATE bdfrota.tbdescontousoindevido SET finalizado_por = $matricula, data_hora_finalizacao = current_timestamp(), situacao = 'Finalizado' where id = $id";
-    mysql_query($sql) or die(mysql_error());
-    if (mysql_affected_rows() > 0) {
+    app_query($sql) or die(app_db_error());
+    if (app_affected_rows() > 0) {
         $horario = date("Y-m-d H:i:s", time());
         $logresult = enviarlog($horario, `Finalizou o Desconto por uso indevido de ID: $id`, '', '', $matricula, '', '');
 

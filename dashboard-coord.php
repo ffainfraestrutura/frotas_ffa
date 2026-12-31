@@ -1,7 +1,7 @@
 <?php
     setlocale(LC_ALL, 'pt_BR.utf8');
     date_default_timezone_set('America/Sao_Paulo');
-    session_start();
+    require_once __DIR__ . '/config/session.php';
 
     // Função para retornar nome do mês em português
     function nomeMesPortugues($numeroMes) {
@@ -27,7 +27,7 @@
     $matricula = $_SESSION['matricula'];
     $perfil = $_SESSION['perfil'];
 
-    /*if ($perfil == null){
+    /*if ($perfil === null){
         echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
     } elseif ($perfil <> '1' AND $perfil <> '2' AND $perfil <> '3' and $perfil <> '4' and $perfil <> '5'){
         echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -44,10 +44,10 @@
 
     $data = date('Y-m-d');
     //$data = date('2024-04-12');
-    //$nomemes = strftime('%B',strtotime("$data"));
+    //$nomemes = app_strftime('%B',strtotime("$data"));
     $anoatual = date('Y',strtotime("$data"));
     $mesatual = date('m',strtotime("$data"));
-    $diasemana = strftime('%A',strtotime("$data"));
+    $diasemana = app_strftime('%A',strtotime("$data"));
 
     //variaveis POST
     $dataesc = $_POST['mesesc'];
@@ -56,7 +56,7 @@
     
         $mesesc = $mesatual;
         $anoesc = $anoatual;
-        $nomemes = strftime('%B',strtotime("$data"));
+        $nomemes = app_strftime('%B',strtotime("$data"));
 
         if ($diasemana == "segunda") {
             $ultseg = date('Y-m-d');
@@ -77,7 +77,7 @@
         $escolha = explode("-",$dataesc);
         $mesesc = $escolha[1];
         $anoesc = $escolha[0];
-        $nomemes = strftime('%B',strtotime("$anoesc-$mesesc-01"));
+        $nomemes = app_strftime('%B',strtotime("$anoesc-$mesesc-01"));
         $nomemes = strtoupper($nomemes);
 
         if($mesesc == $mesatual){
@@ -102,9 +102,9 @@
     
 
     if($perfil == 2){
-        $sql = "SELECT * FROM bdfrota.tbcoord WHERE matricula='$matricula'; ";
-        $resultado = mysql_query($sql) or die (mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $sql = "SELECT * FROM bdcorp.tbcoord WHERE matricula='$matricula'; ";
+        $resultado = app_query($sql) or die (app_db_error());
+        $row = app_fetch_array($resultado);
         $idtbcoord = $row[0];
     }
 
@@ -204,13 +204,13 @@
                                         <canvas id="orcsemanal" width="600" height="200"></canvas>
                                         <?php 
                                             if($mesatual == $mesesc){
-                                                $sql="SELECT  ROUND(sum(a.orcsemanal),2) AS orcsemanal, ROUND(sum(a.valoraplicado),2) AS saldo FROM bdfrota.tbsaldo a, bdfrota.tbusuario b  where data='$ultseg' AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord');";
+                                                $sql="SELECT  ROUND(sum(a.orcsemanal),2) AS orcsemanal, ROUND(sum(a.valoraplicado),2) AS saldo FROM bdfrota.tbsaldo a, bdcorp.tbusuario b  where data='$ultseg' AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord');";
                                             }else{
-                                                $sql="SELECT  ROUND(sum(a.orcsemanal),2) AS orcsemanal, ROUND(sum(a.valoraplicado),2) AS saldo FROM bdfrota.tbsaldo a, bdfrota.tbusuario b  where YEAR(data)='$anoesc' AND MONTH(data)='$mesesc' AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord');";
+                                                $sql="SELECT  ROUND(sum(a.orcsemanal),2) AS orcsemanal, ROUND(sum(a.valoraplicado),2) AS saldo FROM bdfrota.tbsaldo a, bdcorp.tbusuario b  where YEAR(data)='$anoesc' AND MONTH(data)='$mesesc' AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord');";
                                             }                                       
                                                                                         
-                                            $resultado = mysql_query($sql) or die (mysql_error());
-                                            $row = mysql_fetch_array($resultado);
+                                            $resultado = app_query($sql) or die (app_db_error());
+                                            $row = app_fetch_array($resultado);
                                                 $orcsemanal = $row[0];
                                                 $consumo = $row[1];
                                                 
@@ -224,9 +224,9 @@
 
                                             $disponivel = $orcsemanal-$bloqueado;
 
-                                            $sql2="SELECT  valor FROM bdfrota.tbsupervisor where idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord');";                                            
-                                            $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                            $row2 = mysql_fetch_array($resultado2);
+                                            $sql2="SELECT  valor FROM bdcorp.tbsupervisor where idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord');";                                            
+                                            $resultado2 = app_query($sql2) or die (app_db_error());
+                                            $row2 = app_fetch_array($resultado2);
                                                 $saldoatual = $row2[0];
 
                                             if($mesatual == $mesesc){
@@ -407,9 +407,9 @@
                             $totalanual = 0;
                             //for($i=1; $i <= $mesatual ; $i++) {
                             for($i=1; $i <= $mesesc ; $i++) {
-                                $sql="SELECT  ROUND(sum(a.valoraplicado),2)  FROM bdfrota.tbsaldo a, bdfrota.tbusuario b  where YEAR(a.data)=$anoatual and MONTH(a.data)=$i AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord');";
-                                $resultado = mysql_query($sql) or die (mysql_error());
-                                $row = mysql_fetch_array($resultado);
+                                $sql="SELECT  ROUND(sum(a.valoraplicado),2)  FROM bdfrota.tbsaldo a, bdcorp.tbusuario b  where YEAR(a.data)=$anoatual and MONTH(a.data)=$i AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord');";
+                                $resultado = app_query($sql) or die (app_db_error());
+                                $row = app_fetch_array($resultado);
                                     $totalmensal = $row[0];
                                 
                                 $totalanual = $totalanual + $totalmensal;
@@ -435,13 +435,13 @@
                                 
                                 for($i=1; $i <= $mesatual ; $i++) { 
                                     $sql="SELECT ROUND(sum(orcsemanal),2) FROM bdfrota.tbsaldo where YEAR(data)=$anoatual and MONTH(data)=$i;"; 
-                                    $resultado = mysql_query($sql) or die (mysql_error());
-                                    $row = mysql_fetch_array($resultado);
+                                    $resultado = app_query($sql) or die (app_db_error());
+                                    $row = app_fetch_array($resultado);
                                         $totalmensal = $row[0];
 
                                     $sql1="SELECT COUNT(matricula) FROM bdfrota.tbsaldo where YEAR(data)=$anoatual and MONTH(data)=$i;"; 
-                                    $resultado1 = mysql_query($sql1) or die (mysql_error());
-                                    $row1 = mysql_fetch_array($resultado1);
+                                    $resultado1 = app_query($sql1) or die (app_db_error());
+                                    $row1 = app_fetch_array($resultado1);
                                         $nummatr = $row1[0];
                                     
                                     $percp = $totalmensal/$nummatr;
@@ -454,7 +454,7 @@
                     labels: [<?php
                         
                         $mes = date('m',strtotime("$data"));
-                        $nomemes = strftime('%B',strtotime("$data"));
+                        $nomemes = app_strftime('%B',strtotime("$data"));
                         //print $mes;
                         for ($i=1; $i <= $mesesc ; $i++) {                         
                             $dateObj = DateTime::createFromFormat('!m', $i);
@@ -490,18 +490,18 @@
                     data: [<?php
                         //orc semanal
                         //$sql1 = "SELECT SUM(orcsemanal) FROM bdfrota.tbsaldo WHERE YEAR(data)=$anoesc AND MONTH(data)=$mesesc;";
-                        $sql="SELECT  ROUND(sum(a.orcsemanal),2)  FROM bdfrota.tbsaldo a, bdfrota.tbusuario b  where YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord');";
+                        $sql="SELECT  ROUND(sum(a.orcsemanal),2)  FROM bdfrota.tbsaldo a, bdcorp.tbusuario b  where YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.matricula = b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord');";
 
-                        $resultado = mysql_query($sql) or die (mysql_error());
-                        $row = mysql_fetch_array($resultado);
+                        $resultado = app_query($sql) or die (app_db_error());
+                        $row = app_fetch_array($resultado);
                             $usonormal = $row[0];
                             $usonormal = str_replace(",",".", $usonormal);
                             
                         //cota extra devida
                         //$sql2 = "SELECT ROUND(SUM(valorinserido),2) FROM bdfrota.tbcotaextraac WHERE YEAR(data)=$anoesc AND MONTH(data)=$mesesc AND cota_validade=0 AND matsup = '$matricula';";                        
-                        $sql2="SELECT ROUND(sum(a.valorinserido),2)  FROM bdfrota.tbcotaextraac a, bdfrota.tbusuario b WHERE YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.cota_validade=0 AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord');";                        
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $sql2="SELECT ROUND(sum(a.valorinserido),2)  FROM bdfrota.tbcotaextraac a, bdcorp.tbusuario b WHERE YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.cota_validade=0 AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord');";                        
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                             $cotaextradev = $row2[0];
                             $cotaextradev = round($cotaextradev, 2);
                             $cotaextradev = str_replace(",",".", $cotaextradev);
@@ -510,17 +510,17 @@
                         //$sql3 = "SELECT SUM(valorinserido) FROM bdfrota.tbcotaextraac WHERE YEAR(data)=$anoesc AND MONTH(data)=$mesesc AND cota_validade=1;";
                         
                         //$sql3="SELECT ROUND(SUM(valorinserido),2) FROM bdfrota.tbcotaextraac WHERE YEAR(data)=$anoesc AND MONTH(data)=$mesesc AND cota_validade=1 AND matsup = '$matricula';";
-                        $sql3 = "SELECT ROUND(sum(a.valorinserido),2)  FROM bdfrota.tbcotaextraac a, bdfrota.tbusuario b WHERE YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.cota_validade=1 AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord');";
-                        $resultado3 = mysql_query($sql3) or die (mysql_error());
-                        $row3 = mysql_fetch_array($resultado3);
+                        $sql3 = "SELECT ROUND(sum(a.valorinserido),2)  FROM bdfrota.tbcotaextraac a, bdcorp.tbusuario b WHERE YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.cota_validade=1 AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord');";
+                        $resultado3 = app_query($sql3) or die (app_db_error());
+                        $row3 = app_fetch_array($resultado3);
                             $cotaextraindev = $row3[0];
                             $cotaextraindev = round($cotaextraindev, 2);
                             $cotaextraindev = str_replace(",",".", $cotaextraindev);
 
                         //cota de deslocamento
                         $sql4 = "SELECT ROUND(SUM(valor),2) FROM bdfrota.tbcotarotasup WHERE YEAR(data)=$anoesc AND MONTH(data)=$mesesc AND decisao=1 AND matsup='$matricula';";
-                        $resultado4 = mysql_query($sql4) or die (mysql_error());
-                        $row4 = mysql_fetch_array($resultado4);
+                        $resultado4 = app_query($sql4) or die (app_db_error());
+                        $row4 = app_fetch_array($resultado4);
                             $cotadesloc = $row4[0];
                             $cotadesloc = round($cotadesloc, 2);
                             $cotadesloc = str_replace(",",".", $cotadesloc);
@@ -560,14 +560,14 @@
                                         END AS grupo,
                                         SUM(a.valorinserido) AS soma_valor
                                     FROM 
-                                        bdfrota.tbcotaextraac a, bdfrota.tbusuario b
+                                        bdfrota.tbcotaextraac a, bdcorp.tbusuario b
                                     WHERE 
-                                        YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.cota_validade=1 AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord')
+                                        YEAR(a.data)=$anoesc and MONTH(a.data)=$mesesc AND a.cota_validade=1 AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord')
                                     GROUP BY 
                                         grupo
                                     ";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            while($row = mysql_fetch_array($resultado)){
+                            $resultado = app_query($sql) or die (app_db_error());
+                            while($row = app_fetch_array($resultado)){
                                 
 
                                 if ($row['grupo'] == 'Fora Escala') {
@@ -610,15 +610,15 @@
                     {
                         label: 'Péssimo',
                         data: [<?php
-                                $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)>7;";
+                                $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)>7;";
                                 
-                                $resultado = mysql_query($sql) or die (mysql_error());
-                                $row = mysql_fetch_array($resultado);
+                                $resultado = app_query($sql) or die (app_db_error());
+                                $row = app_fetch_array($resultado);
                                 $pesl = $row[0]; 
                                 
-                                $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)>7;";
-                                $resultado = mysql_query($sql) or die (mysql_error());
-                                $row = mysql_fetch_array($resultado);
+                                $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)>7;";
+                                $resultado = app_query($sql) or die (app_db_error());
+                                $row = app_fetch_array($resultado);
                                 $pesu = $row[0];
                                 
                                 print "$pesl, $pesu"?>],
@@ -628,14 +628,14 @@
                     {
                         label: 'Muito Abaixo',
                         data: [<?php
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<7 AND (a.valor/a.litros)>=6.6;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<7 AND (a.valor/a.litros)>=6.6;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $mtabxl = $row[0];
 
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<7 AND (a.valor/a.litros)>=6.6;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<7 AND (a.valor/a.litros)>=6.6;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $mtabxu = $row[0];
                             
                             print "$mtabxl, $mtabxu"?>],
@@ -645,14 +645,14 @@
                     {
                         label: 'Abaixo',
                         data: [<?php
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<6.6 AND (a.valor/a.litros)>=6;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<6.6 AND (a.valor/a.litros)>=6;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $abxl = $row[0];
 
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<6.6 AND (a.valor/a.litros)>=6.2;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<6.6 AND (a.valor/a.litros)>=6.2;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $abxu = $row[0];
                             
                             print "$abxl, $abxu"?>],
@@ -663,14 +663,14 @@
                     {
                         label: 'Esperado',
                         data: [<?php
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<6.2 AND (a.valor/a.litros)>=5.8;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<6.2 AND (a.valor/a.litros)>=5.8;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $espl = $row[0];
 
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<6.2 AND (a.valor/a.litros)>=5.8;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<6.2 AND (a.valor/a.litros)>=5.8;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $espu = $row[0];
                             
                             print "$espl, $espu"?>],
@@ -681,14 +681,14 @@
                     {
                         label: 'Acima',
                         data: [<?php 
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<5.8 AND (a.valor/a.litros)>=5.4;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<5.8 AND (a.valor/a.litros)>=5.4;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $acl = $row[0];
 
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<5.8 AND (a.valor/a.litros)>=5.4;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<5.8 AND (a.valor/a.litros)>=5.4;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $acu = $row[0];
                         
                             print "$acl, $acu"?>],
@@ -698,14 +698,14 @@
                     {
                         label: 'Muito Acima',
                         data: [<?php
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<5.4 AND (a.valor/a.litros)>=5;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<5.4 AND (a.valor/a.litros)>=5;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $mtacl = $row[0];
 
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<5.4 AND (a.valor/a.litros)>=5;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<5.4 AND (a.valor/a.litros)>=5;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $mtacu = $row[0];
                         
                             print "$mtacl, $mtacu"?>],
@@ -715,14 +715,14 @@
                     {
                         label: 'Excelente',
                         data: [<?php
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<=5;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=1 and a.placa=c.placa AND (a.valor/a.litros)<=5;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $excl = $row[0];
 
-                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdfrota.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<=5;";
-                            $resultado = mysql_query($sql) or die (mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql="SELECT count(a.placa) from bdfrota.tbabastecimento a, bdcorp.tbusuario b, bdfrota.tbveiculo c WHERE YEAR(a.data)=$anoesc AND MONTH(a.data)=$mesesc AND a.matricula=b.matricula AND b.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND c.tipovel=2 and a.placa=c.placa AND (a.valor/a.litros)<=5;";
+                            $resultado = app_query($sql) or die (app_db_error());
+                            $row = app_fetch_array($resultado);
                             $excu = $row[0];
                         
                             print "$excl, $excu"?>],
@@ -782,16 +782,16 @@
                     $excu = 0;
 
                     //$sql="SELECT distinct(a.placa) AS placa, b.tipovel AS tipo from bdfrota.tbabastecimento a, bdfrota.tbveiculo b where year(a.data)=$anoatual and month(a.data)=$mesatual AND a.placa=b.placa order by a.placa;";
-                    $sql ="SELECT distinct(a.placa) AS placa, b.tipovel AS tipo from bdfrota.tbabastecimento a, bdfrota.tbveiculo b, bdfrota.tbusuario c where year(a.data)=$anoatual and month(a.data)=$mesatual AND a.matricula=c.matricula AND c.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$idtbcoord') AND a.placa=b.placa order by a.placa;";
-                    $resultado = mysql_query($sql) or die (mysql_error());
+                    $sql ="SELECT distinct(a.placa) AS placa, b.tipovel AS tipo from bdfrota.tbabastecimento a, bdfrota.tbveiculo b, bdcorp.tbusuario c where year(a.data)=$anoatual and month(a.data)=$mesatual AND a.matricula=c.matricula AND c.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$idtbcoord') AND a.placa=b.placa order by a.placa;";
+                    $resultado = app_query($sql) or die (app_db_error());
                     
-                    while($row = mysql_fetch_array($resultado)){
+                    while($row = app_fetch_array($resultado)){
                         $placa = $row[0];
                         $tipovel = $row[1];
 
                         $sql1 = "SELECT sum(litros), max(hodometro), min(hodometro), placa from bdfrota.tbabastecimento where year(data)=$anoesc and month(data)=$mesesc AND placa='$placa';";
-                        $resultado1 = mysql_query($sql1) or die (mysql_error());
-                        $row1 = mysql_fetch_array($resultado1);
+                        $resultado1 = app_query($sql1) or die (app_db_error());
+                        $row1 = app_fetch_array($resultado1);
                             $somalitros = $row1[0];
                             $maxhod = $row1[1];
                             $minhod = $row1[2];

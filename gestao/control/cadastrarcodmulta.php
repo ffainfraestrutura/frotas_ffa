@@ -12,11 +12,11 @@ $idtbacodmulta = $_POST['idtbacodmulta'];
 $matr_autor = $_POST['matr_autor'];
 
 $codigo = $_POST['codigo'];
-$descricao = utf8_decode($_POST['descricao']);
+$descricao = app_utf8_to_latin1($_POST['descricao']);
 $pontos = $_POST['pontos'];
 $valor = $_POST['valor'];
-$infrator = utf8_decode($_POST['infrator']);
-$gravidade = utf8_decode($_POST['gravidade']);
+$infrator = app_utf8_to_latin1($_POST['infrator']);
+$gravidade = app_utf8_to_latin1($_POST['gravidade']);
 $valorcdesc = $_POST['valorcdesc'];
 $valorsdesc = $_POST['valorsdesc'];
 $valorjuros = $_POST['valorjuros'];
@@ -39,14 +39,14 @@ $valorjuros = str_replace(".", " ", $valorjuros[1]);
 $valorjuros = str_replace(",", ".", $valorjuros);
 
 $sqla = "SELECT codigomulta FROM bdfrota.tbacodmulta WHERE codigomulta='$codigo'; ";
-$resultadoa = mysqli_query($conexao, $sqla) or die(mysqli_error($conexao));
-$linhas = mysqli_num_rows($resultadoa);
+$resultadoa = app_query($conexao, $sqla) or die(app_db_error($conexao));
+$linhas = app_num_rows($resultadoa);
 
 if($linhas<=0){
 
 	$sql1 = "INSERT INTO bdfrota.tbacodmulta (codigomulta, descricao, pontos, valor, infrator, gravidade, valorcdesc, valorsdesc, valorjuros) VALUES ('$codigo', '$descricao', '$pontos','$valor','$infrator', '$gravidade', '$valorcdesc', '$valorsdesc', '$valorjuros');";
 
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	//print $sql1;
 

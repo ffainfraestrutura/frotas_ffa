@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -120,9 +120,9 @@ header("Content-type: text/html; charset=utf-8");
 
           $sql1 = "SELECT DISTINCT  placa FROM bdfrota.tbvistoria WHERE placa='$placacorreta'; ";
 
-          $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+          $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-          while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+          while($row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
             $placa = $row1['placa'];
           }
 
@@ -134,9 +134,9 @@ header("Content-type: text/html; charset=utf-8");
             //MOSTRAR TODOS OS RELATÓRIOS DE UMA DETERMINADA PLACA
             $sql = "SELECT COUNT(*) as numlinhas FROM bdfrota.tbvistoria WHERE placa = '$placacorreta';";
 
-            $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+            $resultado = app_query($con, $sql) or die(app_db_error($con));
 
-            while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+            while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
               $numlinhas = $row['numlinhas'];
             }
 
@@ -161,9 +161,9 @@ header("Content-type: text/html; charset=utf-8");
 
               $sql1 = "SELECT DISTINCT datavistoria, placa, assinado FROM bdfrota.tbvistoria WHERE placa='$placacorreta'; ";
 
-              $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+              $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-              while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+              while($row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
                 $placa = $row1['placa'];
                 $datavistoria = $row1['datavistoria'];
                 $assinado = $row1['assinado'];

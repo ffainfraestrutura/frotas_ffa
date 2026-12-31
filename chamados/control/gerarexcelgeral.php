@@ -1,6 +1,6 @@
 <?php
-session_start();
-include("../../conecta2.php");
+require_once __DIR__ . '/../../config/session.php';
+include __DIR__ . '/../../conecta2.php';
 
 $comAcentos = array('à', 'á', 'â', 'ã', 'ä', 'å', 'ç', 'è', 'é', 'ê', 'ë', 'ì', 'í', 'î', 'ï', 'ñ', 'ò', 'ó', 'ô', 'õ', 'ö', 'ù', 'ü', 'ú', 'ÿ', 'À', 'Á', 'Â', 'Ã', 'Ä', 'Å', 'Ç', 'È', 'É', 'Ê', 'Ë', 'Ì', 'Í', 'Î', 'Ï', 'Ñ', 'Ò', 'Ó', 'Ô', 'Õ', 'Ö', 'O', 'Ù', 'Ü', 'Ú');
 $semAcentos = array('a', 'a', 'a', 'a', 'a', 'a', 'c', 'e', 'e', 'e', 'e', 'i', 'i', 'i', 'i', 'n', 'o', 'o', 'o', 'o', 'o', 'u', 'u', 'u', 'y', 'A', 'A', 'A', 'A', 'A', 'A', 'C', 'E', 'E', 'E', 'E', 'I', 'I', 'I', 'I', 'N', 'O', 'O', 'O', 'O', 'O', 'O', 'U', 'U', 'U');
@@ -10,29 +10,11 @@ $hoje = date("Y-m-d H:i:s");//
 $hojef=explode(" ", $hoje);
 $dia=$hojef[0].$hojef[1];
 
-header("Content-type: text/html; charset=utf-8");
-
-?>
-<!--*** gera excel**-->
- <!DOCTYPE html>
-<html lang="pt-br">
-  <head>
-    <meta charset="utf-8">
-    
-  <head>
-  <body>
-    <?php
     // Definimos o nome do arquivo que será exportado
     $arquivo = "Relatorio-Chamados-$dia.xls";
     // Criamos uma tabela HTML com o formato da planilha
-    $html = "<table border='1' class='table table-bordered'>
-    <!--<tr>
-    <td colspan='4'>Relatorio Chamados</td>
-    </tr>
-    <tr>
-    <td colspan='4'>$autor</td>
-    </tr>-->";
-    
+    $html = "<table border='1' class='table table-bordered'>";
+
     $html .= "<tr  class='bg-primary'>
               <th>NOME</th>
               <th>MATRICULA</th>
@@ -53,8 +35,9 @@ header("Content-type: text/html; charset=utf-8");
 			</tr>";
 //idtbchamados, matricula, nome, telefone, ccusto, placa, hodometro, tipodechamado, tiposinistro, tipomanuprev, prevcord, tipomanucor, status, ciente, data_abert, data_fech, resposta
     $sql = "SELECT * FROM bdfrota.tbchamados WHERE idtbchamados<>1 AND matricula NOT IN ('003535', '');";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+    $stmt = app_prepare_strict(app_db('FROTAS'), $sql);
+    app_stmt_execute($stmt);
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
     	$idtbchamados=$row['idtbchamados'];
     	$matricula = $row['matricula'];
     	$nome = $row['nome'];
@@ -132,11 +115,8 @@ header("Content-type: text/html; charset=utf-8");
     header ("Last-Modified: " . gmdate("D,d M YH:i:s") . " GMT");
     header ("Cache-Control: no-cache, must-revalidate");
     header ("Pragma: no-cache");
-    header ("Content-type: application/x-msexcel");
+    header ("Content-type: application/vnd.ms-excel; charset=utf-8");
     header ("Content-Disposition: attachment; filename=\"{$arquivo}\"" );
     header ("Content-Description: PHP Generated Data" );
     // Envia o conteúdo do arquivo
     echo $html;
-    ?>
-  </body>
-</html>

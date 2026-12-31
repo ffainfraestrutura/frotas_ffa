@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 header("Content-type: text/html; charset=utf-8");
 
@@ -33,8 +33,8 @@ header("Content-type: text/html; charset=utf-8");
     
 
                 $sql = "SELECT numero_ordem, ordem_servico, status, dtatu FROM bdimport.bdngaspm";
-                $resultado = mysql_query($sql) or die (mysql_error());
-                while($row = mysql_fetch_array($resultado)){
+                $resultado = app_query($sql) or die (app_db_error());
+                while($row = app_fetch_array($resultado)){
                 $numeroordem = $row['numero_ordem'];
                 $ordemservico = $row['ordem_servico'];
                 $tipoatv = $row['status'];

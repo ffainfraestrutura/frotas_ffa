@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'4'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -68,11 +68,11 @@ function arquivoRelacionadoVistoria($nomeArquivo, $idnextfleet, $placa, $idtbvis
 }
 
 if ($idnextfleet === '' && $idtbvistoria !== '') {
-  $idtbvistoriaEsc = mysqli_real_escape_string($con, $idtbvistoria);
+  $idtbvistoriaEsc = app_escape_string($con, $idtbvistoria);
   $sqlIdNextfleet = "SELECT idnextfleet FROM bdfrota.tbvistoria WHERE idtbvistoria = '$idtbvistoriaEsc' LIMIT 1";
-  $resultadoIdNextfleet = mysqli_query($con, $sqlIdNextfleet);
+  $resultadoIdNextfleet = app_query($con, $sqlIdNextfleet);
   if ($resultadoIdNextfleet) {
-    $rowIdNextfleet = mysqli_fetch_assoc($resultadoIdNextfleet);
+    $rowIdNextfleet = app_fetch_assoc($resultadoIdNextfleet);
     if (!empty($rowIdNextfleet['idnextfleet'])) {
       $idnextfleet = trim((string)$rowIdNextfleet['idnextfleet']);
     }

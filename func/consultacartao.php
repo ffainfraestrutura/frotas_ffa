@@ -1,19 +1,18 @@
 <?php
 
-include_once '../conecta.php';
+require_once __DIR__ . '/../config/bootstrap.php';
+
+/** Verifica se a extensão necessária para consultar as operadoras está ativa. */
+function cartaoCurlDisponivel()
+{
+    return function_exists('curl_init') && function_exists('curl_setopt');
+}
 
 function consultacartao($codemptec, $placa) //Função legada, retorna apenas o saldo, utilizar a função consultarCartoes
 {
     $saldocartaov = "Sem cartão vinculado";
-
-    if ($codemptec == 2) {
-        // ValeCard
-        $cartoes = consultarCartoesValecard($placa);
-
-    } else {
-        // TicketLog
-        $cartoes = consultarCartoesTicketLog($placa);
-    }
+    // TicketLog
+    $cartoes = consultarCartoesTicketLog($placa);
 
     if (!empty($cartoes[$placa])) {
 
@@ -33,17 +32,26 @@ function consultarCartoesTicketLog($placa = null, $numeroCartao = null)
 
     $cartoes = [];
 
+    if (!cartaoCurlDisponivel()) {
+        error_log('Consulta TicketLog indisponível: habilite a extensão PHP cURL.');
+        return $cartoes;
+    }
+
     $curl = curl_init();
-    curl_setopt($curl, CURLOPT_URL, 'https://srv1.ticketlog.com.br/ticketlog-servicos/ebs/relatorioExtratoSimplificado/search');
+    if ($curl === false) {
+        error_log('Não foi possível inicializar cURL para consultar a TicketLog.');
+        return $cartoes;
+    }
+    curl_setopt($curl, CURLOPT_URL, app_env('TICKETLOG_API_URL', ''));
     curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($curl, CURLOPT_POST, true);
     curl_setopt($curl, CURLOPT_HTTPHEADER, array(
         'Content-Type: application/json',
-        'Authorization: Basic W09wZXJhZG9yV2ViXWFwcDE4MzA2MjQyNDc6RFhYSm5WejA='
+        'Authorization: Basic ' . app_env('TICKETLOG_AUTH', '')
     ));
 
     $body = json_encode([
-        "codigoCliente" => 183062,
+        "codigoCliente" => (int) app_env('TICKETLOG_CLIENT_ID', '0'),
         "codigoProduto" => 4,
         "numeroCartao" => $numeroCartao ?? null,
         "placaVeiculo" => $placa ?? null,
@@ -56,7 +64,9 @@ function consultarCartoesTicketLog($placa = null, $numeroCartao = null)
     $response = curl_exec($curl);
 
     if (curl_errno($curl)) {
-        die('Erro cURL: ' . curl_error($curl));
+        error_log('Erro cURL na consulta TicketLog: ' . curl_error($curl));
+        curl_close($curl);
+        return $cartoes;
     }
 
     curl_close($curl);
@@ -80,17 +90,25 @@ function consultarCartoesTicketLog($placa = null, $numeroCartao = null)
 function consultarCartoesValecard($placa = null, $numeroCartao = null)
 {
     $cartoes = [];
+    if (!cartaoCurlDisponivel()) {
+        error_log('Consulta Valecard indisponível: habilite a extensão PHP cURL.');
+        return $cartoes;
+    }
     $curl = curl_init();
-    curl_setopt($curl, CURLOPT_URL, 'https://kissapi.valecard.com.br/core/services/frotaCliente/buscarBasedeCartoes');
+    if ($curl === false) {
+        error_log('Não foi possível inicializar cURL para consultar a Valecard.');
+        return $cartoes;
+    }
+    curl_setopt($curl, CURLOPT_URL, app_env('VALECARD_API_URL', ''));
     curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
     curl_setopt($curl, CURLOPT_POST, TRUE);
     curl_setopt($curl, CURLOPT_HTTPHEADER, array(
         'Content-Type: application/json',
-        'Authorization: Basic NTI0MDczQHdlYlNlcnZpY2U6MDY5NDc=',
+        'Authorization: Basic ' . app_env('VALECARD_AUTH', ''),
     ));
     curl_setopt($curl, CURLOPT_HEADER, 0);
     $body = json_encode([
-        "contratoCliente" => "524073",
+        "contratoCliente" => app_env('VALECARD_CONTRACT', ''),
         "numeroCartao" => $numeroCartao ?? null,
         "placa" => $placa ?? null,
         "statusCartao" => "A"
@@ -98,7 +116,14 @@ function consultarCartoesValecard($placa = null, $numeroCartao = null)
 
     curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
 
-    $result = json_decode(curl_exec($curl));
+    $response = curl_exec($curl);
+    if (curl_errno($curl)) {
+        error_log('Erro cURL na consulta Valecard: ' . curl_error($curl));
+        curl_close($curl);
+        return $cartoes;
+    }
+    curl_close($curl);
+    $result = json_decode($response);
     //var_dump($result);
     if (is_array($result)) {
         foreach ($result as $itens) {
@@ -117,17 +142,23 @@ function consultarCartoesValecard($placa = null, $numeroCartao = null)
 
 function criarCurlValecard($placa = null, $numeroCartao = null)
 {
+    if (!cartaoCurlDisponivel() || !function_exists('curl_setopt_array')) {
+        return false;
+    }
     $curl = curl_init();
+    if ($curl === false) {
+        return false;
+    }
     curl_setopt_array($curl, [
-        CURLOPT_URL => 'https://kissapi.valecard.com.br/core/services/frotaCliente/buscarBasedeCartoes',
+        CURLOPT_URL => app_env('VALECARD_API_URL', ''),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/json',
-            'Authorization: Basic NTI0MDczQHdlYlNlcnZpY2U6MDY5NDc='
+            'Authorization: Basic ' . app_env('VALECARD_AUTH', '')
         ],
         CURLOPT_POSTFIELDS => json_encode([
-            "contratoCliente" => "524073",
+            "contratoCliente" => app_env('VALECARD_CONTRACT', ''),
             "numeroCartao" => $numeroCartao,
             "placa" => $placa,
             "statusCartao" => "A"
@@ -144,17 +175,23 @@ function criarCurlValecard($placa = null, $numeroCartao = null)
 
 function criarCurlTicketLog($placa = null, $numeroCartao = null)
 {
+    if (!cartaoCurlDisponivel() || !function_exists('curl_setopt_array')) {
+        return false;
+    }
     $curl = curl_init();
+    if ($curl === false) {
+        return false;
+    }
     curl_setopt_array($curl, [
-        CURLOPT_URL => 'https://srv1.ticketlog.com.br/ticketlog-servicos/ebs/relatorioExtratoSimplificado/search',
+        CURLOPT_URL => app_env('TICKETLOG_API_URL', ''),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/json',
-            'Authorization: Basic W09wZXJhZG9yV2ViXWFwcDE4MzA2MjQyNDc6RFhYSm5WejA='
+            'Authorization: Basic ' . app_env('TICKETLOG_AUTH', '')
         ],
         CURLOPT_POSTFIELDS => json_encode([
-            "codigoCliente" => 183062,
+            "codigoCliente" => (int) app_env('TICKETLOG_CLIENT_ID', '0'),
             "codigoProduto" => 4,
             "placaVeiculo" => $placa,
             "numeroCartao" => $numeroCartao,
@@ -218,6 +255,10 @@ function processarRespostaTicketLog($response)
 
 function consultarCartoes($placa = null, $numeroCartao = null, $codempresa = null)
 {
+    if (!function_exists('curl_multi_init')) {
+        error_log('Consulta de cartões indisponível: habilite a extensão PHP cURL.');
+        return ['1' => [], '2' => []];
+    }
     $mh = curl_multi_init();
 
     $curlValecard = null;
@@ -226,33 +267,39 @@ function consultarCartoes($placa = null, $numeroCartao = null, $codempresa = nul
     // VALCARD
     if ($codempresa == 2 || $codempresa == null) {
         $curlValecard = criarCurlValecard($placa, $numeroCartao);
-        curl_multi_add_handle($mh, $curlValecard);
+        if ($curlValecard !== false) {
+            curl_multi_add_handle($mh, $curlValecard);
+        }
     }
 
     // TICKETLOG
     if ($codempresa == 1 || $codempresa == null) {
         $curlTicket = criarCurlTicketLog($placa, $numeroCartao);
-        curl_multi_add_handle($mh, $curlTicket);
+        if ($curlTicket !== false) {
+            curl_multi_add_handle($mh, $curlTicket);
+        }
     }
 
     // Executa paralelo
     do {
         $status = curl_multi_exec($mh, $active);
-        curl_multi_select($mh);
+        if ($active) {
+            curl_multi_select($mh, 1.0);
+        }
     } while ($active && $status == CURLM_OK);
 
     $cartoesValecard = [];
     $cartoesTicket = [];
 
     // Processa Valecard
-    if ($curlValecard) {
+    if ($curlValecard !== false && $curlValecard !== null) {
         $responseValecard = curl_multi_getcontent($curlValecard);
         $cartoesValecard = processarRespostaValecard($responseValecard);
         curl_multi_remove_handle($mh, $curlValecard);
     }
 
     // Processa TicketLog
-    if ($curlTicket) {
+    if ($curlTicket !== false && $curlTicket !== null) {
         $responseTicket = curl_multi_getcontent($curlTicket);
         $cartoesTicket = processarRespostaTicketLog($responseTicket);
         curl_multi_remove_handle($mh, $curlTicket);
@@ -287,14 +334,24 @@ function consultarCartoesComDebug($placa = null, $numeroCartao = null, $codempre
         return $diagnostico;
     }
 
+    if (!cartaoCurlDisponivel()) {
+        $diagnostico['curl_error'] = 'Extensão PHP cURL não habilitada.';
+        return $diagnostico;
+    }
+
     if ((int) $codempresa === 2) {
         $diagnostico['operadora'] = 'Valecard';
-        $diagnostico['endpoint'] = 'https://kissapi.valecard.com.br/core/services/frotaCliente/buscarBasedeCartoes';
+        $diagnostico['endpoint'] = app_env('VALECARD_API_URL', '');
         $curl = criarCurlValecard($placa, $numeroCartao);
     } else {
         $diagnostico['operadora'] = 'TicketLog';
-        $diagnostico['endpoint'] = 'https://srv1.ticketlog.com.br/ticketlog-servicos/ebs/relatorioExtratoSimplificado/search';
+        $diagnostico['endpoint'] = app_env('TICKETLOG_API_URL', '');
         $curl = criarCurlTicketLog($placa, $numeroCartao);
+    }
+
+    if ($curl === false) {
+        $diagnostico['curl_error'] = 'Não foi possível inicializar a consulta cURL.';
+        return $diagnostico;
     }
 
     $response = curl_exec($curl);
@@ -315,15 +372,12 @@ function consultarCartoesComDebug($placa = null, $numeroCartao = null, $codempre
     }
 
     $cartoes = [];
-    if ((int) $codempresa === 2) {
-        $cartoes = processarRespostaValecard($response);
-    } else {
-        $cartoes = processarRespostaTicketLog($response);
-    }
+
+    $cartoes = processarRespostaTicketLog($response);
+
 
     $diagnostico['qtd_itens'] = is_array($cartoes) ? count($cartoes) : 0;
     $diagnostico['retornou_dados'] = ($diagnostico['qtd_itens'] > 0);
 
     return $diagnostico;
 }
-?>

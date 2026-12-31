@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -31,9 +31,9 @@ if ($valor == '') {
 
 
 
-$sql = "SELECT valor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT valor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $saldosup = $row[0];
 
 
@@ -49,13 +49,13 @@ if ($decisao == 2) {
 
 
       $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-      $resultado = mysql_query($sql) or die(mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die(app_db_error());
+      $row = app_fetch_array($resultado);
       $placa = $row[0];
 
       $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-      $resultado = mysql_query($sql) or die(mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die(app_db_error());
+      $row = app_fetch_array($resultado);
       $unidade = $row[0];
 
       if ($unidade != 'RJ' && $unidade != "") {
@@ -205,14 +205,14 @@ if ($decisao == 2) {
 
 
       $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-      $resultado = mysql_query($sql) or die(mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die(app_db_error());
+      $row = app_fetch_array($resultado);
       $placa = $row[0];
 
 
       $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-      $resultado = mysql_query($sql) or die(mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die(app_db_error());
+      $row = app_fetch_array($resultado);
       $unidade = $row[0];
 
       if ($unidade != 'RJ' && $unidade != "") {

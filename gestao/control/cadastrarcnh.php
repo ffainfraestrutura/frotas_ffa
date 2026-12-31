@@ -4,18 +4,28 @@ date_default_timezone_set('America/Sao_Paulo');
 header('Content-type: text/html; charset=ISO-8859-1');
 //include("../../conecta.php");
 
-include_once"../../func/log.php";
-include("../../conecta2.php");
+require_once __DIR__ . '/../../func/log.php';
+require __DIR__ . '/../../conecta2.php';
 
 $hoje= date('Y-m-d H:i:s');
 
-$nome= utf8_decode($_POST['nome']);
+$nome= app_utf8_to_latin1($_POST['nome']);
 $matricula=$_POST['matricula'];
 $cnh = $_POST['cnh'];
 $validade = $_POST['validade'];
 $uf = $_POST['uf'];
 $categoria = $_POST['categoria'];
-$pontos = $_POST['pontos'];
+$pontos = $_POST['pontos'] ?? '';
+if (!is_string($pontos)) { http_response_code(400); exit('Informe pontos como um número inteiro entre 0 e 999.'); }
+$pontos = trim($pontos);
+if ($pontos === '') $pontos = '0';
+if (!preg_match('/^[0-9]{1,3}$/D', $pontos)) {
+    http_response_code(400);
+    exit('Informe pontos como um número inteiro entre 0 e 999.');
+}
+$pontos = (int)$pontos;
+// Documento é opcional; sem upload, grava caminho vazio.
+$nome_final1 = '';
 $consulta = $_POST['consulta'];
 $suspensa = $_POST['suspensa'];
 $matr_autor = $_POST['matr_autor'];
@@ -23,18 +33,18 @@ $matr_autor = $_POST['matr_autor'];
 //echo $nome, $matricula, $cnh, $validade, $uf, $categoria, $pontos, $consulta, $suspensa;
 
 $sql2 = "SELECT * FROM bdfrota.tbcnh WHERE matricula = '$matricula';";
-$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-$row2 = mysqli_num_rows($resultado2);
+$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+$row2 = app_num_rows($resultado2);
 
 if($row2 == 0){	
 
-	$arquivo=$_FILES['arquivo']['name']; 
-
+	$arquivo = $_FILES['arquivo']['name'] ?? '';
+	
 	if(!empty($arquivo)){
 
 		
 		//$_UP['pasta'] = 'docs/docmanutencao/';
-		$_UP['pasta'] = '../docs/cnh/';
+		$_UP['pasta'] = '../../docs/cnh/';
 		$_UP['tamanho'] = 1024 * 1024 * 2; // 2Mb
 	 
 		$_UP['extensoes'] = array('jpg', 'png', 'gif', 'pdf');
@@ -54,7 +64,8 @@ if($row2 == 0){
 		}
 	 
 		// Faz a verificação da extensão do arquivo
-		$extensao = strtolower(end(explode('.', $_FILES['arquivo']['name'])));
+		$partes = explode('.', $arquivo);
+		$extensao = strtolower(end($partes));
 		if (array_search($extensao, $_UP['extensoes']) === false) {
 		echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, gif ou pdf";
 		}else if ($_UP['tamanho'] < $_FILES['arquivo']['size']) {
@@ -65,13 +76,13 @@ if($row2 == 0){
 			
 				//$nome_final = time().'.jpg';
 				$nome_final = "cnh-".$matricula.$extensao;
-				$pasta = "/docs/cnh/";
+				$pasta = "../../docs/cnh/";
 
 				$nome_final1 = $pasta.$nome_final;
 
 			} else {		
 				//$nome_final = $_FILES['arquivo']['name'];
-				$pasta = "/docs/cnh/";
+				$pasta = "../../docs/cnh/";
 				$nome_final = "cnh-".$matricula.".".$extensao;
 				
 				$nome_final1 = $pasta.$nome_final;
@@ -92,7 +103,7 @@ if($row2 == 0){
 	}
 
 	$sql1 = "INSERT INTO bdfrota.tbcnh (numcnh, validade, uf, categoria, matricula, pontos, consulta, suspensa, doc1) VALUES ('$cnh', '$validade', '$uf', '$categoria', '$matricula', '$pontos', '$consulta', '$suspensa', '$nome_final1');";
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	  //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 	  $acao='Cadastrou cnh';

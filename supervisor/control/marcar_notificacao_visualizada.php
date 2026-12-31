@@ -5,7 +5,8 @@
  */
 
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
+require_once __DIR__ . '/../../config/queries.php';
 
 include_once "../../conecta.php";
 
@@ -34,14 +35,11 @@ if (empty($idtbmanprev)) {
 }
 
 // Inserir ou atualizar registro de visualização
-$sql = "INSERT INTO bdfrota.tbnotificacoes_visualizadas 
-            (matricula, tipo_notificacao, referencia_id, data_visualizacao) 
-        VALUES 
-            ('$matricula', 'manutencao', '$idtbmanprev', NOW())
-        ON DUPLICATE KEY UPDATE 
-            data_visualizacao = NOW()";
-
-$resultado = mysql_query($sql);
+try {
+    $resultado = app_query_mark_notification_viewed($conexao, $matricula, $idtbmanprev);
+} catch (PDOException $exception) {
+    $resultado = false;
+}
 
 if ($resultado) {
     echo json_encode([
@@ -56,7 +54,7 @@ if ($resultado) {
 } else {
     echo json_encode([
         'success' => false,
-        'message' => 'Erro ao registrar visualização: ' . mysql_error()
+        'message' => 'Erro ao registrar visualização'
     ]);
 }
 ?>

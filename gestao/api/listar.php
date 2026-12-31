@@ -55,8 +55,7 @@ try {
      * Relacionamento pela matrícula.
      *
      * Veículo:
-     * Prioriza veículo ativo e visível.
-     * Em caso de empate, seleciona o maior ID.
+     * Prioriza cota fixa, depois supervisor e técnico.
      *
      * Quilometragem:
      * Calcula a média diária dos últimos 21 dias,
@@ -64,160 +63,230 @@ try {
      *
      * KM/L:
      * Busca o consumo previsto conforme o tipo de veículo.
+     *
+     * Execução:
+     * Busca somente a última execução da data selecionada.
+     * Em caso de múltiplas tentativas para a mesma matrícula
+     * e placa, considera o último registro pelo ID.
      */
 
-    $sql = "   
-    WITH
-    tecnicos AS (
-        SELECT
-            tv.placa,
-            tv.matcond AS matricula,
-            tv.unidade AS uf,
-            'Tecnico' AS classificacao,
-            ROUND(ts.sldprjtd * 0.80, 2) AS valor,
-            saldo,
-            saldo_real_calculado,
-            valorcomb,
-            sldprjtd,
-            3 AS prioridade
-        FROM
-            tbsaldo ts
-            INNER JOIN tbveiculo tv
-                ON tv.matcond = ts.matricula
-        WHERE
-            ts.data = :data_inicio_tecnico
-    ),
-    supervisores AS (
-        SELECT
-            tv.placa,
-            tv.matcond AS matricula,
-            tv.unidade AS uf,
-            'Supervisor' AS classificacao,
-            150.00 AS valor,
-            150.00 AS saldo,
-            150.00 AS saldo_real_calculado,
-            0 AS valorcomb,
-            150.00 AS sldprjtd,
-            2 AS prioridade
-        FROM
-            tbsupervisor ts
-            INNER JOIN tbveiculo tv
-                ON tv.matcond = ts.matricula
-    ),
-    cota_fixa AS (
-        SELECT
-            COALESCE(NULLIF(TRIM(tc.placa), ''), tv.placa) AS placa,
-            tc.matricula,
-            tv.unidade AS uf,
-            'Cota Fixa' AS classificacao,
-            tc.valor,
-            tc.valor AS saldo,
-            tc.valor AS saldo_real_calculado,
-            0 AS valorcomb,
-            tc.valor AS sldprjtd,
-            1 AS prioridade
-        FROM
-            bdcombustivel.tbcotafixa tc
-            LEFT JOIN tbveiculo tv
-                ON tc.matricula = tv.matcond
+    $sql = "
+        WITH
+        tecnicos AS (
+            SELECT
+                tv.placa,
+                tv.matcond AS matricula,
+                tv.unidade AS uf,
+                'Tecnico' AS classificacao,
+                ROUND(ts.sldprjtd * 0.80, 2) AS valor,
+                ts.saldo,
+                ts.saldo_real_calculado,
+                ts.valorcomb,
+                ts.sldprjtd,
+                3 AS prioridade
+            FROM
+                tbsaldo ts
+                INNER JOIN tbveiculo tv
+                    ON tv.matcond = ts.matricula
+            WHERE
+                ts.data = :data_inicio_tecnico
+        ),
+
+        supervisores AS (
+            SELECT
+                tv.placa,
+                tv.matcond AS matricula,
+                tv.unidade AS uf,
+                'Supervisor' AS classificacao,
+                150.00 AS valor,
+                150.00 AS saldo,
+                150.00 AS saldo_real_calculado,
+                0 AS valorcomb,
+                150.00 AS sldprjtd,
+                2 AS prioridade
+            FROM
+                tbsupervisor ts
+                INNER JOIN tbveiculo tv
+                    ON tv.matcond = ts.matricula
+        ),
+
+        cota_fixa AS (
+            SELECT
+                COALESCE(NULLIF(TRIM(tc.placa), ''), tv.placa) AS placa,
+                tc.matricula,
+                tv.unidade AS uf,
+                'Cota Fixa' AS classificacao,
+                tc.valor,
+                tc.valor AS saldo,
+                tc.valor AS saldo_real_calculado,
+                0 AS valorcomb,
+                tc.valor AS sldprjtd,
+                1 AS prioridade
+            FROM
+                bdfrota.tbcotafixa tc
+                LEFT JOIN tbveiculo tv
+                    ON tc.matricula = tv.matcond
                     OR tc.placa = tv.placa
-    ),
-    base AS (
-        SELECT *
-        FROM
-            cota_fixa
-        UNION ALL
-        SELECT *
-        FROM
-            supervisores
-        UNION ALL
-        SELECT *
-        FROM
-            tecnicos
-    ),
-    classificados AS (
+        ),
+
+        base AS (
+            SELECT *
+            FROM cota_fixa
+
+            UNION ALL
+
+            SELECT *
+            FROM supervisores
+
+            UNION ALL
+
+            SELECT *
+            FROM tecnicos
+        ),
+
+        classificados AS (
+            SELECT
+                placa,
+                matricula,
+                uf,
+                classificacao,
+                valor,
+                saldo,
+                saldo_real_calculado,
+                valorcomb,
+                sldprjtd,
+
+                ROW_NUMBER() OVER (
+                    PARTITION BY placa
+                    ORDER BY prioridade
+                ) AS rn
+
+            FROM
+                base
+
+            WHERE
+                placa IS NOT NULL
+                AND TRIM(placa) <> ''
+        )
+
         SELECT
-            placa,
-            matricula,
-            uf,
-            classificacao,
-            valor,
-            saldo,
-            saldo_real_calculado,
-            valorcomb,
-            sldprjtd,
-            ROW_NUMBER () OVER (PARTITION BY placa ORDER BY
-                prioridade) AS rn
+            c.placa,
+            c.matricula,
+            c.uf,
+            c.classificacao,
+            c.saldo,
+            c.saldo_real_calculado,
+            c.valorcomb,
+            c.sldprjtd,
+
+            COALESCE(km.media_km_diario, 0) AS media_km_diario,
+
+            (
+                SELECT
+                    tvp.km_litro_previsto
+                FROM
+                    tbtipoveiculo tvp
+                WHERE
+                    UPPER(TRIM(tvp.descricao)) = UPPER(TRIM(atv.tipo))
+                ORDER BY
+                    tvp.idtbtipoveiculo DESC
+                LIMIT 1
+            ) AS km_litro,
+
+            s.status AS status_insercao
+
         FROM
-            base
-        WHERE
-            placa IS NOT NULL
-            AND TRIM(placa) <> ''
-    )
-SELECT
-    c.placa,
-    c.matricula,
-    c.uf,
-    c.classificacao,
-    c.saldo,
-    c.saldo_real_calculado,
-    c.valorcomb,
-    c.sldprjtd,
-    COALESCE(km.media_km_diario, 0) AS media_km_diario,
-    (
-        SELECT tvp.km_litro_previsto
-        FROM
-            bdcombustivel.tbtipoveiculo tvp
-        WHERE
-            UPPER(TRIM(tvp.descricao)) = UPPER(TRIM(atv.tipo))
-        ORDER BY
-            tvp.idtbtipoveiculo DESC
-        LIMIT 1
-    ) AS km_litro,
-    s.status AS status_insercao
-FROM
-    classificados c
-    LEFT JOIN (
-        SELECT tkd.matricula, AVG(tkd.kmsrodados) AS media_km_diario
-        FROM
-            bdfrota.tbkmrodadosdia tkd
-        WHERE
-            tkd.dia > DATE_SUB(NOW(), INTERVAL 21 DAY)
-            AND EXISTS (
-                    SELECT 1
+            classificados c
+
+            LEFT JOIN (
+                SELECT
+                    tkd.matricula,
+                    AVG(tkd.kmsrodados) AS media_km_diario
+                FROM
+                    tbkmrodadosdia tkd
+                WHERE
+                    tkd.dia > DATE_SUB(NOW(), INTERVAL 21 DAY)
+                    AND EXISTS (
+                        SELECT
+                            1
+                        FROM
+                            bdcorp.tbusuario u
+                        WHERE
+                            u.matricula = tkd.matricula
+                            AND u.perfil = 0
+                    )
+                GROUP BY
+                    tkd.matricula
+            ) km
+                ON km.matricula = c.matricula
+
+            LEFT JOIN bdfrota.tbveiculo v
+                ON v.placa = c.placa
+
+            LEFT JOIN bdfrota.tbatipovel atv
+                ON atv.idtbatipovel = v.tipovel
+
+            /*
+             * Busca somente os itens da última execução
+             * da data de referência selecionada.
+             *
+             * Para cada matrícula + placa, considera
+             * somente a tentativa mais recente.
+             */
+
+            LEFT JOIN (
+                SELECT
+                    itens.*
+                FROM (
+                    SELECT
+                        i.*,
+
+                        ROW_NUMBER() OVER (
+                            PARTITION BY
+                                i.matricula,
+                                i.placa
+                            ORDER BY
+                                i.id DESC
+                        ) AS rn
+
                     FROM
-                        bdfrota.tbusuario u
+                        bdfrota.tb_execucao_insercao_item i
+
                     WHERE
-                        u.matricula = tkd.matricula
-                        AND u.perfil = 0
-                )
-        GROUP BY
-            tkd.matricula
-    ) km
-        ON km.matricula = c.matricula
-    LEFT JOIN bdfrota.tbveiculo v
-        ON v.placa = c.placa
-    LEFT JOIN bdfrota.tbatipovel atv
-        ON atv.idtbatipovel = v.tipovel
-    LEFT JOIN bdfrota.tb_execucao_insercao_item s
-        ON s.matricula = c.matricula
-            AND s.placa = c.placa
-WHERE
-    c.rn = 1
-    AND c.uf IN ('RJ', 'ES')
-GROUP BY
-    placa,
-    matricula
-ORDER BY
-    c.uf ASC,
-    c.matricula ASC,
-    s.execucao_id DESC
+                        i.execucao_id in (
+                            SELECT
+                                e.id
+                            FROM
+                                bdfrota.tb_execucao_insercao e
+                            WHERE
+                                e.data_referencia = :data_referencia_execucao
+                            ORDER BY
+                                e.id DESC
+                        )
+
+                ) itens
+
+                WHERE
+                    itens.rn = 1
+
+            ) s
+                ON s.matricula = c.matricula
+                AND s.placa = c.placa
+
+        WHERE
+            c.rn = 1
+
+        ORDER BY
+            c.uf ASC,
+            c.matricula ASC,
+            s.execucao_id DESC
     ";
 
-    $stmt = $pdo->prepare($sql);
+    $stmt = app_prepare_strict($pdo, $sql);
 
-    $stmt->execute([
+    app_stmt_execute($stmt, [
         ':data_inicio_tecnico' => $inicio,
+        ':data_referencia_execucao' => $dataReferencia,
     ]);
 
     $saldos = $stmt->fetchAll();
@@ -234,19 +303,23 @@ ORDER BY
             matricula,
             COUNT(*) AS quantidade
 
-        FROM bdfrota.tbsaldo
+        FROM
+            bdfrota.tbsaldo
 
-        WHERE data >= :data_inicio
-          AND data < :data_fim
+        WHERE
+            data >= :data_inicio
+            AND data < :data_fim
 
-        GROUP BY matricula
+        GROUP BY
+            matricula
 
-        HAVING COUNT(*) > 1
+        HAVING
+            COUNT(*) > 1
     ";
 
-    $stmtDuplicados = $pdo->prepare($sqlDuplicados);
+    $stmtDuplicados = app_prepare_strict($pdo, $sqlDuplicados);
 
-    $stmtDuplicados->execute([
+    app_stmt_execute($stmtDuplicados, [
         ':data_inicio' => $inicio,
         ':data_fim' => $fim,
     ]);
@@ -272,7 +345,7 @@ ORDER BY
             $saldo['saldo_real_calculado'] ?? 0
         );
 
-        switch ($saldo['status_insercao']) {
+        switch ($saldo['status_insercao'] ?? null) {
             case 'SUCESSO':
                 $totalSucesso++;
                 break;
@@ -313,12 +386,13 @@ ORDER BY
             'saldos' => $saldos,
         ]
     );
+
 } catch (Throwable $e) {
     error_log('[SALDO][LISTAR] ' . $e->getMessage());
 
     responder(
         false,
-        'Não foi possível carregar os saldos.',
+        "Não foi possível carregar os saldos. $e",
         [],
         500
     );

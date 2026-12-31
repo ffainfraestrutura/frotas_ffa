@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 if (!isset($_SESSION['matricula'])) {
     header("Location: index.php");
     exit();
@@ -28,9 +28,9 @@ $sql = "SELECT
             sal.orcsemanal,
             vei.placa
         FROM
-            bdfrota.tbsupervisor sup
-                JOIN bdfrota.tbusuario u ON sup.idtbsupervisor = u.idtbsupervisor
-                JOIN bdaniel.tbfuncionario tec ON u.matricula = tec.matricula
+            bdcorp.tbsupervisor sup
+                JOIN bdcorp.tbusuario u ON sup.idtbsupervisor = u.idtbsupervisor
+                JOIN bdcorp.tbfuncionario tec ON u.matricula = tec.matricula
                 JOIN bdfrota.tbsaldo sal ON sal.matricula = u.matricula
                 JOIN bdfrota.tbveiculo vei ON vei.matcond = u.matricula
         WHERE
@@ -40,12 +40,12 @@ $sql = "SELECT
         GROUP BY nome
         ORDER BY sal.data DESC";
 
-$stmt = mysqli_prepare($conexao05, $sql);
-mysqli_stmt_bind_param($stmt, 's', $_SESSION['matricula']);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-$tecnicos = mysqli_fetch_all($result, MYSQLI_ASSOC);
-mysqli_stmt_close($stmt);
+$stmt = app_prepare($conexao05, $sql);
+app_stmt_bind_param($stmt, 's', $_SESSION['matricula']);
+app_stmt_execute($stmt);
+$result = app_stmt_get_result($stmt);
+$tecnicos = app_fetch_all($result, PDO::FETCH_ASSOC);
+app_stmt_close($stmt);
 ?>
 
 <!DOCTYPE html>

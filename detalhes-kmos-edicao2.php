@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $hoje = date('Y-m-d H:i:s');
 $hoje = date('Y-m-d H:i:s', strtotime('-1 day', strtotime($hoje)));
 $nome = $_SESSION['nome'];
@@ -123,9 +123,9 @@ header("Content-type: text/html; charset=utf-8");
                                             </thead>
                                             <tbody id='tbody_$dataDia'>";
 
-                            $sql = "SELECT ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-                            $resultado = mysql_query($sql) or die(mysql_error());
-                            $row = mysql_fetch_array($resultado);
+                            $sql = "SELECT ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+                            $resultado = app_query($sql) or die(app_db_error());
+                            $row = app_fetch_array($resultado);
                             $ccusto = $row[0];
 
                             if (strpos($ccusto, 'IHS') !== false) {
@@ -143,9 +143,9 @@ header("Content-type: text/html; charset=utf-8");
                             }
 
                             $sql = "SELECT endereco, cidade, data, eta, numero_de_ordem, ROUND(kmrota,1), motivo, foratoa, latitude, longitude, $id FROM $tabela where matricula = '$mattec' and data = '$dataDia' group by eta order by data, eta";
-                            $resultado = mysql_query($sql) or die(mysql_error());
+                            $resultado = app_query($sql) or die(app_db_error());
 
-                            while ($row = mysql_fetch_array($resultado)) {
+                            while ($row = app_fetch_array($resultado)) {
                                 $data = $row[2];
                                 $datac = explode(" ", $data);
                                 $datat = $datac[0];
@@ -177,7 +177,7 @@ header("Content-type: text/html; charset=utf-8");
                                 $endcomp = "$endereco $cidade";
 
                                 if (!mb_detect_encoding($endcomp, 'UTF-8', true)) {
-                                    $endcomp = utf8_encode($endcomp);
+                                    $endcomp = ($endcomp);
                                 }
 
                                 echo "<tr data-id='$idtbos' data-table='$tabela'>

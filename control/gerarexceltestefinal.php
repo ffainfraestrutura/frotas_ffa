@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $inicio = $_POST['inicio'];
 $fim = $_POST['fim'];
@@ -48,8 +48,8 @@ header("Content-type: text/html; charset=utf-8");
     
 
                 $sql = "SELECT a.datarg, a.regional, a.ordem, b.codagente, a.tipoatv, a.status, a.nummodem, a.numcli, a.tecnologia, a.nome_tec FROM bluecall.tbrtestefinal a, bluecall.agente b where a.id_agente = b.id_agente and a.datarg >= '$inicio' and a.datarg <= '$fim'";
-                $resultado = mysql_query($sql) or die (mysql_error());
-                while($row = mysql_fetch_array($resultado)){
+                $resultado = app_query($sql) or die (app_db_error());
+                while($row = app_fetch_array($resultado)){
                   $dataa = $row[0];
                   $dataa = explode(" ", $dataa);
                   $dias = explode("-", $dataa[0]);

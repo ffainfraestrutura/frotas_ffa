@@ -12,8 +12,8 @@ if (!isset($_GET['matricula'])) {
 $matricula = $_GET['matricula'];
 
 // Busca curso
-$stmt = $pdo->prepare("SELECT * FROM tbcondutor WHERE matricula = ? LIMIT 1");
-$stmt->execute([$matricula]);
+$stmt = app_prepare_strict($pdo, "SELECT * FROM tbcondutor WHERE matricula = ? LIMIT 1");
+app_stmt_execute($stmt, [$matricula]);
 $dados = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$dados) {
@@ -23,27 +23,29 @@ if (!$dados) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $max_cota_diaria = filter_input(INPUT_POST, 'max_cota_diaria', FILTER_SANITIZE_STRING);
-    $min_cota_diaria = filter_input(INPUT_POST, 'min_cota_diaria', FILTER_SANITIZE_STRING);
+    $max_cota_diaria = filter_input(INPUT_POST, 'max_cota_diaria', FILTER_VALIDATE_FLOAT);
+    $min_cota_diaria = filter_input(INPUT_POST, 'min_cota_diaria', FILTER_VALIDATE_FLOAT);
     $max_cota_semanal = filter_input(INPUT_POST, 'max_cota_semanal', FILTER_VALIDATE_INT);
     $min_cota_semanal = filter_input(INPUT_POST, 'min_cota_semanal', FILTER_VALIDATE_INT);
     $matricula = filter_input(INPUT_POST, 'matricula', FILTER_VALIDATE_INT);
 
-    try {
-        $stmt = $pdo->prepare("SELECT * from bdcombustivel.tbconfiguracoes_funcionarios where matricula = ?");
-        $stmt->execute([$_GET['matricula']]);
+if ($max_cota_diaria === false || $max_cota_diaria === null || $min_cota_diaria === false || $min_cota_diaria === null || $max_cota_semanal === false || $max_cota_semanal === null || $min_cota_semanal === false || $min_cota_semanal === null) { http_response_code(400); exit('Informe valores numéricos válidos.'); }
+
+        try {
+        $stmt = app_prepare_strict($pdo, "SELECT * from bdcombustivel.tbconfiguracoes_funcionarios where matricula = ?");
+        app_stmt_execute($stmt, [$_GET['matricula']]);
         $dados = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$dados) {
-            $stmt = $pdo->prepare("INSERT INTO bdcombustivel.tbconfiguracoes_funcionarios (matricula, limite_superior_cota, limite_inferior_cota, limite_superior_semanal_cota, limite_inferior_semanal_cota) VALUES (?, ?, ?, ?, ?)");
-            $stmt->execute([$_GET['matricula'], $max_cota_diaria, $min_cota_diaria, $max_cota_semanal, $min_cota_semanal]);
+            $stmt = app_prepare_strict($pdo, "INSERT INTO bdcombustivel.tbconfiguracoes_funcionarios (matricula, limite_superior_cota, limite_inferior_cota, limite_superior_semanal_cota, limite_inferior_semanal_cota) VALUES (?, ?, ?, ?, ?)");
+            app_stmt_execute($stmt, [$_GET['matricula'], $max_cota_diaria, $min_cota_diaria, $max_cota_semanal, $min_cota_semanal]);
 
             $_SESSION['sucesso'] = "Informações do condutor atualizadas com sucesso!";
             header('Location: index.php');
             exit;
         } else {
-            $stmt = $pdo->prepare("UPDATE bdcombustivel.tbconfiguracoes_funcionarios SET limite_superior_cota = ?, limite_inferior_cota = ?, limite_superior_semanal_cota = ?, limite_inferior_semanal_cota = ? WHERE matricula = ?");
-            $stmt->execute([$max_cota_diaria, $min_cota_diaria, $max_cota_semanal, $min_cota_semanal, $_GET['matricula']]);
+            $stmt = app_prepare_strict($pdo, "UPDATE bdcombustivel.tbconfiguracoes_funcionarios SET limite_superior_cota = ?, limite_inferior_cota = ?, limite_superior_semanal_cota = ?, limite_inferior_semanal_cota = ? WHERE matricula = ?");
+            app_stmt_execute($stmt, [$max_cota_diaria, $min_cota_diaria, $max_cota_semanal, $min_cota_semanal, $_GET['matricula']]);
 
             $_SESSION['sucesso'] = "Informações do condutor atualizadas com sucesso!";
             header('Location: index.php');

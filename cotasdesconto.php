@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -18,12 +18,13 @@ $_SESSION['usuario'] = $usuariof;
 
 $data = date('Y-m-d');
 include"conecta.php";
+require_once __DIR__ . '/config/queries.php';
 include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -128,12 +129,8 @@ function moeda(a, e, r, t) {
                     <tbody>
 
                     <?php
-
-                      
-                    $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula = '$matricula' and actec = '0'";
-                    
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $cotas = app_query_cota_indevida_pendente(app_db('FROTAS'), (string) $matricula);
+                    foreach ($cotas as $row) {
                         $id = $row['idtbcotaextraindevida'];
                         $idpedidotec = $row['idpedidotec'];
                         $valdesc = $row['valdesc'];

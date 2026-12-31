@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config/dependencies.php';
 // Configurações de localidade e timezone
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -34,9 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file'])) {
 
             // Obtém a placa vinculada à matrícula
             $sql2 = "SELECT placa FROM bdfrota.tbveiculo WHERE matcond = '$matricula'";
-            $resultado2 = mysqli_query($conexao, $sql2);
+            $resultado2 = app_query($conexao, $sql2);
 
-            if ($resultado2 && $row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)) {
+            if ($resultado2 && $row2 = app_fetch_array($resultado2, PDO::FETCH_ASSOC)) {
                 $placa = $row2['placa'];
 
                 // Realiza chamadas à API apenas se a placa for encontrada

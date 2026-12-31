@@ -1,10 +1,11 @@
 <?php
+require_once __DIR__ . '/config/queries.php';
 
 //teste
 
-include 'vendor/autoload.php';
+require_once __DIR__ . '/config/dependencies.php';
 
-$connect = new PDO("mysql:host=10.27.0.100;dbname=bdindicador", "blvp", "qrdrps");
+$connect = app_db('INDICADOR');
 
 
 include "conecta.php";
@@ -27,7 +28,7 @@ if($_FILES["import_excel"]["name"] != '')
 		$data = $spreadsheet->getActiveSheet()->toArray();
 
 		$sql = "truncate table bdfrota.tbhccampotim";
-		$resultado = mysql_query($sql) or die(mysql_error());
+		$resultado = app_query($sql) or die(app_db_error());
 		
 		date_default_timezone_set('America/Sao_Paulo');
 		$hoje = date('Y-m-d H:i:s');
@@ -54,7 +55,7 @@ if($_FILES["import_excel"]["name"] != '')
 								values('$matricula', '$nome', '$estado', '$sup', '$cord', '$ger', '$dir')";
 
 						//echo "TESTE - $sql";
-						$resultado = mysql_query($sql) or die(mysql_error());
+						$resultado = app_query($sql) or die(app_db_error());
 
 
 

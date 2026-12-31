@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -222,7 +222,7 @@ if ($latlong == "Não foi possível converter o endereço em coordenadas.") {
 
 try {
   // Conexão com o banco de dados usando PDO
-  $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+  $pdo = app_db('FROTAS');
 
   // Define o modo de erro do PDO para exceção
   $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -232,7 +232,7 @@ try {
   $sql = "CALL inserirFuncionario(:nome, :dtnasc, :sexo, :nacionalidade, :naturalidade, :instrucao,  :estcivil, :nomepai, :nomemae,  :deficiente, :deficiencia, :cpf, :rg, :ufrg,  :emissorrg, :datarg,  :pis, :nctps, :serctps, :datactps,  :telefone, :celular, :email, :emailcop ,:cep, :logradouro, :numcasa,  :complem, :bairro, :cidade, :estado, :matfunc, :mataux, :situacao, :dtadmissao, :dtfolha, :empresa, :filial, :departamento, :gestor, :estadotrab,  :cidadetrab, :cargo, :jornada, :valorh, :semmarcacao, :projeto, :visivel, :salario, :periculosidade, :data_alteracao, :latitude, :longitude)";
 
   // Prepara a chamada da procedure
-  $stmt = $pdo->prepare($sql);
+  $stmt = app_prepare_strict($pdo, $sql);
 
   // Vincula os parâmetros
   //$stmt->bindParam(':idtbfuncionario', $idtbfuncionario, PDO::PARAM_STR);
@@ -290,7 +290,7 @@ try {
   $stmt->bindParam(':latitude', $latitude, PDO::PARAM_STR);
   $stmt->bindParam(':longitude', $longitude, PDO::PARAM_STR);
 
-  $result = $stmt->execute();
+  $result = app_stmt_execute($stmt);
 
 //----------------------------------//
 //                                  //
@@ -356,7 +356,7 @@ try {
     $nivelgestao = 1;
     try {
       // Conexão com o banco de dados usando PDO
-      $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+      $pdo = app_db('FROTAS');
 
       // Define o modo de erro do PDO para exceção
       $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -365,14 +365,14 @@ try {
       $sql = "CALL inserirGestor(:matfunc, :nomefunc, :nivelgestao)";
 
       // Prepara a chamada da procedure
-      $stmt = $pdo->prepare($sql);
+      $stmt = app_prepare_strict($pdo, $sql);
 
       // Vincula os parâmetros
       $stmt->bindParam(':matfunc', $matfunc, PDO::PARAM_STR);
       $stmt->bindParam(':nomefunc', $nome, PDO::PARAM_STR);
       $stmt->bindParam(':nivelgestao', $nivelgestao, PDO::PARAM_STR);
 
-      $result = $stmt->execute();
+      $result = app_stmt_execute($stmt);
     } catch (PDOException $e) {
       // Em caso de erro, exibe a mensagem de erro
       echo "Erro: " . $e->getMessage();
@@ -382,7 +382,7 @@ try {
     $nivelgestao = 2;
     try {
       // Conexão com o banco de dados usando PDO
-      $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+      $pdo = app_db('FROTAS');
 
       // Define o modo de erro do PDO para exceção
       $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -391,14 +391,14 @@ try {
       $sql = "CALL inserirGestor(:matfunc, :nomefunc, :nivelgestao)";
 
       // Prepara a chamada da procedure
-      $stmt = $pdo->prepare($sql);
+      $stmt = app_prepare_strict($pdo, $sql);
 
       // Vincula os parâmetros
       $stmt->bindParam(':matfunc', $matfunc, PDO::PARAM_STR);
       $stmt->bindParam(':nomefunc', $nome, PDO::PARAM_STR);
       $stmt->bindParam(':nivelgestao', $nivelgestao, PDO::PARAM_STR);
 
-      $result = $stmt->execute();
+      $result = app_stmt_execute($stmt);
     } catch (PDOException $e) {
       // Em caso de erro, exibe a mensagem de erro
       echo "Erro: " . $e->getMessage();
@@ -407,7 +407,7 @@ try {
     $nivelgestao = 3;
     try {
       // Conexão com o banco de dados usando PDO
-      $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+      $pdo = app_db('FROTAS');
 
       // Define o modo de erro do PDO para exceção
       $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -416,14 +416,14 @@ try {
       $sql = "CALL inserirGestor(:matfunc, :nomefunc, :nivelgestao)";
 
       // Prepara a chamada da procedure
-      $stmt = $pdo->prepare($sql);
+      $stmt = app_prepare_strict($pdo, $sql);
 
       // Vincula os parâmetros
       $stmt->bindParam(':matfunc', $matfunc, PDO::PARAM_STR);
       $stmt->bindParam(':nomefunc', $nome, PDO::PARAM_STR);
       $stmt->bindParam(':nivelgestao', $nivelgestao, PDO::PARAM_STR);
 
-      $result = $stmt->execute();
+      $result = app_stmt_execute($stmt);
     } catch (PDOException $e) {
       // Em caso de erro, exibe a mensagem de erro
       echo "Erro: " . $e->getMessage();

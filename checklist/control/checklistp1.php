@@ -1,8 +1,8 @@
 <?php 
 date_default_timezone_set('America/Sao_Paulo');
-header('Content-type: text/html; charset=ISO-8859-1');
+header('Content-type: text/html; charset=UTF-8');
 
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
@@ -12,9 +12,28 @@ include_once"../../conecta03.php";
 $hoje = date('Y-m-d H:i:s');
 $agora = date("H:i:s");
 
-$nome= utf8_decode($_POST['nome']);
+$nome= $_POST['nome'];
 $matricula=$_POST['matricula'];
 $cpf = $_POST['cpf'];
+
+// Valida o status na base de funcionarios, independentemente das opcoes do formulario.
+$stmtFuncionario = app_query($con, "SELECT matricula, nome, cpf, ccusto, status FROM bdcorp.tbfuncionario
+    WHERE matricula = ? OR cpf IN (SELECT cpf FROM bdcorp.tbfuncionario WHERE matricula = ? AND TRIM(cpf)<>'')
+    ORDER BY (LOWER(TRIM(status))='ativo') DESC, (matricula = ?) DESC, matricula DESC LIMIT 1", [$matricula, $matricula, $matricula]);
+$funcionario = app_fetch_array($stmtFuncionario, PDO::FETCH_ASSOC);
+if (!$funcionario) {
+    http_response_code(400);
+    exit('Matricula nao localizada na base de funcionarios. Vistoria nao foi registrada.');
+}
+$matricula = (string) $funcionario['matricula'];
+$nome = (string) $funcionario['nome'];
+$cpf = (string) $funcionario['cpf'];
+$statusFuncionario = strtolower(trim((string)($funcionario['status'] ?? '')));
+if ($statusFuncionario !== '' && $statusFuncionario !== 'ativo' && (string)($_POST['tipo'] ?? '') !== '3') {
+    http_response_code(400);
+    exit('Condutor inativo pode realizar apenas vistoria do tipo 3. Operacao cancelada.');
+}
+
 
 if(strpos($cpf, ".") !== false){
   $cpf= str_replace(".", "", $cpf);
@@ -26,13 +45,13 @@ if(strpos($cpf, ".") !== false){
   $cpf = $cpf;
 }
 	
-$cnh = $_POST['cnh'];
-$categoriacnh = $_POST['categoriacnh'];
-$validadecnh = $_POST['validadecnh'];
+$cnh = $_POST['cnh'] ?? '';
+$categoriacnh = $_POST['categoriacnh'] ?? '';
+$validadecnh = $_POST['validadecnh'] ?? '';
 
-$cnh2 = $_POST['cnh2'];
-$categoriacnh2 = $_POST['categoriacnh2'];
-$validadecnh2 = $_POST['validadecnh2'];
+$cnh2 = $_POST['cnh2'] ?? '';
+$categoriacnh2 = $_POST['categoriacnh2'] ?? '';
+$validadecnh2 = $_POST['validadecnh2'] ?? '';
 
 if($cnh == ''){
 	$cnhfim = $cnh2;
@@ -56,17 +75,17 @@ if(strpos($placa, "-") !== false){
 
 $modelo = $_POST['modelo'];
 $anofabricacao = $_POST['anofabricacao'];
-$unidade = utf8_decode($_POST['unidade']);
-$centrocusto = utf8_decode($_POST['centrocusto']);
-$tipo = utf8_decode($_POST['tipo']);
-$vistoriador = utf8_decode($_POST['vistoriador']);
+$unidade = $_POST['unidade'];
+$centrocusto = (string) $funcionario['ccusto'];
+$tipo = $_POST['tipo'];
+$vistoriador = $_POST['vistoriador'];
 
 $datavistoria = $_POST['datavistoria'];
 $estado = $_POST['estado'];
 $avaria = $_POST['avaria'];
 $hodometro = $_POST['hodometro'];
 $niveltanque = $_POST['niveltanque'];
-$observacao = utf8_decode($_POST['observacao']);
+$observacao = $_POST['observacao'];
 $matrvistoriador = $_POST['matrvistoriador'];
 $statusveic = $_POST['statusveic'];
 
@@ -124,34 +143,62 @@ if($statusveic=='36'){
 	$status='1';
 }
 
-$validadecnhfim = DateTime::createFromFormat('d/m/Y', $validadecnhfim)->format('Y-m-d');
+$dataValidade = DateTimeImmutable::createFromFormat('!d/m/Y', $validadecnhfim);
+if (!$dataValidade || $dataValidade->format('d/m/Y') !== $validadecnhfim) {
+    http_response_code(400);
+    exit('Informe uma validade de CNH valida no formato dd/mm/aaaa.');
+}
+$validadecnhfim = $dataValidade->format('Y-m-d');
 
-$sql = "INSERT INTO `bdfrota-teste`.tbvistoria (nome, matricula, cpf, cnh, categoriacnh, validadecnh, placa, modelo, anofabricacao, unidade, centrocusto, tipo, vistoriador, matrvistoriador, datavistoria, estado, avaria, hodometro, niveltanque, observacao, teto, tetoesp, tetoesq, tetodir, frente, capo, parabrisa, farolesq, faroldir, parachoque, grade, latesq, paralamaesq, retrovesq, cxaresq, ptdiantesq, latdir, paralamadir, assinadocond, statusveic, retrovdir, cxardir, ptdiantdir, pttrasdir, traseira, lantesq, lantdir, tmpmala, parachoquet, itinterno, painel, som, bancos, ilumint, tmpbag, retrovint, tapetes, pneus, step, marcapneus, kitstep, calotas, bateria, safecar, limpint, limpext, assinadovist, pttrasesq) VALUES ('$nome', '$matricula', '$cpf', '$cnhfim', '$categoriacnhfim', '$validadecnhfim', '$placa', '$modelo', '$anofabricacao', '$unidade', '$centrocusto', '$tipo', '$vistoriador', '$matrvistoriador', '$datavistoriaf', '$estado', '$avaria', '$hodometro', '$niveltanque', '$observacao', '$teto', '$tetoesp', '$tetoesq', '$tetodir', '$frente', '$capo', '$parabrisa', '$farolesq', '$faroldir', '$parachoque', '$grade', '$latesq', '$paralamaesq', '$retrovesq', '$cxaresq', '$ptdiantesq', '$latdir', '$paralamadir', '0', '$statusveic', '$retrovdir', '$cxardir', '$ptdiantdir', '$pttrasdir', '$traseira', '$lantesq', '$lantdir', '$tmpmala', '$parachoquet', '$itinterno', '$painel', '$som', '$bancos', '$ilumint', '$tmpbag', '$retrovint', '$tapetes', '$pneus', '$step', '$marcapneus', '$kitstep', '$calotas', '$bateria', '$safecar', '$limpint', '$limpext', '0', '$pttrasesq');";
-//$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+$sql = 'INSERT INTO bdfrota.tbvistoria (nome, matricula, cpf, cnh, categoriacnh, validadecnh, placa, modelo, anofabricacao, unidade, centrocusto, tipo, vistoriador, matrvistoriador, datavistoria, estado, avaria, hodometro, niveltanque, observacao, teto, tetoesp, tetoesq, tetodir, frente, capo, parabrisa, farolesq, faroldir, parachoque, grade, latesq, paralamaesq, retrovesq, cxaresq, ptdiantesq, latdir, paralamadir, assinadocond, statusveic, retrovdir, cxardir, ptdiantdir, pttrasdir, traseira, lantesq, lantdir, tmpmala, parachoquet, itinterno, painel, som, bancos, ilumint, tmpbag, retrovint, tapetes, pneus, step, marcapneus, kitstep, calotas, bateria, safecar, limpint, limpext, assinadovist, pttrasesq, statusreg) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+try {
+$resultado = app_query($con, $sql, [
+    $nome, $matricula, $cpf, $cnhfim, $categoriacnhfim, $validadecnhfim,
+    $placa, $modelo, $anofabricacao, $unidade, $centrocusto, $tipo,
+    $vistoriador, $matrvistoriador, $datavistoriaf, $estado, $avaria, $hodometro,
+    $niveltanque, $observacao, $teto, $tetoesp, $tetoesq, $tetodir,
+    $frente, $capo, $parabrisa, $farolesq, $faroldir, $parachoque,
+    $grade, $latesq, $paralamaesq, $retrovesq, $cxaresq, $ptdiantesq,
+    $latdir, $paralamadir, '0', $statusveic, $retrovdir, $cxardir,
+    $ptdiantdir, $pttrasdir, $traseira, $lantesq, $lantdir, $tmpmala,
+    $parachoquet, $itinterno, $painel, $som, $bancos, $ilumint,
+    $tmpbag, $retrovint, $tapetes, $pneus, $step, $marcapneus,
+    $kitstep, $calotas, $bateria, $safecar, $limpint, $limpext,
+    '0', $pttrasesq, 0
+]) or die(app_db_error($con));
+} catch (PDOException $e) {
+    if ((int) ($e->errorInfo[1] ?? 0) === 1364 && strpos($e->getMessage(), 'idtbvistoria') !== false) {
+        http_response_code(500);
+        exit('A vistoria nao foi salva: configure bdfrota.tbvistoria.idtbvistoria como AUTO_INCREMENT usando o SQL deste PR.');
+    }
+    throw $e;
+}
+$id_inserido = app_insert_id($con);
 
-$sql2 = "UPDATE `bdfrota-teste`.tbveiculo SET hodometro = '$hodometro', statusvel='$statusveic', ccusto='$centrocusto', datamovimentacao='$datavistoriaf' WHERE placa ='$placa' ";
-//$resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
+$sql2 = "UPDATE bdfrota.tbveiculo SET hodometro = '$hodometro', statusvel='$statusveic', ccusto='$centrocusto', datamovimentacao='$datavistoriaf' WHERE placa ='$placa' ";
+//$resultado2 = app_query($con, $sql2) or die(app_db_error($con));
 
 
+try {
 if($tipo == 2){
 	//recebimento/associação do veículo
     
     //atualizando tbveiculo
-    $sql3 = "UPDATE `bdfrota-teste`.tbveiculo SET  matcond='$matricula', statusvel='$statusveic', status='$status', datamovimentacao='$datavistoriaf', ccusto='$centrocusto', unidade='$unidade' WHERE placa ='$placa' ";//datamovimentacao='$hoje',
-	//$resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+    $sql3 = 'UPDATE bdfrota.tbveiculo SET matcond = ?, statusvel = ?, status = ?, datamovimentacao = ?, ccusto = ? WHERE placa = ?';
+    $resultado3 = app_query_strict($con, $sql3, [$matricula, $statusveic, $status, $datavistoriaf, $centrocusto, $placa]);
 	
     //pegar maximo registro do condutor como ativo
-    $sqla="SELECT idtbcondutor, placaassoc FROM `bdfrota-teste`.tbcondutor WHERE matricula='$matricula' AND ativo=1 ORDER BY idtbcondutor DESC";
-    $resultadoa= mysqli_query($con, $sqla) or die(mysqli_error($con));
-    $linhasa = mysqli_num_rows($resultadoa);
+    $sqla="SELECT idtbcondutor, placaassoc FROM bdfrota.tbcondutor WHERE matricula='$matricula' AND ativo=1 ORDER BY idtbcondutor DESC";
+    $resultadoa= app_query($con, $sqla) or die(app_db_error($con));
+    $linhasa = app_num_rows($resultadoa);
 
     //pegar maximo registro da placa como ativo
-    $sqlb="SELECT idtbcondutor, placaassoc, matricula FROM `bdfrota-teste`.tbcondutor WHERE placaassoc='$placa' AND ativo=1 ORDER BY idtbcondutor DESC";
-    $resultadob= mysqli_query($con, $sqlb) or die(mysqli_error($con));
-    $linhasb = mysqli_num_rows($resultadob);   
+    $sqlb="SELECT idtbcondutor, placaassoc, matricula FROM bdfrota.tbcondutor WHERE placaassoc='$placa' AND ativo=1 ORDER BY idtbcondutor DESC";
+    $resultadob= app_query($con, $sqlb) or die(app_db_error($con));
+    $linhasb = app_num_rows($resultadob);   
    
     if($linhasa>0){// "se o registro ativo existe, conferir placa<br>";
-        $rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+        $rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
             $idtbcondutor = $rowa['idtbcondutor'];
             $placaassoc1 = $rowa['placaassoc'];
             
@@ -159,33 +206,33 @@ if($tipo == 2){
         //se a placa for diferente, tenho que desvincular e vincular na nova
         if($placaassoc1 != $placa){
             //desvincula a antiga
-            $sql4="UPDATE `bdfrota-teste`.tbcondutor SET datadissoc ='$datavistoriaf', ativo = 0, statuscond='' WHERE idtbcondutor='$idtbcondutor'; ";
-	        $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
+            $sql4="UPDATE bdfrota.tbcondutor SET datadissoc ='$datavistoriaf', ativo = 0, statuscond='' WHERE idtbcondutor='$idtbcondutor'; ";
+	        $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
             
             //print "$idtbcondutor;$placaassoc1; $placa<br> ";
             
             //vincula a nova
-            $sql4="INSERT INTO `bdfrota-teste`.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nome', '$matricula', 1, '$placa','$hoje', 'COM VEICULO VINCULADO'); ";
-	        $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));            
+            $sql4="INSERT INTO bdfrota.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nome', '$matricula', 1, '$placa','$hoje', 'COM VEICULO VINCULADO'); ";
+	        $resultado4 = app_query($con, $sql4) or die(app_db_error($con));            
         }
 
     }else{// "se não há registro ativo, basta incluir novo registro";
         
-        $sql5="INSERT INTO `bdfrota-teste`.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nome', '$matricula', 1, '$placa','$hoje', 'COM VEICULO VINCULADO'); ";
-	    $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
+        $sql5="INSERT INTO bdfrota.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nome', '$matricula', 1, '$placa','$hoje', 'COM VEICULO VINCULADO'); ";
+	    $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
 
     }
 
-    if($linhasb>0){print "se a placa já está ativa, conferir se é com o mesmo condutor<br>";
-        $rowb = mysqli_fetch_array($resultadob, MYSQLI_BOTH);
+    if($linhasb>0){
+        $rowb = app_fetch_array($resultadob, PDO::FETCH_BOTH);
             $idtbcondutorpl = $rowb['idtbcondutor'];
             $mat_assoc1 = $rowb['matricula'];
         
         //se a placa for diferente, tenho que desvincular e vincular na nova
         if($mat_assoc1 != $matricula){
             //print "desvincula a antiga";
-            $sql4="UPDATE `bdfrota-teste`.tbcondutor SET datadissoc ='$datavistoriaf', ativo = 0, statuscond='' WHERE idtbcondutor='$idtbcondutorpl'; ";
-	        $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
+            $sql4="UPDATE bdfrota.tbcondutor SET datadissoc ='$datavistoriaf', ativo = 0, statuscond='' WHERE idtbcondutor='$idtbcondutorpl'; ";
+	        $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
             
         }
 
@@ -198,20 +245,35 @@ if($tipo == 2){
 } elseif($tipo == 3){
 	
 	//devolução/desvinculação do veículo
-	$sql3="UPDATE `bdfrota-teste`.tbcondutor SET datadissoc ='$datavistoriaf', ativo = 0, statuscond='' WHERE idtbcondutor='$idtbcondutor'; ";
-	$resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+	$sql3="UPDATE bdfrota.tbcondutor SET datadissoc ='$datavistoriaf', ativo = 0, statuscond='' WHERE matricula='$matricula' AND placaassoc='$placa' AND ativo=1; ";
+	$resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-	$sql4 = "UPDATE `bdfrota-teste`.tbveiculo SET datamovimentacao='$datavistoriaf', status='$status', statusvel='$statusveic', matcond='', ccusto='$centrocusto', unidade='$unidade' WHERE placa ='$placa' ";
-	$resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
+	$sql4 = 'UPDATE bdfrota.tbveiculo SET datamovimentacao = ?, status = ?, statusvel = ?, matcond = ?, ccusto = ? WHERE placa = ?';
+    $resultado4 = app_query_strict($con, $sql4, [$datavistoriaf, $status, $statusveic, '', $centrocusto, $placa]);
+
 
 	/*print "<br> $sql3 <br> $sql4";*/
  
 }
+} catch (Throwable $e) {
+    error_log('[checklistp1] Falha ao atualizar vinculo: ' . $e->getMessage());
+    $mensagemVinculo = 'Nao foi possivel atualizar o vinculo do veiculo. Tente novamente ou procure o suporte.';
+    echo '<script>alert(' . json_encode($mensagemVinculo, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) . ');history.back();</script>';
+    exit;
+}
+// Cria o vínculo que será preenchido pelo upload de cada foto na próxima etapa.
+app_query($con, "INSERT INTO bdfrota.tbvistoriafotos (placa, datavistoriaf, idtbvistoria, frontal, traseira, direita, esquerda, bateria, selfie, cnh, extra1, extra2, extra3, extra4, extra5, painel) VALUES (?, ?, ?, '', '', '', '', '', '', '', '', '', '', '', '', '')", [$placa, $datavistoriaf, $id_inserido]);
+$destinoFotos = '../checklistp2.php?' . http_build_query([
+    'placa' => $placa, 'datavistoria' => $datavistoria,
+    'matricula' => $matricula, 'idinserido' => $id_inserido,
+]);
+header('Location: ' . $destinoFotos);
+exit;
 /*
 //PARTE 2 DO CHECKLIST
-$sql1="SELECT MAX(idtbvistoria) FROM `bdfrota-teste`.tbvistoria WHERE placa='$placa'; ";
-$resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-$row = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+$sql1="SELECT MAX(idtbvistoria) FROM bdfrota.tbvistoria WHERE placa='$placa'; ";
+$resultado1 = app_query($con, $sql1) or die(app_db_error($con));
+$row = app_fetch_array($resultado1, PDO::FETCH_BOTH);
   $idtbvistoria = $row[0];
 
 //DEFINIÇÕES GERAIS
@@ -776,8 +838,8 @@ if (is_uploaded_file($_FILES['extra3']['tmp_name'])) {
     }
 }
 
-$sql = "INSERT INTO `bdfrota-teste`.tbvistoriafotos (placa, frontal, traseira, direita, esquerda, selfie,  extra1, extra2, extra3, datavistoriaf, idtbvistoria) values ('$placa', '$frontal', '$traseira', '$direita', '$esquerda', '$selfie',  '$extra1', '$extra2', '$extra3', '$datavistoriaf', '$idtbvistoria')";
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+$sql = "INSERT INTO bdfrota.tbvistoriafotos (placa, frontal, traseira, direita, esquerda, selfie,  extra1, extra2, extra3, datavistoriaf, idtbvistoria) values ('$placa', '$frontal', '$traseira', '$direita', '$esquerda', '$selfie',  '$extra1', '$extra2', '$extra3', '$datavistoriaf', '$idtbvistoria')";
+$resultado = app_query($con, $sql) or die(app_db_error($con));
 
 
 //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)

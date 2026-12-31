@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include_once "../conecta.php";
 
 // Função para normalizar strings: remove acentos, converte para minúsculas e colapsa espaços
@@ -107,15 +107,15 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
             echo "<h3>1️⃣ Verificação do Pedido na Tabela tbpedidostec</h3>";
             
             $sql1 = "SELECT * FROM bdfrota.tbpedidostec WHERE idtbpedidostec = '$id_pedido'";
-            $resultado1 = mysql_query($sql1);
+            $resultado1 = app_query($sql1);
             
             if (!$resultado1) {
-                echo "<div class='check-fail'>❌ Erro na consulta: " . mysql_error() . "</div>";
-            } elseif (mysql_num_rows($resultado1) == 0) {
+                echo "<div class='check-fail'>❌ Erro na consulta: " . app_db_error() . "</div>";
+            } elseif (app_num_rows($resultado1) == 0) {
                 echo "<div class='check-fail'>❌ PEDIDO NÃO ENCONTRADO na tabela tbpedidostec com ID: $id_pedido</div>";
                 echo "<p class='text-danger'><strong>CAUSA:</strong> O pedido não existe ou foi deletado.</p>";
             } else {
-                $pedido = mysql_fetch_assoc($resultado1);
+                $pedido = app_fetch_assoc($resultado1);
                 echo "<div class='check-ok'>✅ Pedido encontrado!</div>";
                 
                 echo "<table class='table table-bordered mt-3'>";
@@ -372,13 +372,13 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                 echo "<h3>2️⃣.6 🔴 VERIFICAÇÃO CRÍTICA: Pedido em tbcotaextraindevida</h3>";
                 
                 $sql_cota_extra = "SELECT * FROM bdfrota.tbcotaextraindevida WHERE idtbpedidostec = '$id_pedido' OR matricula = '$matricula_tecnico'";
-                $resultado_cota_extra = mysql_query($sql_cota_extra);
+                $resultado_cota_extra = app_query($sql_cota_extra);
                 
                 if (!$resultado_cota_extra) {
                     echo "<div class='alert alert-danger'>";
-                    echo "<p>❌ Erro na consulta: " . mysql_error() . "</p>";
+                    echo "<p>❌ Erro na consulta: " . app_db_error() . "</p>";
                     echo "</div>";
-                } elseif (mysql_num_rows($resultado_cota_extra) == 0) {
+                } elseif (app_num_rows($resultado_cota_extra) == 0) {
                     echo "<div class='alert alert-danger'>";
                     echo "<h5>🚨 CAUSA RAIZ ENCONTRADA!</h5>";
                     echo "<p><strong>O pedido NÃO existe em tbcotaextraindevida!</strong></p>";
@@ -395,7 +395,7 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                     echo "<div class='alert alert-success'>";
                     echo "<p>✅ Pedido encontrado em tbcotaextraindevida</p>";
                     
-                    $cota_extra = mysql_fetch_assoc($resultado_cota_extra);
+                    $cota_extra = app_fetch_assoc($resultado_cota_extra);
                     echo "<table class='table table-bordered mt-3'>";
                     echo "<tr><th width='250'>Campo</th><th>Valor</th></tr>";
                     
@@ -412,13 +412,13 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                 echo "<summary class='btn btn-sm btn-outline-secondary mb-2'>Ver todas as cotas extras deste técnico</summary>";
                 
                 $sql_todas_cotas = "SELECT * FROM bdfrota.tbcotaextraindevida WHERE matricula = '$matricula_tecnico' ORDER BY dataac DESC LIMIT 10";
-                $resultado_todas = mysql_query($sql_todas_cotas);
+                $resultado_todas = app_query($sql_todas_cotas);
                 
                 echo "<div style='max-height: 400px; overflow-y: auto;'>";
                 echo "<table class='table table-sm table-bordered'>";
                 echo "<tr><th>ID</th><th>Matricula</th><th>Data Ac</th><th>ID Pedido STec</th><th>ID Saldo</th></tr>";
                 
-                while ($row = mysql_fetch_assoc($resultado_todas)) {
+                while ($row = app_fetch_assoc($resultado_todas)) {
                     echo "<tr>";
                     echo "<td>{$row['idtbcotaextraindevida']}</td>";
                     echo "<td>{$row['matricula']}</td>";
@@ -437,15 +437,15 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                 // ==========================================
                 echo "<h3>2️⃣ Verificação do Vínculo com tbusuario</h3>";
                 
-                $sql2 = "SELECT * FROM bdfrota.tbusuario WHERE matricula = '$matricula_tecnico'";
-                $resultado2 = mysql_query($sql2);
+                $sql2 = "SELECT * FROM bdcorp.tbusuario WHERE matricula = '$matricula_tecnico'";
+                $resultado2 = app_query($sql2);
                 
-                if (mysql_num_rows($resultado2) == 0) {
+                if (app_num_rows($resultado2) == 0) {
                     echo "<div class='check-fail'>❌ TÉCNICO NÃO ENCONTRADO na tabela tbusuario</div>";
-                    echo "<p class='text-danger'><strong>CAUSA RAIZ:</strong> A matrícula <strong>$matricula_tecnico</strong> não existe em bdfrota.tbusuario</p>";
+                    echo "<p class='text-danger'><strong>CAUSA RAIZ:</strong> A matrícula <strong>$matricula_tecnico</strong> não existe em bdcorp.tbusuario</p>";
                     echo "<p class='text-warning'><strong>SOLUÇÃO:</strong> Cadastrar o técnico na tabela tbusuario com vínculo ao supervisor correto.</p>";
                 } else {
-                    $usuario = mysql_fetch_assoc($resultado2);
+                    $usuario = app_fetch_assoc($resultado2);
                     echo "<div class='check-ok'>✅ Técnico encontrado em tbusuario</div>";
                     
                     echo "<table class='table table-bordered mt-3'>";
@@ -469,15 +469,15 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                         // ==========================================
                         echo "<h3>3️⃣ Verificação do Vínculo com tbsupervisor</h3>";
                         
-                        $sql3 = "SELECT * FROM bdfrota.tbsupervisor WHERE idtbsupervisor = '$idtbsupervisor'";
-                        $resultado3 = mysql_query($sql3);
+                        $sql3 = "SELECT * FROM bdcorp.tbsupervisor WHERE idtbsupervisor = '$idtbsupervisor'";
+                        $resultado3 = app_query($sql3);
                         
-                        if (mysql_num_rows($resultado3) == 0) {
+                        if (app_num_rows($resultado3) == 0) {
                             echo "<div class='check-fail'>❌ SUPERVISOR NÃO ENCONTRADO com ID: $idtbsupervisor</div>";
                             echo "<p class='text-danger'><strong>CAUSA RAIZ:</strong> O idtbsupervisor <strong>$idtbsupervisor</strong> não existe na tabela tbsupervisor</p>";
                             echo "<p class='text-warning'><strong>SOLUÇÃO:</strong> Corrigir o vínculo ou cadastrar o supervisor.</p>";
                         } else {
-                            $supervisor = mysql_fetch_assoc($resultado3);
+                            $supervisor = app_fetch_assoc($resultado3);
                             echo "<div class='check-ok'>✅ Supervisor encontrado</div>";
                             
                             echo "<table class='table table-bordered mt-3'>";
@@ -502,15 +502,15 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                                 // ==========================================
                                 echo "<h3>4️⃣ Verificação do Vínculo com tbcoord</h3>";
                                 
-                                $sql4 = "SELECT * FROM bdfrota.tbcoord WHERE idtbcoordenador = '$idtbcoordenador'";
-                                $resultado4 = mysql_query($sql4);
+                                $sql4 = "SELECT * FROM bdcorp.tbcoord WHERE idtbcoordenador = '$idtbcoordenador'";
+                                $resultado4 = app_query($sql4);
                                 
-                                if (mysql_num_rows($resultado4) == 0) {
+                                if (app_num_rows($resultado4) == 0) {
                                     echo "<div class='check-fail'>❌ COORDENADOR NÃO ENCONTRADO com ID: $idtbcoordenador</div>";
                                     echo "<p class='text-danger'><strong>CAUSA RAIZ:</strong> O idtbcoordenador <strong>$idtbcoordenador</strong> não existe na tabela tbcoord</p>";
                                     echo "<p class='text-warning'><strong>SOLUÇÃO:</strong> Corrigir o vínculo ou cadastrar o coordenador.</p>";
                                 } else {
-                                    $coordenador = mysql_fetch_assoc($resultado4);
+                                    $coordenador = app_fetch_assoc($resultado4);
                                     echo "<div class='check-ok'>✅ Coordenador encontrado</div>";
                                     
                                     echo "<table class='table table-bordered mt-3'>";
@@ -542,15 +542,15 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                                     // ==========================================
                                     echo "<h3>6️⃣ Verificação de Centro de Custo</h3>";
                                     
-                                    $sql_ccusto = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matricula_tecnico'";
-                                    $resultado_ccusto = mysql_query($sql_ccusto);
+                                    $sql_ccusto = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matricula_tecnico'";
+                                    $resultado_ccusto = app_query($sql_ccusto);
                                     
-                                    if (mysql_num_rows($resultado_ccusto) == 0) {
-                                        echo "<div class='check-warn'>⚠️ Centro de custo não encontrado em bdaniel.tbfuncionario</div>";
+                                    if (app_num_rows($resultado_ccusto) == 0) {
+                                        echo "<div class='check-warn'>⚠️ Centro de custo não encontrado em bdcorp.tbfuncionario</div>";
                                         echo "<p class='text-warning'>O técnico pode não estar cadastrado na tabela tbfuncionario</p>";
                                         $ccusto_tecnico = 'NÃO ENCONTRADO';
                                     } else {
-                                        $row_ccusto = mysql_fetch_assoc($resultado_ccusto);
+                                        $row_ccusto = app_fetch_assoc($resultado_ccusto);
                                         $ccusto_tecnico = $row_ccusto['ccusto'];
                                         
                                         echo "<div class='check-ok'>✅ Centro de custo identificado</div>";
@@ -593,11 +593,11 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                                     echo "<h3>7️⃣ Verificação de Perfil e Permissões</h3>";
                                     
                                     if (!empty($matricula_coordenador)) {
-                                        $sql_perfil = "SELECT perfil FROM bdfrota.tbusuario WHERE matricula = '$matricula_coordenador'";
-                                        $resultado_perfil = mysql_query($sql_perfil);
+                                        $sql_perfil = "SELECT perfil FROM bdcorp.tbusuario WHERE matricula = '$matricula_coordenador'";
+                                        $resultado_perfil = app_query($sql_perfil);
                                         
-                                        if (mysql_num_rows($resultado_perfil) > 0) {
-                                            $row_perfil = mysql_fetch_assoc($resultado_perfil);
+                                        if (app_num_rows($resultado_perfil) > 0) {
+                                            $row_perfil = app_fetch_assoc($resultado_perfil);
                                             $perfil_coord = $row_perfil['perfil'];
                                             
                                             echo "<table class='table table-bordered mt-3'>";
@@ -642,10 +642,10 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                     echo "<h3>9️⃣ Verificação de Saldo Anterior do Técnico</h3>";
                     
                     $sql_saldo_tec = "SELECT saldo FROM bdfrota.tbsaldo WHERE matricula = '$matricula_tecnico' ORDER BY idtbsaldo DESC LIMIT 1";
-                    $resultado_saldo_tec = mysql_query($sql_saldo_tec);
+                    $resultado_saldo_tec = app_query($sql_saldo_tec);
                     
-                    if (mysql_num_rows($resultado_saldo_tec) > 0) {
-                        $row_saldo_tec = mysql_fetch_assoc($resultado_saldo_tec);
+                    if (app_num_rows($resultado_saldo_tec) > 0) {
+                        $row_saldo_tec = app_fetch_assoc($resultado_saldo_tec);
                         $saldo_anterior = $row_saldo_tec['saldo'];
                         
                         echo "<table class='table table-bordered mt-3'>";
@@ -687,10 +687,10 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                     ORDER BY idtbsaldo DESC 
                     LIMIT 1";
                     
-                    $resultado_saldo_detalhado = mysql_query($sql_saldo_detalhado);
+                    $resultado_saldo_detalhado = app_query($sql_saldo_detalhado);
                     
-                    if (mysql_num_rows($resultado_saldo_detalhado) > 0) {
-                        $saldo_detalhado = mysql_fetch_assoc($resultado_saldo_detalhado);
+                    if (app_num_rows($resultado_saldo_detalhado) > 0) {
+                        $saldo_detalhado = app_fetch_assoc($resultado_saldo_detalhado);
                         
                         // Buscar cota extra da semana
                         $useg = date('Y-m-d', strtotime('last monday'));
@@ -700,8 +700,8 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                                            FROM bdfrota.tbcotaextraac 
                                            WHERE matricula = '$matricula_tecnico'
                                            AND data BETWEEN '$useg 00:00:00' AND '$datam1 23:59:59'";
-                        $resultado_cota_semanal = mysql_query($sql_cota_semanal);
-                        $row_cota = mysql_fetch_assoc($resultado_cota_semanal);
+                        $resultado_cota_semanal = app_query($sql_cota_semanal);
+                        $row_cota = app_fetch_assoc($resultado_cota_semanal);
                         $totalextra = $row_cota['total_cota'] ?? 0;
                         
                         if ($totalextra < 0) {
@@ -736,19 +736,19 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                         
                         // Buscar tipo de veículo e KM/L
                         $sql_veiculo = "SELECT tipovel FROM bdfrota.tbveiculo WHERE matcond = '$matricula_tecnico' LIMIT 1";
-                        $resultado_veiculo = mysql_query($sql_veiculo);
+                        $resultado_veiculo = app_query($sql_veiculo);
                         $tipovel = '';
                         $km_litro_vc = 0;
                         
-                        if (mysql_num_rows($resultado_veiculo) > 0) {
-                            $row_veiculo = mysql_fetch_assoc($resultado_veiculo);
+                        if (app_num_rows($resultado_veiculo) > 0) {
+                            $row_veiculo = app_fetch_assoc($resultado_veiculo);
                             $tipovel_id = $row_veiculo['tipovel'];
                             
                             // Buscar km/l do tipo de veículo
                             $sql_tipo_veiculo = "SELECT descricao, km_litro_previsto FROM bdcombustivel.tbtipoveiculo WHERE idtbtipoveiculo = '$tipovel_id'";
-                            $resultado_tipo = mysql_query($sql_tipo_veiculo);
-                            if (mysql_num_rows($resultado_tipo) > 0) {
-                                $row_tipo = mysql_fetch_assoc($resultado_tipo);
+                            $resultado_tipo = app_query($sql_tipo_veiculo);
+                            if (app_num_rows($resultado_tipo) > 0) {
+                                $row_tipo = app_fetch_assoc($resultado_tipo);
                                 $tipovel = $row_tipo['descricao'];
                                 $km_litro_vc = $row_tipo['km_litro_previsto'] ?? 0;
                             }
@@ -888,10 +888,10 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                                         f.ccusto
                                     FROM 
                                         bdfrota.tbpedidostec p
-                                        INNER JOIN bdfrota.tbusuario u ON p.matricula = u.matricula
-                                        INNER JOIN bdfrota.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
-                                        INNER JOIN bdfrota.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
-                                        LEFT JOIN bdaniel.tbfuncionario f ON p.matricula = f.matricula
+                                        INNER JOIN bdcorp.tbusuario u ON p.matricula = u.matricula
+                                        INNER JOIN bdcorp.tbsupervisor s ON u.idtbsupervisor = s.idtbsupervisor
+                                        INNER JOIN bdcorp.tbcoord c ON s.idtbcoordenador = c.idtbcoordenador
+                                        LEFT JOIN bdcorp.tbfuncionario f ON p.matricula = f.matricula
                                     WHERE 
                                         p.idtbpedidostec = '$id_pedido'
                                         AND p.flag = '0'";
@@ -904,12 +904,12 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                                     
                                     echo "<pre>$sql_completa</pre>";
                                     
-                                    $resultado_completo = mysql_query($sql_completa);
+                                    $resultado_completo = app_query($sql_completa);
                                     
-                                    if (mysql_num_rows($resultado_completo) > 0) {
+                                    if (app_num_rows($resultado_completo) > 0) {
                                         echo "<div class='check-ok'>✅ PEDIDO SERIA EXIBIDO NA QUERY! A query retornou resultado.</div>";
                                         
-                                        $row_completo = mysql_fetch_assoc($resultado_completo);
+                                        $row_completo = app_fetch_assoc($resultado_completo);
                                         echo "<table class='table table-bordered mt-3'>";
                                         echo "<tr><th>Campo</th><th>Valor</th></tr>";
                                         foreach ($row_completo as $campo => $valor) {
@@ -996,7 +996,7 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                     $tudo_ok = false;
                 }
                 if (empty($usuario)) {
-                    $problemas_criticos[] = "Técnico não existe em bdfrota.tbusuario";
+                    $problemas_criticos[] = "Técnico não existe em bdcorp.tbusuario";
                     $tudo_ok = false;
                 } elseif (empty($usuario['idtbsupervisor'])) {
                     $problemas_criticos[] = "Técnico não vinculado a supervisor (idtbsupervisor é NULL)";
@@ -1026,7 +1026,7 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                     $problemas_advertencia[] = "Saldo do coordenador insuficiente para aprovar (disponível: R$ " . number_format($saldo_coord, 2, ',', '.') . ", necessário: R$ " . number_format($valor_pedido, 2, ',', '.') . ")";
                 }
                 if ($ccusto_tecnico == 'NÃO ENCONTRADO') {
-                    $problemas_advertencia[] = "Centro de custo do técnico não encontrado em bdaniel.tbfuncionario";
+                    $problemas_advertencia[] = "Centro de custo do técnico não encontrado em bdcorp.tbfuncionario";
                 }
                 
                 if (count($problemas_criticos) == 0 && count($problemas_advertencia) == 0) {
@@ -1099,14 +1099,14 @@ $matricula_coordenador = isset($_SESSION['matricula']) ? $_SESSION['matricula'] 
                     
                     // Soluções para vínculos
                     if (!empty($pedido['matricula']) && empty($usuario)) {
-                        echo "<li><strong>Técnico não cadastrado:</strong> Execute:<br><code>INSERT INTO bdfrota.tbusuario (matricula, idtbsupervisor, perfil) VALUES ('$matricula_tecnico', [ID_DO_SUPERVISOR], 1)</code></li>";
+                        echo "<li><strong>Técnico não cadastrado:</strong> Execute:<br><code>INSERT INTO bdcorp.tbusuario (matricula, idtbsupervisor, perfil) VALUES ('$matricula_tecnico', [ID_DO_SUPERVISOR], 1)</code></li>";
                     } elseif (!empty($usuario) && empty($usuario['idtbsupervisor'])) {
-                        echo "<li><strong>Vincular ao supervisor:</strong> Execute:<br><code>UPDATE bdfrota.tbusuario SET idtbsupervisor = [ID_DO_SUPERVISOR] WHERE matricula = '$matricula_tecnico'</code></li>";
+                        echo "<li><strong>Vincular ao supervisor:</strong> Execute:<br><code>UPDATE bdcorp.tbusuario SET idtbsupervisor = [ID_DO_SUPERVISOR] WHERE matricula = '$matricula_tecnico'</code></li>";
                     }
                     if (!empty($usuario) && !empty($usuario['idtbsupervisor']) && empty($supervisor)) {
                         echo "<li><strong>Supervisor inexistente:</strong> Corrija o idtbsupervisor ou cadastre o supervisor na tabela tbsupervisor</li>";
                     } elseif (!empty($supervisor) && empty($supervisor['idtbcoordenador'])) {
-                        echo "<li><strong>Vincular supervisor ao coordenador:</strong> Execute:<br><code>UPDATE bdfrota.tbsupervisor SET idtbcoordenador = [ID_DO_COORDENADOR] WHERE idtbsupervisor = {$supervisor['idtbsupervisor']}</code></li>";
+                        echo "<li><strong>Vincular supervisor ao coordenador:</strong> Execute:<br><code>UPDATE bdcorp.tbsupervisor SET idtbcoordenador = [ID_DO_COORDENADOR] WHERE idtbsupervisor = {$supervisor['idtbsupervisor']}</code></li>";
                     }
                     if (!empty($supervisor) && !empty($supervisor['idtbcoordenador']) && empty($coordenador)) {
                         echo "<li><strong>Coordenador inexistente:</strong> Corrija o idtbcoordenador ou cadastre o coordenador na tabela tbcoord</li>";

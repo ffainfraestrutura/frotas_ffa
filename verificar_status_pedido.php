@@ -15,7 +15,7 @@
 
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 // Verifica autenticação
 $nome = $_SESSION['nome'] ?? null;
@@ -23,7 +23,7 @@ $usuariof = $_SESSION['usuario'] ?? null;
 $matricula_logado = $_SESSION['matricula'] ?? null;
 $perfil = $_SESSION['perfil'] ?? null;
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
     exit();
 }
@@ -150,10 +150,10 @@ $verificar = isset($_POST['verificar']) || isset($_GET['verificar']);
                 // ====================================================================
                 // Define o período da semana atual (segunda a domingo)
                 // ====================================================================
-                if (strftime('%A') == "domingo") {
+                if (app_strftime('%A') == "domingo") {
                     $segunda = date('Y-m-d', strtotime('last monday'));
                     $domingo = date('Y-m-d');
-                } elseif (strftime('%A') == "segunda") {
+                } elseif (app_strftime('%A') == "segunda") {
                     $segunda = date('Y-m-d');
                     $domingo = date('Y-m-d', strtotime('next sunday'));
                 } else {
@@ -178,7 +178,7 @@ $verificar = isset($_POST['verificar']) || isset($_GET['verificar']);
                             s.valoraplicado,
                             s.totalextra,
                             s.data AS data_saldo
-                        FROM bdaniel.tbfuncionario f
+                        FROM bdcorp.tbfuncionario f
                         INNER JOIN bdfrota.tbveiculo v ON f.matricula = v.matcond
                         LEFT JOIN bdfrota.tbsaldo s ON f.matricula = s.matricula
                         WHERE f.matricula = '$matricula_verificar'
@@ -187,10 +187,10 @@ $verificar = isset($_POST['verificar']) || isset($_GET['verificar']);
                         ORDER BY s.data DESC
                         LIMIT 1";
                 
-                $resultado = mysql_query($sql) or die(mysql_error());
+                $resultado = app_query($sql) or die(app_db_error());
                 
-                if (mysql_num_rows($resultado) > 0):
-                    $row = mysql_fetch_array($resultado);
+                if (app_num_rows($resultado) > 0):
+                    $row = app_fetch_array($resultado);
                     
                     $nome_tecnico = $row['nome'];
                     $placa = $row['placa'];
@@ -226,8 +226,8 @@ $verificar = isset($_POST['verificar']) || isset($_GET['verificar']);
                                 GROUP BY matricula
                             ) cota_semana ON ts.matricula = cota_semana.matricula";
                     
-                    $resultado_valor = mysql_query($sql_valor_recebido) or die(mysql_error());
-                    $row_valor = mysql_fetch_array($resultado_valor);
+                    $resultado_valor = app_query($sql_valor_recebido) or die(app_db_error());
+                    $row_valor = app_fetch_array($resultado_valor);
                     $valor_recebido_semana = $row_valor['valor_recebido_semana'] ?? 0;
                     
                     // ====================================================================
@@ -416,7 +416,7 @@ $verificar = isset($_POST['verificar']) || isset($_GET['verificar']);
                                     <?= !empty($data_saldo) ? date('d/m/Y', strtotime($data_saldo)) : 'N/A' ?>
                                 </h4>
                                 <small class="text-muted">
-                                    <?= !empty($data_saldo) ? strftime('%A', strtotime($data_saldo)) : '' ?>
+                                    <?= !empty($data_saldo) ? app_strftime('%A', strtotime($data_saldo)) : '' ?>
                                 </small>
                             </div>
                         </div>
@@ -453,7 +453,7 @@ $verificar = isset($_POST['verificar']) || isset($_GET['verificar']);
                                     <?php 
                                     if (!empty($data_saldo)) {
                                         $data_formatada = date('d/m/Y', strtotime($data_saldo));
-                                        $dia_semana = strftime('%A', strtotime($data_saldo));
+                                        $dia_semana = app_strftime('%A', strtotime($data_saldo));
                                         echo "$data_formatada ($dia_semana)";
                                     } else {
                                         echo "Não informado";

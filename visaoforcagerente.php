@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -8,7 +8,7 @@ $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
 
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '3') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -23,9 +23,9 @@ include "conecta.php";
 include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-$sql = "SELECT codempresa FROM bdaniel.tbfuncionario WHERE matricula='$matricula'; ";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT codempresa FROM bdcorp.tbfuncionario WHERE matricula='$matricula'; ";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $codempresa = $row[0];
 
 ?>
@@ -75,22 +75,22 @@ $codempresa = $row[0];
 
                 <?php
                 // Buscar saldo do gerente
-                $sql_saldo = "SELECT valor FROM bdfrota.tbgerente WHERE matricula = '$matricula'";
-                $resultado_saldo = mysql_query($sql_saldo) or die(mysql_error());
-                $row_saldo = mysql_fetch_array($resultado_saldo);
+                $sql_saldo = "SELECT valor FROM bdcorp.tbgerente WHERE matricula = '$matricula'";
+                $resultado_saldo = app_query($sql_saldo) or die(app_db_error());
+                $row_saldo = app_fetch_array($resultado_saldo);
                 $saldo_gerente = $row_saldo[0];
                 ?>
                 
                 <h6 class="mb-3">Saldo Gerente: R$ <?php echo number_format($saldo_gerente, 2, ',', '.'); ?></h6>
 
                 <?php
-                // Buscar dados do gerente logado da tabela bdfrota.tbgerente
+                // Buscar dados do gerente logado da tabela bdcorp.tbgerente
                 $sql = "SELECT g.idtbgerente, g.matricula, f.nome 
-                        FROM bdfrota.tbgerente g
-                        JOIN bdaniel.tbfuncionario f ON g.matricula = f.matricula
+                        FROM bdcorp.tbgerente g
+                        JOIN bdcorp.tbfuncionario f ON g.matricula = f.matricula
                         WHERE g.matricula = '$matricula'";
-                $resultado = mysql_query($sql) or die(mysql_error());
-                $row = mysql_fetch_array($resultado);
+                $resultado = app_query($sql) or die(app_db_error());
+                $row = app_fetch_array($resultado);
                 $idtbgerente = $row[0];
                 $matricula_gerente = $row[1];
                 $nome_gerente = $row[2];
@@ -141,21 +141,21 @@ $codempresa = $row[0];
                                         <?php
                                         // Buscar coordenadores vinculados ao gerente que tenham pelo menos um supervisor ativo
                                         $sql_coord = "SELECT DISTINCT c.idtbcoordenador, c.matricula, f.nome
-                                                      FROM bdfrota.tbcoord c
-                                                      JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                                                      FROM bdcorp.tbcoord c
+                                                      JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula
                                                       WHERE c.idtbgerente = '$idtbgerente'
                                                       AND UPPER(TRIM(f.status)) = 'ATIVO'
                                                       AND EXISTS (
                                                           SELECT 1 
-                                                          FROM bdfrota.tbsupervisor s
-                                                          JOIN bdaniel.tbfuncionario fs ON s.matricula = fs.matricula
+                                                          FROM bdcorp.tbsupervisor s
+                                                          JOIN bdcorp.tbfuncionario fs ON s.matricula = fs.matricula
                                                           WHERE s.idtbcoordenador = c.idtbcoordenador
                                                           AND UPPER(TRIM(fs.status)) = 'ATIVO'
                                                       )
                                                       ORDER BY f.nome";
-                                        $resultado_coord = mysql_query($sql_coord) or die(mysql_error());
+                                        $resultado_coord = app_query($sql_coord) or die(app_db_error());
                                         
-                                        while($row_coord = mysql_fetch_array($resultado_coord)) {
+                                        while($row_coord = app_fetch_array($resultado_coord)) {
                                             $id_coord = $row_coord['idtbcoordenador'];
                                             $mat_coord = $row_coord['matricula'];
                                             $nome_coord = $row_coord['nome'];
@@ -179,13 +179,13 @@ $codempresa = $row[0];
                 <?php if ($coordenador_selecionado != ''): 
                     // Buscar informações do coordenador selecionado com placa e saldo
                     $sql_coord_info = "SELECT c.matricula, f.nome, c.valor, v.placa
-                                       FROM bdfrota.tbcoord c
-                                       JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                                       FROM bdcorp.tbcoord c
+                                       JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula
                                        LEFT JOIN bdfrota.tbveiculo v ON f.matricula = v.matcond
                                        WHERE c.idtbcoordenador = '$coordenador_selecionado'
                                        AND UPPER(TRIM(f.status)) = 'ATIVO'";
-                    $resultado_coord_info = mysql_query($sql_coord_info) or die(mysql_error());
-                    $row_coord_info = mysql_fetch_array($resultado_coord_info);
+                    $resultado_coord_info = app_query($sql_coord_info) or die(app_db_error());
+                    $row_coord_info = app_fetch_array($resultado_coord_info);
                     $matricula_coordenador = $row_coord_info['matricula'];
                     $nome_coordenador = $row_coord_info['nome'];
                     $saldo_coordenador = $row_coord_info['valor'];
@@ -238,14 +238,14 @@ $codempresa = $row[0];
                                         <?php
                                         // Buscar supervisores vinculados ao coordenador selecionado
                                         $sql_sup = "SELECT DISTINCT s.idtbsupervisor, s.matricula, f.nome, s.valor
-                                                    FROM bdfrota.tbsupervisor s
-                                                    JOIN bdaniel.tbfuncionario f ON s.matricula = f.matricula
+                                                    FROM bdcorp.tbsupervisor s
+                                                    JOIN bdcorp.tbfuncionario f ON s.matricula = f.matricula
                                                     WHERE s.idtbcoordenador = '$coordenador_selecionado'
                                                     AND UPPER(TRIM(f.status)) = 'ATIVO'
                                                     ORDER BY f.nome";
-                                        $resultado_sup = mysql_query($sql_sup) or die(mysql_error());
+                                        $resultado_sup = app_query($sql_sup) or die(app_db_error());
                                         
-                                        while($row_sup = mysql_fetch_array($resultado_sup)) {
+                                        while($row_sup = app_fetch_array($resultado_sup)) {
                                             $id_sup = $row_sup['idtbsupervisor'];
                                             $mat_sup = $row_sup['matricula'];
                                             $nome_sup = $row_sup['nome'];
@@ -270,13 +270,13 @@ $codempresa = $row[0];
                 <?php if ($supervisor_selecionado != ''): 
                     // Buscar informações do supervisor selecionado com placa
                     $sql_sup_info = "SELECT s.matricula, f.nome, s.valor, v.placa
-                                     FROM bdfrota.tbsupervisor s
-                                     JOIN bdaniel.tbfuncionario f ON s.matricula = f.matricula
+                                     FROM bdcorp.tbsupervisor s
+                                     JOIN bdcorp.tbfuncionario f ON s.matricula = f.matricula
                                      LEFT JOIN bdfrota.tbveiculo v ON f.matricula = v.matcond
                                      WHERE s.idtbsupervisor = '$supervisor_selecionado'
                                      AND UPPER(TRIM(f.status)) = 'ATIVO'";
-                    $resultado_sup_info = mysql_query($sql_sup_info) or die(mysql_error());
-                    $row_sup_info = mysql_fetch_array($resultado_sup_info);
+                    $resultado_sup_info = app_query($sql_sup_info) or die(app_db_error());
+                    $row_sup_info = app_fetch_array($resultado_sup_info);
                     $matricula_supervisor = $row_sup_info['matricula'];
                     $nome_supervisor = $row_sup_info['nome'];
                     $saldosup = $row_sup_info['valor'];
@@ -341,9 +341,9 @@ $codempresa = $row[0];
                                             b.codempresa,
                                             a.perfil
                                         FROM 
-                                            bdfrota.tbusuario a
+                                            bdcorp.tbusuario a
                                         JOIN 
-                                            bdaniel.tbfuncionario b ON a.matricula = b.matricula
+                                            bdcorp.tbfuncionario b ON a.matricula = b.matricula
                                         LEFT JOIN 
                                             bdfrota.tbcondutor c ON a.matricula = c.matricula
                                         WHERE 
@@ -353,8 +353,8 @@ $codempresa = $row[0];
                                         ORDER BY b.nome
                                         ";
 
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $matriculatec = $row[0];
                                     $nometec = $row[1];
                                     $codemptec = $row[2];
@@ -372,17 +372,17 @@ $codempresa = $row[0];
                                     $saldocartao = 0;
 
                                     $sql2 = "SELECT totalextra, idtbsaldo FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
                                     $totalextra = $row2[0];
                                     $idtbsaldo = $row2[1];
 
                                     $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$matriculatec'";
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                    $row2 = mysql_fetch_array($resultado2);
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
+                                    $row2 = app_fetch_array($resultado2);
                                     $placa = $row2[0];
 
-                                    if (mysql_num_rows($resultado2) >= 1) {
+                                    if (app_num_rows($resultado2) >= 1) {
                                         if ($codemptec == 2) {//pesquisar na valecard
                                             $curl = curl_init();
                                             curl_setopt($curl, CURLOPT_URL, 'https://kissapi.valecard.com.br/core/services/frotaCliente/buscarBasedeCartoes');

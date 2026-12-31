@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -6,11 +8,11 @@ date_default_timezone_set('America/Sao_Paulo');
 /*selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');
 
-$tipoposse = utf8_encode($_POST['tipoposse']);
-$locador = utf8_encode($_POST['locador']);
+$tipoposse = ($_POST['tipoposse']);
+$locador = ($_POST['locador']);
 //$arquivo = $_POST['arquivo'];
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include("../../conecta2.php");
 
@@ -39,21 +41,21 @@ if($_FILES["arquivo"]["name"] != '')
 			
 			if($row[0]<>'id'){ //print "oi";
 				$id = $row[0];
-				$tipo = utf8_decode($row[1]);
+				$tipo = app_utf8_to_latin1($row[1]);
 				$datavistoria = $row[2];
 				$vistoriador = $row[3];
 				$placa = $row[4];
-				$modelo = utf8_decode($row[5]);
+				$modelo = app_utf8_to_latin1($row[5]);
 				$matriculacond = $row[6];
-				$nome = utf8_decode($row[7]);
-				$estado = utf8_decode($row[8]);
+				$nome = app_utf8_to_latin1($row[7]);
+				$estado = app_utf8_to_latin1($row[8]);
 				$hodometro = $row[9];
-				$niveltanque = utf8_decode($row[10]);
-				$avaria = utf8_decode($row[11]);
-				$observacao = utf8_decode($row[12]);
-				$statusveic = utf8_decode($row[13]);
+				$niveltanque = app_utf8_to_latin1($row[10]);
+				$avaria = app_utf8_to_latin1($row[11]);
+				$observacao = app_utf8_to_latin1($row[12]);
+				$statusveic = app_utf8_to_latin1($row[13]);
 				$hodometroatual = $row[14];
-				$unidade = utf8_decode($row[15]);
+				$unidade = app_utf8_to_latin1($row[15]);
 
 				//tratando datas
 				if (!empty($datavistoria)){
@@ -73,11 +75,11 @@ if($_FILES["arquivo"]["name"] != '')
 				$matriculacond=substr($matriculacond, 1);				
 
 				//tratando binarios
-				if(utf8_encode($avaria) == 'SIM' || utf8_encode($avaria) == 'sim'){
+				if(($avaria) == 'SIM' || ($avaria) == 'sim'){
 					$avaria = '1'; 
-				} elseif(utf8_encode($avaria) == 'NÃO' || utf8_encode($avaria) == 'não') {
+				} elseif(($avaria) == 'NÃO' || ($avaria) == 'não') {
 					$avaria='0';
-				} elseif(utf8_encode($avaria) == 'NAO' || utf8_encode($avaria) == 'nao') {
+				} elseif(($avaria) == 'NAO' || ($avaria) == 'nao') {
 					$avaria ='0'; 
 				}				
 
@@ -87,9 +89,9 @@ if($_FILES["arquivo"]["name"] != '')
 				$matrvist = $vistoriador1[0];
 
 				//selecionando codfilial,codempresa, nome, ccusto, cpf com matricula
-				$sql2 = "SELECT codfilial, codempresa, nome, ccusto, cpf FROM bdaniel.tbfuncionario WHERE matricula='$matriculacond'; ";
-				$resultado2= mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-				$row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+				$sql2 = "SELECT codfilial, codempresa, nome, ccusto, cpf FROM bdcorp.tbfuncionario WHERE matricula='$matriculacond'; ";
+				$resultado2= app_query($conexao, $sql2) or die(app_db_error($conexao));
+				$row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
 				
 				$codfilial = $row2['codfilial'];
 				$codempresa = $row2['codempresa'];				
@@ -102,23 +104,23 @@ if($_FILES["arquivo"]["name"] != '')
 				}*/
 
 				//selecionando filial correta
-				$sql5= "SELECT nome FROM bdaniel.tbfilial WHERE codempresa='$codempresa' AND codfilial='$codfilial'; ";
-				$resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-				$row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+				$sql5= "SELECT nome FROM bdcorp.tbfilial WHERE codempresa='$codempresa' AND codfilial='$codfilial'; ";
+				$resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
+				$row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
 					$filial=$row5['nome'];
 
 				//selecionando cnh,categoriacnh,validadecnh com matricula
 				$sql3 = "SELECT numcnh,categoria,validade FROM bdfrota.tbcnh WHERE matricula='$matriculacond'; ";
-				$resultado3= mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-				$row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+				$resultado3= app_query($conexao, $sql3) or die(app_db_error($conexao));
+				$row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
 					$numcnh = $row3['numcnh'];
-					$categoria = utf8_encode($row3['categoria']);
+					$categoria = ($row3['categoria']);
 					$validade = $row3['validade'];
 
-				/*$sql3 = "SELECT matricula FROM bdaniel.tbfuncionario WHERE nome='".$nome."'; ";
-				$resultado3= mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-				$row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
-					$matriculaaniel = utf8_encode($row3['matricula']);
+				/*$sql3 = "SELECT matricula FROM bdcorp.tbfuncionario WHERE nome='".$nome."'; ";
+				$resultado3= app_query($conexao, $sql3) or die(app_db_error($conexao));
+				$row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
+					$matriculaaniel = ($row3['matricula']);
 					if($matriculaaniel == ''){
 						$matriculaaniel = 'vazio';
 					}
@@ -130,20 +132,20 @@ if($_FILES["arquivo"]["name"] != '')
 
 				//tratando status veiculo
 				$sql4= "SELECT idtbastatusvel, status FROM bdfrota.tbastatusvel  WHERE status='$statusveic'";
-				$resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-				$row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+				$resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+				$row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
 					$idtbastatusvel=$row4['idtbastatusvel'];
-					$status = utf8_encode($row4['status']);
+					$status = ($row4['status']);
 
 				$sql5 = "SELECT * FROM bdfrota.tbveiculo WHERE placa='$placa' AND datavistoria='$datavistoriaf' AND tipo='$tipo' ";
-				$resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
+				$resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
 
-				if(mysqli_num_rows($resultado)<=0){
+				if(app_num_rows($resultado)<=0){
 					$sql="INSERT INTO bdfrota.tbvistoria (nome, matricula, cpf, cnh, categoriacnh, validadecnh, placa, modelo,  unidade, centrocusto, tipo, vistoriador, matrvistoriador, datavistoria, estado, avaria, hodometro, niveltanque, observacao, statusveic, idnextfleet) VALUES ('$nome', '$matriculacond', '$cpf', '$numcnh', '$categoria', '$validade', '$placa', '$modelo',  '$filial', '$ccusto', '$tipo', '$nomevist', '$matrvist', '$datavistoriaf', '$estado', '$avaria', '$hodometro', '$niveltanque', '$observacao', '$idtbastatusvel', '$id')";
-          			$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+          			$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 				}else{
 					$sql="UPDATE bdfrota.tbvistoria SET nome='$nome', matricula='$matriculacond', cpf='$cpf', cnh='$numcnh', categoriacnh='$categoria', validadecnh='$validade', placa='$placa', modelo='$modelo',  unidade='$filial', centrocusto='$ccusto', tipo='$tipo', vistoriador='$nomevist', matrvistoriador='$matrvist', datavistoria='$datavistoriaf', estado='$estado', avaria='$avaria', hodometro='$hodometro', niveltanque='$niveltanque', observacao='$observacao', statusveic='$idtbastatusvel',  idnextfleet='$id' WHERE placa='$placa' AND datavistoria='$datavistoriaf' AND tipo='$tipo';";
-          			$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+          			$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 				}
 				print $sql;
 			 

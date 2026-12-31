@@ -1,6 +1,6 @@
 <?php
 // Consulta em lote exclusiva da exportacao; nao altera os dados da tela.
-session_start();
+require_once __DIR__ . '/../config/session.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 if (empty($_SESSION['perfil'])) {
@@ -57,41 +57,41 @@ try {
     if (!empty($matriculas)) {
         $marcadores = implode(',', array_fill(0, count($matriculas), '?'));
         $sql = "SELECT u.matricula, fs.nome AS supervisor, fc.nome AS coordenador
-            FROM bdfrota.tbusuario u
-            LEFT JOIN bdfrota.tbsupervisor s ON s.idtbsupervisor = u.idtbsupervisor
-            LEFT JOIN bdfrota.tbcoord c ON c.idtbcoordenador = s.idtbcoordenador
-            LEFT JOIN bdaniel.tbfuncionario fs ON fs.matricula = s.matricula
-            LEFT JOIN bdaniel.tbfuncionario fc ON fc.matricula = c.matricula
+            FROM bdcorp.tbusuario u
+            LEFT JOIN bdcorp.tbsupervisor s ON s.idtbsupervisor = u.idtbsupervisor
+            LEFT JOIN bdcorp.tbcoord c ON c.idtbcoordenador = s.idtbcoordenador
+            LEFT JOIN bdcorp.tbfuncionario fs ON fs.matricula = s.matricula
+            LEFT JOIN bdcorp.tbfuncionario fc ON fc.matricula = c.matricula
             WHERE u.matricula IN ($marcadores)
             ORDER BY (s.idtbsupervisor IS NOT NULL) DESC";
-        $stmt = mysqli_prepare($conn, $sql);
-        if (!$stmt || !mysqli_stmt_bind_param($stmt, str_repeat('s', count($matriculas)), ...$matriculas)
-            || !mysqli_stmt_execute($stmt)) {
+        $stmt = app_prepare($conn, $sql);
+        if (!$stmt || !app_stmt_bind_param($stmt, str_repeat('s', count($matriculas)), ...$matriculas)
+            || !app_stmt_execute($stmt)) {
             throw new RuntimeException('Falha ao consultar hierarquia.');
         }
-        mysqli_stmt_bind_result($stmt, $matriculaUsuario, $supervisor, $coordenador);
-        while (mysqli_stmt_fetch($stmt)) {
+        app_stmt_bind_result($stmt, $matriculaUsuario, $supervisor, $coordenador);
+        while (app_stmt_fetch($stmt)) {
             if (!isset($hierarquia[$matriculaUsuario])) {
                 $hierarquia[$matriculaUsuario] = array('supervisor' => $supervisor, 'coordenador' => $coordenador);
             }
         }
-        mysqli_stmt_close($stmt);
+        app_stmt_close($stmt);
     }
     $dadosChamados = array();
     if (!empty($chamados)) {
         $marcadoresChamados = implode(',', array_fill(0, count($chamados), '?'));
         $sqlChamados = "SELECT idtbchamados, tipodechamado, tipomanuprev
             FROM bdfrota.tbchamados WHERE idtbchamados IN ($marcadoresChamados)";
-        $stmtChamados = mysqli_prepare($conn, $sqlChamados);
-        if (!$stmtChamados || !mysqli_stmt_bind_param($stmtChamados, str_repeat('s', count($chamados)), ...$chamados)
-            || !mysqli_stmt_execute($stmtChamados)) {
+        $stmtChamados = app_prepare($conn, $sqlChamados);
+        if (!$stmtChamados || !app_stmt_bind_param($stmtChamados, str_repeat('s', count($chamados)), ...$chamados)
+            || !app_stmt_execute($stmtChamados)) {
             throw new RuntimeException('Falha ao consultar chamados.');
         }
-        mysqli_stmt_bind_result($stmtChamados, $idChamado, $tipoChamado, $tipoManutencao);
-        while (mysqli_stmt_fetch($stmtChamados)) {
+        app_stmt_bind_result($stmtChamados, $idChamado, $tipoChamado, $tipoManutencao);
+        while (app_stmt_fetch($stmtChamados)) {
             $dadosChamados[$idChamado] = array('tipodechamado' => $tipoChamado, 'tipomanuprev' => $tipoManutencao);
         }
-        mysqli_stmt_close($stmtChamados);
+        app_stmt_close($stmtChamados);
     }
     ob_end_clean();
     echo json_encode(array('success' => true, 'hierarquia' => (object) $hierarquia, 'chamados' => (object) $dadosChamados));

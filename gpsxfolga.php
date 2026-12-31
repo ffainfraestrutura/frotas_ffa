@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -67,9 +67,9 @@ header("Content-type: text/html; charset=utf-8");
               <option value="" <?php if ($coordenador == '') { echo 'selected'; } ?>> Selecione o coordenador </option>
 
             <?php
-            $sql = "SELECT DISTINCT a.idtbcoordenador, TRIM(b.nome) AS nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b WHERE a.matricula = b.matricula ORDER BY TRIM(b.nome) ASC";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            while($row = mysql_fetch_array($resultado)){
+            $sql = "SELECT DISTINCT a.idtbcoordenador, TRIM(b.nome) AS nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b WHERE a.matricula = b.matricula ORDER BY TRIM(b.nome) ASC";
+            $resultado = app_query($sql) or die(app_db_error());
+            while($row = app_fetch_array($resultado)){
                 $idcoord = $row[0];
                 $nomecoord = $row[1];
 
@@ -96,10 +96,10 @@ header("Content-type: text/html; charset=utf-8");
               <option value="ss" <?php if ($matsup == 'ss') { echo 'selected'; } ?>> Selecione o supervisor </option>
 
             <?php
-            $sql2 ="SELECT DISTINCT a.matricula, c.idtbcoordenador, TRIM(b.nome) AS nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c WHERE a.matricula = b.matricula AND a.idtbcoordenador = c.idtbcoordenador ORDER BY TRIM(b.nome) ASC";
+            $sql2 ="SELECT DISTINCT a.matricula, c.idtbcoordenador, TRIM(b.nome) AS nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c WHERE a.matricula = b.matricula AND a.idtbcoordenador = c.idtbcoordenador ORDER BY TRIM(b.nome) ASC";
              
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            while($row2 = mysql_fetch_array($resultado2)){
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            while($row2 = app_fetch_array($resultado2)){
                 $matsupf = $row2[0];
                 $idcoord = $row2[1];
                 $nomesup = $row2[2];
@@ -189,7 +189,7 @@ if ($matsup == 'ss') {
         $sql = "SELECT subconsulta.matricula, subconsulta.placa, ROUND(SUM(subconsulta.kmtotal),0) as soma_kmtotal
 FROM (
   SELECT a.matricula, a.placa, DATE(a.data) as dia, ROUND(MAX(a.kmtotal) - MIN(a.kmtotal), 2) as kmtotal
-  FROM bdfrota.tbrelatoriogpsfalta a, bdfrota.tbusuario b, bdfrota.tbsupervisor s
+  FROM bdfrota.tbrelatoriogpsfalta a, bdcorp.tbusuario b, bdcorp.tbsupervisor s
   WHERE a.matricula = b.matricula
     AND b.idtbsupervisor = s.idtbsupervisor
     AND s.idtbcoordenador = '$coordenador'
@@ -218,15 +218,15 @@ HAVING soma_kmtotal > 5
 
 } else {
      
-    $sqls = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matsup'";
-    $resultados = mysql_query($sqls) or die (mysql_error());
-    $rows = mysql_fetch_array($resultados);
+    $sqls = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matsup'";
+    $resultados = app_query($sqls) or die (app_db_error());
+    $rows = app_fetch_array($resultados);
     $idtbsupervisor = $rows[0];
 
     $sql = "SELECT subconsulta.matricula, subconsulta.placa, ROUND(SUM(kmtotal),0) as soma_kmtotal
 FROM (
   SELECT a.matricula, a.placa, DATE(a.data) as dia, ROUND(MAX(a.kmtotal) - MIN(a.kmtotal), 2) as kmtotal
-  FROM bdfrota.tbrelatoriogpsfalta a, bdfrota.tbusuario b
+  FROM bdfrota.tbrelatoriogpsfalta a, bdcorp.tbusuario b
   WHERE a.matricula = b.matricula
     AND b.idtbsupervisor = '$idtbsupervisor'
     AND a.data > '$diai 00:00:00'
@@ -240,8 +240,8 @@ HAVING soma_kmtotal > 5";
 
 }
 
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while ($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while ($row = app_fetch_array($resultado)){
 
         $matriculaf = $row[0];
         $placa = $row[1];
@@ -254,30 +254,30 @@ HAVING soma_kmtotal > 5";
   FROM bdfrota.tbrelatoriogpsfalta
   WHERE data > '$diai 00:00:00' AND data < '$diaf 23:39:59' and matricula = '$matriculaf'
   GROUP BY matricula, dia";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
         $dia = "";
-        while ($row2 = mysql_fetch_array($resultado2)) {
+        while ($row2 = app_fetch_array($resultado2)) {
             $dia .= $row2[0]." - ";
         }
 
         $sql2 = "SELECT count(*)
   FROM bdfrota.tbrelatoriogpsfalta
   WHERE data > '$diai 00:00:00' AND data < '$diaf 23:39:59' and matricula = '$matriculaf' and endereco = 'sem endereco'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $semendereco = $row2[0];
         
 
-        $sql2 = "SELECT nome, codempresa, ccusto FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome, codempresa, ccusto FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nome = $row2[0];
         if ($row2[1] == '2') {
             $filial = 'SP';
         } else {
             $filial = 'RJ';
         }
-        $ccusto = utf8_encode($row2[2]);
+        $ccusto = ($row2[2]);
 
         print "<tr>
                 <td>$matriculaf</td>

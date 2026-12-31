@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 require_once '../conecta.php';
@@ -15,8 +15,8 @@ $nome = $_GET['nome'];
 $placa = $_GET['placa'];
 
 // Busca curso
-$stmt = $pdo->prepare("SELECT * FROM tbcondutor WHERE matricula = ? LIMIT 1");
-$stmt->execute([$matricula]);
+$stmt = app_prepare_strict($pdo, "SELECT * FROM tbcondutor WHERE matricula = ? LIMIT 1");
+app_stmt_execute($stmt, [$matricula]);
 $dados = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$dados) {
@@ -26,26 +26,28 @@ if (!$dados) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $valor = filter_input(INPUT_POST, 'valor', FILTER_SANITIZE_STRING);
-    $placa = filter_input(INPUT_POST, 'min_cota_diaria', FILTER_SANITIZE_STRING);
+    $valor = filter_input(INPUT_POST, 'valor', FILTER_VALIDATE_FLOAT);
+    $placa = filter_input(INPUT_POST, 'min_cota_diaria', FILTER_VALIDATE_FLOAT);
     $nome = filter_input(INPUT_POST, 'max_cota_semanal', FILTER_VALIDATE_INT);
     $matricula = filter_input(INPUT_POST, 'matricula', FILTER_VALIDATE_INT);
 
-    try {
-        $stmt = $pdo->prepare("SELECT * from bdcombustivel.tbcotafixa where matricula = ?");
-        $stmt->execute([$_GET['matricula']]);
+if ($valor === false || $valor === null || $placa === false || $placa === null || $nome === false || $nome === null) { http_response_code(400); exit('Informe valores válidos.'); }
+
+        try {
+        $stmt = app_prepare_strict($pdo, "SELECT * from bdcombustivel.tbcotafixa where matricula = ?");
+        app_stmt_execute($stmt, [$_GET['matricula']]);
         $dados = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$dados) {
-            $stmt = $pdo->prepare("INSERT INTO bdcombustivel.tbcotafixa (matricula, valor, placa, nome) VALUES (?, ?, ?, ?)");
-            $stmt->execute([$_GET['matricula'], $valor, $placa, $nome]);
+            $stmt = app_prepare_strict($pdo, "INSERT INTO bdcombustivel.tbcotafixa (matricula, valor, placa, nome) VALUES (?, ?, ?, ?)");
+            app_stmt_execute($stmt, [$_GET['matricula'], $valor, $placa, $nome]);
 
             $_SESSION['sucesso'] = "Informações do condutor atualizadas com sucesso!";
             header('Location: index.php');
             exit;
         } else {
-            $stmt = $pdo->prepare("UPDATE bdcombustivel.tbcotafixa SET valor = ?, placa = ?, nome = ? WHERE matricula = ?");
-            $stmt->execute([$valor, $placa, $nome, $_GET['matricula']]);
+            $stmt = app_prepare_strict($pdo, "UPDATE bdcombustivel.tbcotafixa SET valor = ?, placa = ?, nome = ? WHERE matricula = ?");
+            app_stmt_execute($stmt, [$valor, $placa, $nome, $_GET['matricula']]);
 
             $_SESSION['sucesso'] = "Informações do condutor atualizadas com sucesso!";
             header('Location: index.php');

@@ -13,9 +13,9 @@ $matr_autor = $_POST['matr_autor'];
 //print $idtbcondutor."<br>";
 
 $sql2= "SELECT ativo, matricula FROM bdfrota.tbcondutor WHERE idtbcondutor = '".$idtbcondutor."';";
-$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 
-while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
+while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
 	$ativo = $row['ativo'];
 	$matricula= $row['matricula'];
 }
@@ -27,10 +27,10 @@ if($ativo==1){
 
 	$sql1 = "UPDATE bdfrota.tbcondutor SET ativo = 0 WHERE idtbcondutor = '".$idtbcondutor."'";
 
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	/*$sql4 = "UPDATE bdfrota.tbveiculo SET datamovimentacao='$hoje', matcond='' WHERE placa ='$placa' ";
-  	$resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));*/
+  	$resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));*/
 
 	//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
   $acao='Desativou condutor';
@@ -44,7 +44,7 @@ if($ativo==1){
 
 	$sql1 = "UPDATE bdfrota.tbcondutor SET ativo = 1 WHERE idtbcondutor = '".$idtbcondutor."';";
 
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
   $acao='Ativou condutor';

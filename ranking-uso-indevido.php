@@ -1,583 +1,684 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-if ($perfil == null) {
-    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil == '0') {
-    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+require_once __DIR__ . '/config/session.php';
+
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = trim((string)($_SESSION['matricula'] ?? ''));
+$perfil = $_SESSION['perfil'] ?? null;
+
+if ($perfil === null || (string)$perfil === '') {
+    echo "<script>alert('Você deve logar para ter acesso'); window.location='index.php';</script>";
+    exit;
 }
+
+if ((string)$perfil === '0') {
+    echo "<script>alert('Você não tem permissão'); window.location='index.php';</script>";
+    exit;
+}
+
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
 
-$diai = $_POST["diai"];
-$diaf = $_POST["diaf"];
-$matsup = $_POST["matsupf"];
-$filtro_quantidade = $_POST["filtro_quantidade"] ?? '';
+$diai = isset($_POST['diai']) ? trim((string)$_POST['diai']) : '';
+$diaf = isset($_POST['diaf']) ? trim((string)$_POST['diaf']) : '';
+$matsup = isset($_POST['matsupf']) ? trim((string)$_POST['matsupf']) : '';
+$filtro_quantidade = isset($_POST['filtro_quantidade']) ? trim((string)$_POST['filtro_quantidade']) : '';
+
+$filtrosValidos = ['critico', 'alto', 'medio', 'baixo'];
+if (!in_array($filtro_quantidade, $filtrosValidos, true)) {
+    $filtro_quantidade = '';
+}
 
 include "conecta.php";
 include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-?>
 
+function normalizarTextoRanking($valor)
+{
+    if ($valor === null) {
+        return '';
+    }
+
+    $texto = function_exists('')
+        ? ((string)$valor)
+        : (string)$valor;
+
+    if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
+        if (!mb_detect_encoding($texto, 'UTF-8', true)) {
+            $texto = mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1,Windows-1252,UTF-8');
+        }
+    }
+
+    return $texto;
+}
+
+function escapeSqlRanking($conn, $valor)
+{
+    $str = (string)$valor;
+    if (function_exists('app_escape_string')) {
+        return app_escape_string($conn, $str);
+    }
+    return addslashes($str);
+}
+
+function validarDataRanking($dataStr)
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataStr)) {
+        return '';
+    }
+    $dt = DateTime::createFromFormat('Y-m-d', $dataStr);
+    if (!$dt || $dt->format('Y-m-d') !== $dataStr) {
+        return '';
+    }
+    return $dt->format('Y-m-d');
+}
+
+function formatarDataBrRanking($dataValor)
+{
+    $str = trim((string)$dataValor);
+    if ($str === '' || $str === '0000-00-00' || strpos($str, '0000-00-00') === 0) {
+        return '-';
+    }
+    $ts = strtotime($str);
+    if ($ts === false) {
+        return $str;
+    }
+    return date('d/m/Y', $ts);
+}
+
+$diaiValida = validarDataRanking($diai);
+$diafValida = validarDataRanking($diaf);
+$periodoAtivo = ($diaiValida !== '' && $diafValida !== '');
+
+$labelsFiltro = [
+    'critico' => 'Crítico (10+ usos)',
+    'alto'    => 'Alto (5-9 usos)',
+    'medio'   => 'Médio (3-4 usos)',
+    'baixo'   => 'Baixo (1-2 usos)',
+];
+
+$totalFuncionarios = 0;
+$totalOcorrencias = 0;
+$maxPorFuncionario = 0;
+$mediaPorFuncionario = 0.0;
+$linhasRanking = [];
+$dadosParaExportar = [];
+
+if ($periodoAtivo) {
+    $diaiEsc = escapeSqlRanking($conn ?? null, $diaiValida);
+    $diafEsc = escapeSqlRanking($conn ?? null, $diafValida);
+
+    $sqlStats = "SELECT
+                    COUNT(DISTINCT td.matricula) AS total_funcionarios,
+                    COUNT(*) AS total_ocorrencias
+                 FROM bdfrota.tbdescontousoindevido td
+                 LEFT JOIN bdcorp.tbfuncionario f ON td.matricula = f.matricula
+                 WHERE td.data_ocorrencia >= '$diaiEsc'
+                   AND td.data_ocorrencia <= '$diafEsc'
+                   AND td.valor_desconto >= 24.00
+                   AND (f.status IS NULL OR f.status != 'Demitido')";
+
+    $resultStats = app_query($sqlStats);
+    $stats = $resultStats ? app_fetch_array($resultStats) : null;
+    if (is_array($stats)) {
+        $totalFuncionarios = (int)($stats['total_funcionarios'] ?? ($stats[0] ?? 0));
+        $totalOcorrencias = (int)($stats['total_ocorrencias'] ?? ($stats[1] ?? 0));
+    }
+
+    $sqlMaxMedia = "SELECT
+                        MAX(qtd_ocorrencias) AS max_por_funcionario,
+                        AVG(qtd_ocorrencias) AS media_por_funcionario
+                    FROM (
+                        SELECT COUNT(*) AS qtd_ocorrencias
+                        FROM bdfrota.tbdescontousoindevido td
+                        LEFT JOIN bdcorp.tbfuncionario f ON td.matricula = f.matricula
+                        WHERE td.data_ocorrencia >= '$diaiEsc'
+                          AND td.data_ocorrencia <= '$diafEsc'
+                          AND td.valor_desconto >= 24.00
+                          AND (f.status IS NULL OR f.status != 'Demitido')
+                        GROUP BY td.matricula
+                    ) AS contagem";
+
+    $resultMaxMedia = app_query($sqlMaxMedia);
+    $maxMedia = $resultMaxMedia ? app_fetch_array($resultMaxMedia) : null;
+    if (is_array($maxMedia)) {
+        $maxVal = $maxMedia['max_por_funcionario'] ?? ($maxMedia[0] ?? 0);
+        $mediaVal = $maxMedia['media_por_funcionario'] ?? ($maxMedia[1] ?? 0);
+        $maxPorFuncionario = is_numeric($maxVal) ? (int)$maxVal : 0;
+        $mediaPorFuncionario = is_numeric($mediaVal) ? (float)$mediaVal : 0.0;
+    }
+
+    $sql = "SELECT
+                td.matricula,
+                f.nome AS nome_funcionario,
+                f.ccusto,
+                COUNT(*) AS total_usos_indevidos,
+                MIN(td.data_ocorrencia) AS primeira_ocorrencia,
+                MAX(td.data_ocorrencia) AS ultima_ocorrencia
+            FROM bdfrota.tbdescontousoindevido td
+            LEFT JOIN bdcorp.tbfuncionario f ON td.matricula = f.matricula
+            WHERE td.data_ocorrencia >= '$diaiEsc'
+              AND td.data_ocorrencia <= '$diafEsc'
+              AND td.valor_desconto >= 24.00
+              AND (f.status IS NULL OR f.status != 'Demitido')
+            GROUP BY td.matricula, f.nome, f.ccusto";
+
+    if ($filtro_quantidade !== '') {
+        $sql .= " HAVING ";
+        switch ($filtro_quantidade) {
+            case 'critico':
+                $sql .= "total_usos_indevidos >= 10";
+                break;
+            case 'alto':
+                $sql .= "total_usos_indevidos BETWEEN 5 AND 9";
+                break;
+            case 'medio':
+                $sql .= "total_usos_indevidos BETWEEN 3 AND 4";
+                break;
+            case 'baixo':
+                $sql .= "total_usos_indevidos BETWEEN 1 AND 2";
+                break;
+        }
+    }
+
+    $sql .= " ORDER BY total_usos_indevidos DESC, td.matricula ASC";
+
+    $resultado = app_query($sql);
+    if ($resultado && app_num_rows($resultado) > 0) {
+        $posicao = 1;
+        while ($row = app_fetch_array($resultado)) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $qtdUsos = isset($row['total_usos_indevidos']) && is_numeric($row['total_usos_indevidos'])
+                ? (int)$row['total_usos_indevidos']
+                : 0;
+
+            if ($qtdUsos >= 10) {
+                $classeRow = 'nivel-critico';
+                $badgeClasse = 'bg-danger';
+            } elseif ($qtdUsos >= 5) {
+                $classeRow = 'nivel-alto';
+                $badgeClasse = 'bg-warning text-dark';
+            } elseif ($qtdUsos >= 3) {
+                $classeRow = 'nivel-medio';
+                $badgeClasse = 'bg-warning text-dark';
+            } else {
+                $classeRow = 'nivel-baixo';
+                $badgeClasse = 'bg-success';
+            }
+
+            $matItem = trim((string)($row['matricula'] ?? ''));
+            $nomeItem = trim(normalizarTextoRanking($row['nome_funcionario'] ?? ''));
+            $ccustoItem = trim(normalizarTextoRanking($row['ccusto'] ?? ''));
+            $primeiraFmt = formatarDataBrRanking($row['primeira_ocorrencia'] ?? '');
+            $ultimaFmt = formatarDataBrRanking($row['ultima_ocorrencia'] ?? '');
+            $posicaoTexto = "{$posicao}°";
+
+            $linhasRanking[] = [
+                'posicao'            => $posicaoTexto,
+                'matricula'          => $matItem,
+                'nome'               => $nomeItem,
+                'ccusto'             => $ccustoItem,
+                'qtd_usos'           => $qtdUsos,
+                'primeira_ocorrencia'=> $primeiraFmt,
+                'ultima_ocorrencia'  => $ultimaFmt,
+                'classe_row'         => $classeRow,
+                'badge_classe'       => $badgeClasse,
+            ];
+
+            $dadosParaExportar[] = [
+                'posicao'            => $posicaoTexto,
+                'matricula'          => $matItem,
+                'nome'               => $nomeItem,
+                'ccusto'             => $ccustoItem,
+                'total_usos'         => $qtdUsos,
+                'primeira_ocorrencia'=> $primeiraFmt,
+                'ultima_ocorrencia'  => $ultimaFmt,
+            ];
+
+            $posicao++;
+        }
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="pt-br">
 
 <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="description" content="FFA" />
-    <meta name="author" content="FFA" />
-    <link rel="icon" type="image/png" href="src/images/favicon.png" />
-    <title>Ranking Uso Indevido por Funcionário</title>
-    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
-    <link href="src/css/styles.css" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
-    
-    <!-- CSS customizado para ranking -->
-    <style>
-        /* Removido destaque especial para top 3 rankings */
-        
-        /* Níveis de risco baseados na quantidade */
-        .nivel-critico {
-            background-color: rgba(220, 53, 69, 0.1) !important;
-            border-left: 4px solid #dc3545;
-        }
-        
-        .nivel-alto {
-            background-color: rgba(253, 126, 20, 0.1) !important;
-            border-left: 4px solid #fd7e14;
-        }
-        
-        .nivel-medio {
-            background-color: rgba(255, 193, 7, 0.1) !important;
-            border-left: 4px solid #ffc107;
-        }
-        
-        .nivel-baixo {
-            background-color: rgba(40, 167, 69, 0.1) !important;
-            border-left: 4px solid #28a745;
-        }
-        
-        /* Badges para contagem de usos indevidos */
-        .count-badge {
-            font-size: 1.1em;
-            padding: 0.5em 1em;
-            border-radius: 25px;
-            font-weight: bold;
-            min-width: 70px;
-            display: inline-block;
-            text-align: center;
-            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
-        }
-        
-        /* Cards de estatísticas */
-        .stat-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 2rem;
-            border-radius: 15px;
-            text-align: center;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            margin-bottom: 1.5rem;
-            transition: transform 0.3s ease;
-        }
-        
-        .stat-card:hover {
-            transform: translateY(-5px);
-        }
-        
-        .stat-card h2 {
-            font-size: 3rem;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
-        }
-        
-        .stat-card p {
-            font-size: 1.1rem;
-            opacity: 0.9;
-            margin: 0;
-        }
-        
-        /* Melhorias na tabela */
-        .table th {
-            background: linear-gradient(135deg, #495057, #6c757d) !important;
-            color: white !important;
-            text-align: center;
-            font-weight: 700;
-            border: none !important;
-            font-size: 1.1rem;
-            padding: 1rem 0.75rem;
-        }
-        
-        .table td {
-            vertical-align: middle;
-            padding: 1rem 0.75rem;
-        }
-        
-        /* Posição destacada */
-        .position-badge {
-            font-size: 1.4em;
-            font-weight: bold;
-            min-width: 100px;
-            display: inline-block;
-            text-align: center;
-        }
-        
-        /* Destaque para nomes dos funcionários */
-        .funcionario-nome {
-            font-weight: 600;
-            color: #2c3e50;
-        }
-        
-        /* Alert personalizado */
-        .alert-ranking {
-            background: linear-gradient(135deg, #17a2b8, #138496);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(23, 162, 184, 0.3);
-        }
-        
-        /* Botões personalizados */
-        .btn-ranking {
-            background: linear-gradient(135deg, #28a745, #20c997);
-            border: none;
-            border-radius: 25px;
-            padding: 0.75rem 2rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
-            transition: all 0.3s ease;
-        }
-        
-        .btn-ranking:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Ranking de Uso Indevido" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
+  <title>Ranking Uso Indevido por Funcionário | Portal FFA</title>
+  <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
+
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
+
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
+
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.92rem;
+    }
+
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      padding: 1.25rem;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      height: 100%;
+    }
+
+    .stat-card h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-card p {
+      font-size: 0.85rem;
+      opacity: 0.85;
+      margin: 0;
+    }
+
+    .nivel-critico {
+      background-color: rgba(220, 53, 69, 0.1) !important;
+      border-left: 4px solid #dc3545;
+    }
+
+    .nivel-alto {
+      background-color: rgba(253, 126, 20, 0.12) !important;
+      border-left: 4px solid #fd7e14;
+    }
+
+    .nivel-medio {
+      background-color: rgba(255, 193, 7, 0.14) !important;
+      border-left: 4px solid #ffc107;
+    }
+
+    .nivel-baixo {
+      background-color: rgba(40, 167, 69, 0.1) !important;
+      border-left: 4px solid #28a745;
+    }
+
+    .count-badge {
+      font-size: 0.85rem;
+      padding: 0.45em 0.85em;
+      border-radius: 20px;
+      font-weight: 700;
+      display: inline-block;
+      text-align: center;
+    }
+
+    .table-ranking {
+      font-size: 0.85rem;
+    }
+
+    .table-ranking th,
+    .table-ranking td {
+      vertical-align: middle;
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+
+      .mobile-touch-btn {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
 
 <body class="sb-nav-fixed vsc-initialized">
-    <!--nav-->
-    <?php include "menu.php"; ?>
+  <?php include "menu.php"; ?>
 
-    <div id="layoutSidenav_content">
-        <main>
-            <div class="container-fluid px-4">
-                
-                <!-- Cabeçalho Principal -->
-                <div class="mb-4">
-                    <h1 class="mb-3">RANKING DE USO INDEVIDO</h1>
-                    <h2 class="mb-4">Funcionários por Número de Uso Indevido</h2>
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
+
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-ranking-star me-2"></i>Ranking de Uso Indevido
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Funcionários classificados por quantidade de ocorrências de uso indevido
+              </p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <a href="dashboard.php" class="btn btn-outline-light mobile-touch-btn px-3">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Dashboard</span>
+              </a>
+              <button type="button" class="btn btn-success mobile-touch-btn px-3" onclick="gerarExcel()">
+                <i class="fas fa-file-excel"></i>
+                <span>Exportar Excel</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Card Filtro -->
+          <div class="card card-custom mb-3 mb-md-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 fw-semibold text-dark">
+              <i class="fas fa-filter me-2 text-primary"></i>Filtros de Pesquisa
+            </div>
+            <div class="card-body p-3 p-md-4">
+              <form method="post" class="row g-3 align-items-end">
+                <?php if ($matsup !== ''): ?>
+                  <input type="hidden" name="matsupf" value="<?= htmlspecialchars($matsup, ENT_QUOTES, 'UTF-8') ?>" />
+                <?php endif; ?>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                  <label class="form-label" for="diai">
+                    <i class="fas fa-calendar-alt me-1 text-primary"></i>Data Início <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    min="2023-03-17"
+                    type="date"
+                    class="form-control mobile-touch-input"
+                    name="diai"
+                    id="diai"
+                    value="<?= htmlspecialchars($diaiValida !== '' ? $diaiValida : $diai, ENT_QUOTES, 'UTF-8') ?>"
+                    required
+                  />
                 </div>
 
-                <form method="post">
-                    <div class="row mb-4">
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold">
-                                <i class="fas fa-calendar-alt"></i> Data Início:
-                            </label>
-                            <input min="2023-03-17" type="date" class="form-control" name="diai"
-                                value="<?php echo $diai ?>" required>
-                        </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <label class="form-label" for="diaf">
+                    <i class="fas fa-calendar-alt me-1 text-primary"></i>Data Fim <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    min="2023-03-17"
+                    type="date"
+                    class="form-control mobile-touch-input"
+                    name="diaf"
+                    id="diaf"
+                    value="<?= htmlspecialchars($diafValida !== '' ? $diafValida : $diaf, ENT_QUOTES, 'UTF-8') ?>"
+                    required
+                  />
+                </div>
 
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold">
-                                <i class="fas fa-calendar-alt"></i> Data Fim:
-                            </label>
-                            <input min="2023-03-17" type="date" class="form-control" name="diaf"
-                                value="<?php echo $diaf ?>" required>
-                        </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <label class="form-label" for="filtro_quantidade">
+                    <i class="fas fa-layer-group me-1 text-primary"></i>Filtrar por Quantidade
+                  </label>
+                  <select class="form-select mobile-touch-input" name="filtro_quantidade" id="filtro_quantidade">
+                    <option value="">Todas as quantidades</option>
+                    <option value="critico" <?= ($filtro_quantidade === 'critico') ? 'selected' : '' ?>>Crítico (10+ usos)</option>
+                    <option value="alto" <?= ($filtro_quantidade === 'alto') ? 'selected' : '' ?>>Alto (5-9 usos)</option>
+                    <option value="medio" <?= ($filtro_quantidade === 'medio') ? 'selected' : '' ?>>Médio (3-4 usos)</option>
+                    <option value="baixo" <?= ($filtro_quantidade === 'baixo') ? 'selected' : '' ?>>Baixo (1-2 usos)</option>
+                  </select>
+                </div>
 
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold">
-                                <i class="fas fa-filter"></i> Filtrar por Quantidade:
-                            </label>
-                            <select class="form-control" name="filtro_quantidade">
-                                <option value="">Todas as quantidades</option>
-                                <option value="critico" <?php echo ($filtro_quantidade == 'critico') ? 'selected' : ''; ?>>Crítico (10+ usos)</option>
-                                <option value="alto" <?php echo ($filtro_quantidade == 'alto') ? 'selected' : ''; ?>>Alto (5-9 usos)</option>
-                                <option value="medio" <?php echo ($filtro_quantidade == 'medio') ? 'selected' : ''; ?>>Médio (3-4 usos)</option>
-                                <option value="baixo" <?php echo ($filtro_quantidade == 'baixo') ? 'selected' : ''; ?>>Baixo (1-2 usos)</option>
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-3 d-flex align-items-end">
-                            <input type="submit" class="btn btn-primary w-100" value="FILTRAR">
-                        </div>
+                <div class="col-12 col-sm-6 col-md-3 d-grid">
+                  <button type="submit" class="btn btn-primary mobile-touch-btn">
+                    <i class="fas fa-search"></i>
+                    <span>Filtrar</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <?php if ($periodoAtivo): ?>
+            <div class="alert alert-info border-0 shadow-sm rounded-3 mb-3 mb-md-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                <div>
+                  <i class="fas fa-chart-line me-1"></i>
+                  <strong>Período analisado:</strong>
+                  <?= htmlspecialchars(formatarDataBrRanking($diaiValida), ENT_QUOTES, 'UTF-8') ?>
+                  até
+                  <?= htmlspecialchars(formatarDataBrRanking($diafValida), ENT_QUOTES, 'UTF-8') ?>
+                </div>
+                <?php if ($filtro_quantidade !== '' && isset($labelsFiltro[$filtro_quantidade])): ?>
+                  <div>
+                    <strong>Faixa:</strong> <?= htmlspecialchars($labelsFiltro[$filtro_quantidade], ENT_QUOTES, 'UTF-8') ?>
+                  </div>
+                <?php endif; ?>
+              </div>
+            </div>
+          <?php endif; ?>
+
+          <!-- Card Ranking -->
+          <div class="card card-custom mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 d-flex justify-content-between align-items-center gap-2">
+              <span class="fw-semibold text-dark">
+                <i class="fas fa-table me-2 text-primary"></i>Classificação de Funcionários
+              </span>
+              <span class="badge bg-primary rounded-pill px-3 py-2">
+                <?= count($linhasRanking) ?> funcionário(s)
+              </span>
+            </div>
+
+            <div class="card-body p-3 p-md-4">
+              <?php if ($periodoAtivo): ?>
+                <div class="row g-3 mb-4">
+                  <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card">
+                      <h2><?= $totalFuncionarios ?></h2>
+                      <p><i class="fas fa-users me-1"></i> Funcionários com Ocorrências</p>
                     </div>
-                </form>
-
-                <div class="mt-4">
-                    <?php if ($diaf <> ''): ?>
-                    <div class="alert alert-ranking">
-                        <h5 class="mb-0">
-                            <i class="fas fa-chart-line"></i> 
-                            <strong>PERÍODO ANALISADO:</strong> 
-                            <?php 
-                                $dataf = explode("-", $diaf);
-                                $datat = $dataf[2] . "/" . $dataf[1] . "/" . $dataf[0];
-                                $datai = explode("-", $diai);
-                                $datati = $datai[2] . "/" . $datai[1] . "/" . $datai[0];
-                                echo "$datati até $datat";
-                                
-                                // Mostrar filtro aplicado
-                                if ($filtro_quantidade) {
-                                    $filtros = [
-                                        'critico' => 'Crítico (10+ usos)',
-                                        'alto' => 'Alto (5-9 usos)', 
-                                        'medio' => 'Médio (3-4 usos)',
-                                        'baixo' => 'Baixo (1-2 usos)'
-                                    ];
-                                    echo " | <strong>FILTRO:</strong> " . $filtros[$filtro_quantidade];
-                                }
-                            ?>
-                        </h5>
+                  </div>
+                  <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card">
+                      <h2><?= $totalOcorrencias ?></h2>
+                      <p><i class="fas fa-exclamation-triangle me-1"></i> Total de Usos Indevidos</p>
                     </div>
-                    <!-- <div class="alert alert-info mb-4">
-                        <h6><i class="fas fa-filter"></i> <strong>Filtro de Custo Aplicado:</strong></h6>
-                        <p class="mb-0">
-                            <i class="fas fa-money-bill-wave"></i> 
-                            Ranking considerando apenas registros com <strong>custo igual ou superior a R$ 24,00</strong>
-                        </p>
-                        <small class="text-muted">
-                            Registros com custo inferior a R$ 24,00 foram automaticamente excluídos do cálculo
-                        </small>
-                    </div> -->
+                  </div>
+                  <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card">
+                      <h2><?= $maxPorFuncionario ?></h2>
+                      <p><i class="fas fa-arrow-up me-1"></i> Máximo por Funcionário</p>
+                    </div>
+                  </div>
+                  <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card">
+                      <h2><?= number_format($mediaPorFuncionario, 1, ',', '.') ?></h2>
+                      <p><i class="fas fa-chart-bar me-1"></i> Média por Funcionário</p>
+                    </div>
+                  </div>
+                </div>
+              <?php endif; ?>
+
+              <div class="table-responsive">
+                <table id="datatablesSimple" class="table table-hover table-ranking align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="text-nowrap text-center">Posição</th>
+                      <th class="text-nowrap text-center">Matrícula</th>
+                      <th class="text-nowrap">Nome do Funcionário</th>
+                      <th class="text-nowrap text-center">Centro de Custo</th>
+                      <th class="text-nowrap text-center">Total Usos Indevidos</th>
+                      <th class="text-nowrap text-center">Primeira Ocorrência</th>
+                      <th class="text-nowrap text-center">Última Ocorrência</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php if (!$periodoAtivo): ?>
+                      <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                          <i class="fas fa-calendar-alt fa-lg mb-2 d-block"></i>
+                          Selecione a <strong>Data Início</strong> e a <strong>Data Fim</strong> para gerar o ranking.
+                        </td>
+                      </tr>
+                    <?php elseif (empty($linhasRanking)): ?>
+                      <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                          <i class="fas fa-info-circle fa-lg mb-2 d-block"></i>
+                          Nenhuma ocorrência encontrada para o período e filtros selecionados.
+                        </td>
+                      </tr>
+                    <?php else: ?>
+                      <?php foreach ($linhasRanking as $item): ?>
+                        <tr class="<?= htmlspecialchars($item['classe_row'], ENT_QUOTES, 'UTF-8') ?>">
+                          <td class="text-nowrap text-center fw-bold">
+                            <?= htmlspecialchars($item['posicao'], ENT_QUOTES, 'UTF-8') ?>
+                          </td>
+                          <td class="text-nowrap text-center fw-semibold">
+                            <?= htmlspecialchars($item['matricula'], ENT_QUOTES, 'UTF-8') ?>
+                          </td>
+                          <td class="text-nowrap fw-semibold">
+                            <?= htmlspecialchars($item['nome'], ENT_QUOTES, 'UTF-8') ?>
+                          </td>
+                          <td class="text-nowrap text-center">
+                            <?= htmlspecialchars($item['ccusto'], ENT_QUOTES, 'UTF-8') ?>
+                          </td>
+                          <td class="text-nowrap text-center">
+                            <span class="badge <?= htmlspecialchars($item['badge_classe'], ENT_QUOTES, 'UTF-8') ?> count-badge">
+                              <?= (int)$item['qtd_usos'] ?> USOS
+                            </span>
+                          </td>
+                          <td class="text-nowrap text-center">
+                            <?= htmlspecialchars($item['primeira_ocorrencia'], ENT_QUOTES, 'UTF-8') ?>
+                          </td>
+                          <td class="text-nowrap text-center">
+                            <?= htmlspecialchars($item['ultima_ocorrencia'], ENT_QUOTES, 'UTF-8') ?>
+                          </td>
+                        </tr>
+                      <?php endforeach; ?>
                     <?php endif; ?>
-                </div>
-
-                <div class="card shadow-lg border-0 mt-4 mb-4">
-                    <div class="card-header bg-gradient d-flex justify-content-between align-items-center">
-                        <a href="dashboard.php" class="btn btn-outline-secondary">
-                            <i class="fa-solid fa-arrow-left"></i>
-                            Dashboard
-                        </a>
-                        <div class="">
-                            <button type="button" class="btn btn-success" onclick="gerarExcel()">
-                                <i class="fas fa-file-excel"></i> Exportar Excel
-                            </button>
-                        </div>
-                    </div>
-                    <div class="card-body p-0">
-                        
-                        <?php if ($diai != ""): ?>
-                        <!-- Estatísticas Resumo -->
-                        <div class="row mx-0 p-4">
-                            <?php
-                            // Query para estatísticas básicas
-                            $sqlStats = "SELECT 
-                                            COUNT(DISTINCT td.matricula) as total_funcionarios,
-                                            COUNT(*) as total_ocorrencias
-                                        FROM bdfrota.tbdescontousoindevido td
-                                        LEFT JOIN bdaniel.tbfuncionario f ON td.matricula = f.matricula
-                                        WHERE td.data_ocorrencia >= '$diai' 
-                                        AND td.data_ocorrencia <= '$diaf'
-                                        AND td.valor_desconto >= 24.00
-                                        AND (f.status IS NULL OR f.status != 'Demitido')";
-                            
-                            $resultStats = mysql_query($sqlStats);
-                            $stats = mysql_fetch_array($resultStats);
-                            
-                            // Query para máximo e média
-                            $sqlMaxMedia = "SELECT MAX(qtd_ocorrencias) as max_por_funcionario, 
-                                                   AVG(qtd_ocorrencias) as media_por_funcionario
-                                            FROM (
-                                                SELECT COUNT(*) as qtd_ocorrencias
-                                                FROM bdfrota.tbdescontousoindevido td
-                                                LEFT JOIN bdaniel.tbfuncionario f ON td.matricula = f.matricula
-                                                WHERE td.data_ocorrencia >= '$diai' 
-                                                AND td.data_ocorrencia <= '$diaf'
-                                                AND td.valor_desconto >= 24.00
-                                                AND (f.status IS NULL OR f.status != 'Demitido')
-                                                GROUP BY td.matricula
-                                            ) as contagem";
-                            
-                            $resultMaxMedia = mysql_query($sqlMaxMedia);
-                            $maxMedia = mysql_fetch_array($resultMaxMedia);
-                            ?>
-                            
-                            <div class="col-lg-3 col-md-6 mb-3">
-                                <div class="stat-card">
-                                    <h2><?php echo $stats['total_funcionarios'] ?: '0'; ?></h2>
-                                    <p><i class="fas fa-users"></i> Funcionários com Ocorrências</p>
-                                </div>
-                            </div>
-                            <div class="col-lg-3 col-md-6 mb-3">
-                                <div class="stat-card">
-                                    <h2><?php echo $stats['total_ocorrencias'] ?: '0'; ?></h2>
-                                    <p><i class="fas fa-exclamation-triangle"></i> Total de Usos Indevidos</p>
-                                </div>
-                            </div>
-                            <div class="col-lg-3 col-md-6 mb-3">
-                                <div class="stat-card">
-                                    <h2><?php echo $maxMedia['max_por_funcionario'] ?: '0'; ?></h2>
-                                    <p><i class="fas fa-arrow-up"></i> Máximo por Funcionário</p>
-                                </div>
-                            </div>
-                            <div class="col-lg-3 col-md-6 mb-3">
-                                <div class="stat-card">
-                                    <h2><?php echo number_format($maxMedia['media_por_funcionario'], 1) ?: '0'; ?></h2>
-                                    <p><i class="fas fa-chart-bar"></i> Média por Funcionário</p>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endif; ?>
-
-                        <div class="table-responsive">
-                            <table id='datatablesSimple' class='table table-hover mb-0'>
-                                <thead>
-                                    <tr>
-                                        <th>POSIÇÃO</th>
-                                        <th>MATRÍCULA</th>
-                                        <th>NOME DO FUNCIONÁRIO</th>
-                                        <th>CENTRO DE CUSTO</th>
-                                        <th>TOTAL USOS INDEVIDOS</th>
-                                        <th>PRIMEIRA OCORRÊNCIA</th>
-                                        <th>ÚLTIMA OCORRÊNCIA</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php
-                                    if ($diai != "") {
-                                        // Query principal - SIMPLES e FOCADA apenas em contar
-                                        $sql = "SELECT 
-                                                    td.matricula,
-                                                    f.nome AS nome_funcionario,
-                                                    f.ccusto,
-                                                    COUNT(*) as total_usos_indevidos,
-                                                    MIN(td.data_ocorrencia) as primeira_ocorrencia,
-                                                    MAX(td.data_ocorrencia) as ultima_ocorrencia
-                                                FROM bdfrota.tbdescontousoindevido td
-                                                LEFT JOIN bdaniel.tbfuncionario f ON td.matricula = f.matricula
-                                                WHERE td.data_ocorrencia >= '$diai' 
-                                                AND td.data_ocorrencia <= '$diaf'
-                                                AND td.valor_desconto >= 24.00
-                                                AND (f.status IS NULL OR f.status != 'Demitido')
-                                                GROUP BY td.matricula, f.nome, f.ccusto";
-
-                                        // Aplicar filtro por quantidade se selecionado
-                                        if ($filtro_quantidade) {
-                                            $sql .= " HAVING ";
-                                            switch ($filtro_quantidade) {
-                                                case 'critico':
-                                                    $sql .= "total_usos_indevidos >= 10";
-                                                    break;
-                                                case 'alto':
-                                                    $sql .= "total_usos_indevidos BETWEEN 5 AND 9";
-                                                    break;
-                                                case 'medio':
-                                                    $sql .= "total_usos_indevidos BETWEEN 3 AND 4";
-                                                    break;
-                                                case 'baixo':
-                                                    $sql .= "total_usos_indevidos BETWEEN 1 AND 2";
-                                                    break;
-                                            }
-                                        }
-
-                                        $sql .= " ORDER BY total_usos_indevidos DESC, td.matricula ASC";
-
-                                        $resultado = mysql_query($sql);
-                                        
-                                        // Array para armazenar todos os dados para exportação
-                                        $dadosParaExportar = [];
-                                        
-                                        if (mysql_num_rows($resultado) > 0) {
-                                            $posicao = 1;
-                                            
-                                            while ($row = mysql_fetch_array($resultado)) {
-                                                // Define classes e badges baseado na posição e quantidade
-                                                $classeRow = "";
-                                                $badgePosicao = "";
-                                                $badgeCount = "";
-                                                
-                                                // Classificação por quantidade de usos indevidos (sem destaque especial para top 3)
-                                                if ($row['total_usos_indevidos'] >= 10) {
-                                                    $classeRow = "nivel-critico";
-                                                    $badgePosicao = "{$posicao}°";
-                                                } elseif ($row['total_usos_indevidos'] >= 5) {
-                                                    $classeRow = "nivel-alto";
-                                                    $badgePosicao = "{$posicao}°";
-                                                } elseif ($row['total_usos_indevidos'] >= 3) {
-                                                    $classeRow = "nivel-medio";
-                                                    $badgePosicao = "{$posicao}°";
-                                                } else {
-                                                    $classeRow = "nivel-baixo";
-                                                    $badgePosicao = "{$posicao}°";
-                                                }
-                                                
-                                                // Badge para contagem de usos indevidos (sincronizado com cores do ranking)
-                                                if ($row['total_usos_indevidos'] >= 10) {
-                                                    $badgeCount = "<span class='badge bg-danger count-badge'>{$row['total_usos_indevidos']} USOS</span>";
-                                                } elseif ($row['total_usos_indevidos'] >= 5) {
-                                                    $badgeCount = "<span class='badge bg-warning count-badge'>{$row['total_usos_indevidos']} USOS</span>";
-                                                } elseif ($row['total_usos_indevidos'] >= 3) {
-                                                    $badgeCount = "<span class='badge bg-warning count-badge'>{$row['total_usos_indevidos']} USOS</span>";
-                                                } else {
-                                                    $badgeCount = "<span class='badge bg-success count-badge'>{$row['total_usos_indevidos']} USOS</span>";
-                                                }
-                                                
-                                                // Formatação de datas
-                                                $primeira_formatada = date('d/m/Y', strtotime($row['primeira_ocorrencia']));
-                                                $ultima_formatada = date('d/m/Y', strtotime($row['ultima_ocorrencia']));
-                                                
-                                                // Armazenar dados para exportação (sem HTML)
-                                                $dadosParaExportar[] = [
-                                                    'posicao' => $badgePosicao,
-                                                    'matricula' => $row['matricula'],
-                                                    'nome' => $row['nome_funcionario'],
-                                                    'ccusto' => $row['ccusto'],
-                                                    'total_usos' => $row['total_usos_indevidos'],
-                                                    'primeira_ocorrencia' => $primeira_formatada,
-                                                    'ultima_ocorrencia' => $ultima_formatada
-                                                ];
-                                                
-                                                echo "<tr class='$classeRow'>
-                                                        <td class='text-center'>
-                                                            <span class='position-badge'>$badgePosicao</span>
-                                                        </td>
-                                                        <td class='text-center'><strong>{$row['matricula']}</strong></td>
-                                                        <td class='funcionario-nome'>{$row['nome_funcionario']}</td>
-                                                        <td class='text-center'>{$row['ccusto']}</td>
-                                                        <td class='text-center'>$badgeCount</td>
-                                                        <td class='text-center'>$primeira_formatada</td>
-                                                        <td class='text-center'>$ultima_formatada</td>
-                                                    </tr>";
-                                                
-                                                $posicao++;
-                                            }
-                                        } else {
-                                            echo "<tr>
-                                                    <td colspan='7' class='text-center py-5'>
-                                                        <div class='alert alert-info'>
-                                                            <i class='fas fa-info-circle fa-2x mb-3'></i><br>
-                                                            <strong>Nenhuma ocorrência encontrada</strong><br>
-                                                            <small>No período selecionado não há registros de uso indevido com custo ≥ R$ 24,00</small>
-                                                        </div>
-                                                    </td>
-                                                </tr>";
-                                        }
-                                    } else {
-                                        echo "<tr>
-                                                <td colspan='7' class='text-center py-5'>
-                                                    <div class='alert alert-warning'>
-                                                        <i class='fas fa-calendar-alt fa-2x mb-3'></i><br>
-                                                        <strong>Selecione um período</strong><br>
-                                                        <small>Escolha as datas para ver o ranking de uso indevido</small>
-                                                    </div>
-                                                </td>
-                                            </tr>";
-                                    }
-                                    ?>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    
-                    <!-- Armazenar dados em JavaScript para exportação -->
-                    <script>
-                        const todosOsDados = <?php echo json_encode($dadosParaExportar ?? []); ?>;
-                    </script>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    
-                    <!-- Legenda das Cores -->
-                    <div class="card-footer bg-light">
-                        <div class="row">
-                            <div class="col-12">
-                                <h6 class="mb-3"><i class="fas fa-info-circle"></i> <strong>Legenda dos Níveis:</strong></h6>
-                                <div class="row">
-                                    <div class="col-md-3 mb-2">
-                                        <div class="d-flex align-items-center">
-                                            <div class="nivel-critico" style="width: 20px; height: 20px; border-radius: 3px; margin-right: 8px;"></div>
-                                            <small><strong>🔴 Crítico:</strong> 10+ usos indevidos</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3 mb-2">
-                                        <div class="d-flex align-items-center">
-                                            <div class="nivel-alto" style="width: 20px; height: 20px; border-radius: 3px; margin-right: 8px;"></div>
-                                            <small><strong>🟠 Alto:</strong> 5-9 usos indevidos</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3 mb-2">
-                                        <div class="d-flex align-items-center">
-                                            <div class="nivel-medio" style="width: 20px; height: 20px; border-radius: 3px; margin-right: 8px;"></div>
-                                            <small><strong>🟡 Médio:</strong> 3-4 usos indevidos</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3 mb-2">
-                                        <div class="d-flex align-items-center">
-                                            <div class="nivel-baixo" style="width: 20px; height: 20px; border-radius: 3px; margin-right: 8px;"></div>
-                                            <small><strong>🟢 Baixo:</strong> 1-2 usos indevidos</small>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                  </tbody>
+                </table>
+              </div>
             </div>
-        </main>
 
-        <footer class="py-4 bg-light mt-auto">
-            <div class="container-fluid px-4">
-                <div class="d-flex align-items-center justify-content-between small">
-                    <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                    <div class="text-muted">Relatório de Ranking - Uso Indevido</div>
+            <div class="card-footer bg-light py-3 px-3 px-md-4">
+              <div class="row g-2 small">
+                <div class="col-12 fw-semibold text-dark mb-1">
+                  <i class="fas fa-info-circle me-1 text-primary"></i>Legenda dos Níveis:
                 </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <span class="badge bg-danger me-1">Crítico</span> 10+ usos indevidos
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <span class="badge bg-warning text-dark me-1">Alto</span> 5–9 usos indevidos
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <span class="badge bg-warning text-dark me-1">Médio</span> 3–4 usos indevidos
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                  <span class="badge bg-success me-1">Baixo</span> 1–2 usos indevidos
+                </div>
+              </div>
             </div>
-        </footer>
-    </div>
-</body>
+          </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-<script src="src/js/scripts.js"></script>
-<script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
-<script src="src/js/datatables-simple-demo.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+        </div>
+      </div>
+    </main>
 
-<script>
-    let dataTableInstance = null; // Variável global para armazenar a instância do DataTable
-    
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
+  <script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script>
+    const todosOsDados = <?= json_encode($dadosParaExportar, JSON_UNESCAPED_UNICODE) ?>;
+
     document.addEventListener('DOMContentLoaded', function () {
-        var tabela = document.querySelector('#datatablesSimple');
-        
-        if (tabela) {
-            dataTableInstance = new simpleDatatables.DataTable(tabela, {
-                perPage: 20,
-                perPageSelect: [20, 50, 100, -1],
-                searchable: true,
-                sortable: true,
-                labels: {
-                    placeholder: "Buscar funcionário...",
-                    perPage: "Exibir {select} registros por página",
-                    noRows: "Nenhum registro encontrado",
-                    info: "Mostrando {start} a {end} de {rows} funcionários"
-                }
-            });
-
-            var select = tabela.closest('.dataTable-container').querySelector('select');
-            if (select) {
-                for (var i = 0; i < select.options.length; i++) {
-                    if (select.options[i].value == -1) {
-                        select.options[i].text = "Todos os registros";
-                    }
-                }
-            }
-        }
+      const tabela = document.getElementById('datatablesSimple');
+      if (tabela && typeof simpleDatatables !== 'undefined' && typeof simpleDatatables.DataTable === 'function') {
+        new simpleDatatables.DataTable(tabela, {
+          perPage: 20,
+          perPageSelect: [20, 50, 100, -1],
+          searchable: true,
+          sortable: true,
+          labels: {
+            placeholder: "Buscar funcionário...",
+            perPage: "Exibir {select} registros por página",
+            noRows: "Nenhum registro encontrado",
+            info: "Mostrando {start} a {end} de {rows} funcionários"
+          }
+        });
+      }
     });
 
     function gerarExcel() {
@@ -629,6 +730,7 @@ header("Content-type: text/html; charset=utf-8");
         
         XLSX.writeFile(workbook, nomeArquivo);
     }
-</script>
+  </script>
+</body>
 
 </html>

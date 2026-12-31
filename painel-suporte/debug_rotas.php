@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -9,7 +9,7 @@ $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
 // Validação de sessão
-if ($perfil == null) {
+if ($perfil === null) {
   echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
   exit();
 }
@@ -89,7 +89,7 @@ header("Content-type: text/html; charset=utf-8");
                 <option value="">Selecione um funcionário</option>
                 <?php
                 $sql = "SELECT matricula, nome 
-                        FROM bdfrota.tbusuario 
+                        FROM bdcorp.tbusuario 
                         WHERE matricula IS NOT NULL 
                         AND matricula != '' 
                         AND nome IS NOT NULL 
@@ -102,8 +102,8 @@ header("Content-type: text/html; charset=utf-8");
                         AND matricula NOT REGEXP '^(.)\\1{5}$'
                         GROUP BY matricula, nome
                         ORDER BY nome";
-                $resultado = mysql_query($sql) or die(mysql_error());
-                while ($row = mysql_fetch_array($resultado)) {
+                $resultado = app_query($sql) or die(app_db_error());
+                while ($row = app_fetch_array($resultado)) {
                   $mat = $row[0];
                   $nomeFunc = $row[1];
                   $selected = ($mattec && $mattec === $mat) ? ' selected' : '';
@@ -139,7 +139,7 @@ header("Content-type: text/html; charset=utf-8");
       $dataInicial = new DateTime($usegunda);
       
       // Buscar informações do funcionário
-      $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$mattec'";
+      $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$mattec'";
       echo "<div class='card mb-4'>
         <div class='card-header bg-info text-white'>
           <h5 class='mb-0'><i class='fas fa-user'></i> Informações do Funcionário</h5>
@@ -148,8 +148,8 @@ header("Content-type: text/html; charset=utf-8");
           <p><strong>Consulta SQL:</strong></p>
           <pre>" . htmlspecialchars($sql) . "</pre>";
       
-      $resultado = mysql_query($sql) or die(mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die(app_db_error());
+      $row = app_fetch_array($resultado);
       $nome = $row[0];
       $ccusto = $row[1];
       
@@ -202,8 +202,8 @@ header("Content-type: text/html; charset=utf-8");
             <span class='badge null-value ms-2'>Vermelho = NULL</span>
           </div>";
       
-      $resultado = mysql_query($sql) or die("<div class='alert alert-danger'>Erro SQL: " . mysql_error() . "</div>");
-      $total_rows = mysql_num_rows($resultado);
+      $resultado = app_query($sql) or die("<div class='alert alert-danger'>Erro SQL: " . app_db_error() . "</div>");
+      $total_rows = app_num_rows($resultado);
       
       echo "<p><strong>Total de registros encontrados:</strong> $total_rows</p>";
       
@@ -230,7 +230,7 @@ header("Content-type: text/html; charset=utf-8");
             <tbody>";
         
         $contador = 1;
-        while ($row = mysql_fetch_array($resultado)) {
+        while ($row = app_fetch_array($resultado)) {
           $idtbos = $row[11];
           $endereco = $row[0];
           $bairro = $row[1];
@@ -287,7 +287,7 @@ header("Content-type: text/html; charset=utf-8");
         <div class='card-body'>";
       
       $sql_describe = "DESCRIBE $tabela";
-      $resultado_describe = mysql_query($sql_describe);
+      $resultado_describe = app_query($sql_describe);
       
       if ($resultado_describe) {
         echo "<div class='table-responsive'>
@@ -304,7 +304,7 @@ header("Content-type: text/html; charset=utf-8");
             </thead>
             <tbody>";
         
-        while ($row = mysql_fetch_array($resultado_describe)) {
+        while ($row = app_fetch_array($resultado_describe)) {
           $destaque = '';
           if (in_array($row[0], ['endereco', 'bairro', 'cidade', 'latitude', 'longitude'])) {
             $destaque = ' class="table-warning"';
@@ -347,8 +347,8 @@ header("Content-type: text/html; charset=utf-8");
       echo "<p><strong>Consulta de Estatísticas:</strong></p>
       <pre>" . htmlspecialchars($sql_stats) . "</pre>";
       
-      $resultado_stats = mysql_query($sql_stats);
-      if ($resultado_stats && $row_stats = mysql_fetch_assoc($resultado_stats)) {
+      $resultado_stats = app_query($sql_stats);
+      if ($resultado_stats && $row_stats = app_fetch_assoc($resultado_stats)) {
         echo "<table class='table table-bordered mt-3'>
           <thead class='table-dark'>
             <tr>

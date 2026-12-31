@@ -23,7 +23,7 @@ function frotas_fila_texto(array $row): string
         . ' no sistema Frota referente ao chamado nº ' . ($row['idtbchamados'] ?? '-') . ":\n\n"
         . '  ' . (string)($row['resposta'] ?? '') . "\n\n"
         . "Para mais detalhes, acesse seus chamados pelo link:\n"
-        . "https://ffa.painel-telecom.com:4242/frotas/chamados/listagemchamadoscliente.php\n\n"
+        . "https://ffa.frotas.painel-telecom.com/chamados/listagemchamadoscliente.php\n\n"
         . 'Esta é uma mensagem automática de resposta ou fechamento de chamado— não é possível respondê-la e as atualizações não ocorrem em tempo real. '
         . 'Em caso de dúvidas, entre em contato com sua equipe na Frota ou verifique o chamado.'
         . ($fechado ? ' Em caso de não ter aberto chamado, desconsidere esta notificação.' : '');

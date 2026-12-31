@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -19,9 +19,9 @@ $valor = str_replace(",", ".", $valor);
 $valor_ant = $_POST["valor_ant"];
 $valor_ant = str_replace(",", ".", $valor_ant);
 
-$sql = "SELECT valor FROM bdfrota.tbgerente where matricula = '$matricula'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT valor FROM bdcorp.tbgerente where matricula = '$matricula'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $saldocoord = $row[0];
 
 
@@ -32,11 +32,11 @@ if ($valor > $saldocoord) {
 
 } else {
 
-    $sql = "UPDATE bdfrota.tbcoord SET  valor = valor + $valor, totorccomp = totorccomp + $valor where matricula = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $sql = "UPDATE bdcorp.tbcoord SET  valor = valor + $valor, totorccomp = totorccomp + $valor where matricula = '$matriculaf'";
+    $resultado = app_query($sql) or die(app_db_error());
 
-    $sql = "UPDATE bdfrota.tbgerente SET valor = valor - $valor where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $sql = "UPDATE bdcorp.tbgerente SET valor = valor - $valor where matricula = '$matricula'";
+    $resultado = app_query($sql) or die(app_db_error());
 
     $acao = 'Distribuição de orçamento extra';
     $flag = '2';

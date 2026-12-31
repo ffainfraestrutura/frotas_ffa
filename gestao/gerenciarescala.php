@@ -8,7 +8,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -50,15 +50,15 @@ if(!isset($conexao) || !$conexao) {
       BUSCA TODOS OS COORDENADORES ATIVOS
   ============================== */
   $sql_coords = "SELECT c.idtbcoordenador, f.nome, f.matricula
-                FROM bdfrota.tbcoord c
-                INNER JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                FROM bdcorp.tbcoord c
+                INNER JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula
                 WHERE f.status = 'Ativo'
                 ORDER BY f.nome";
 
-  $result_coords = mysql_query($sql_coords);
+  $result_coords = app_query($sql_coords);
   
   if($result_coords) {
-    while($row_coord = mysql_fetch_array($result_coords)) {
+    while($row_coord = app_fetch_array($result_coords)) {
       $coordenadores[] = [
         'id' => $row_coord[0],
         'nome' => $row_coord[1],

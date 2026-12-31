@@ -7,7 +7,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -15,7 +15,7 @@ $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo= $_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil <> '4' && $perfil <> '11'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";  
@@ -106,8 +106,8 @@ header("Content-type: text/html; charset=utf-8");
         <?php
           //$sql = "SELECT * FROM bdfrota.tbmanprev WHERE tipo <> 'Desativada' AND status<>'CONCLUIDO' AND placa<>'' ;";
         $sql = "SELECT * FROM bdfrota.tbmanprev WHERE tipo <> 'Desativada' AND placa<>'ABC1234'  AND placa<>'' AND status<>'ABERTO' ;";
-          $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-          $linhas =mysqli_num_rows($resultado);
+          $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+          $linhas =app_num_rows($resultado);
         ?>
 
         <!-- div total de manutenções-->
@@ -145,7 +145,7 @@ header("Content-type: text/html; charset=utf-8");
               //query que puxa todos cadastrados na tabela manutencao
               //idtbmanprev, placa, data, tipo, hodometro
 
-              while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+              while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                 $idtbmanprev= $row[0];
                 $placa=$row['placa'];
                 $data=$row['data'];
@@ -154,23 +154,23 @@ header("Content-type: text/html; charset=utf-8");
                 $dataconclusao = $row['dataconclusao'];
 
                 $dataagendamento = $row['dataagendamento'];
-                $status = utf8_encode($row['status']);
-                $oficina = utf8_encode($row['oficina']);
-                $observacao = utf8_encode($row['observacao']);                
+                $status = ($row['status']);
+                $oficina = ($row['oficina']);
+                $observacao = ($row['observacao']);                
 
                 $sql1="SELECT unidade FROM bdfrota.tbveiculo WHERE placa='$placa' ";
-                $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+                $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                   $unidade=$row1['unidade'];
 
                 $sql2="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE placa='$placa' AND (tipo='cadastro' OR tipo='edição'); ";
-                $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                   $idtblog=$row2['idtblog'];
 
                 $sql3="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog' ";
-                $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-                $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+                $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                   $acao=$row3['acao'];
                   $autor=$row3['mat_autor'];
                   $datamov=$row3['data_e_hora'];
@@ -179,9 +179,9 @@ header("Content-type: text/html; charset=utf-8");
                 if($autor=='003535' || $autor=='003427'){
                   $autor = 'EQUIPE TI';
                 }else{
-                  $sql4="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor'; ";
-                  $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-                  $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+                  $sql4="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor'; ";
+                  $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+                  $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
                     $autor=$row4['nome'];
                 }
 

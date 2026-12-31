@@ -8,7 +8,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -43,10 +43,10 @@ header("Content-type: text/html; charset=utf-8");
 $diaEncerramento = 5; // padrão de segurança: sexta-feira
 $horarioEncerramento = 15; // padrão de segurança: 15h
 $sqlHorario = "SELECT dia_encerramento, hora_encerramento FROM tbconfiguracao_escala_tecnicos ORDER BY id DESC LIMIT 1";
-$resultadoHorario = mysqli_query($conn, $sqlHorario);
+$resultadoHorario = app_query($conn, $sqlHorario);
 
-if ($resultadoHorario && mysqli_num_rows($resultadoHorario) > 0) {
-  $linhaHorario = mysqli_fetch_assoc($resultadoHorario);
+if ($resultadoHorario && app_num_rows($resultadoHorario) > 0) {
+  $linhaHorario = app_fetch_assoc($resultadoHorario);
   $diaTabela = (int)$linhaHorario['dia_encerramento'];
   $horaTabela = (int)$linhaHorario['hora_encerramento'];
 

@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -9,7 +9,7 @@ $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -136,17 +136,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $resultadoConversao = converterCoordenadasParaEndereco($latitude, $longitude, $accessToken);
 
     if (isset($resultadoConversao['endereco']) && $salvar == '1' && $idtbtoaqui != '') {
-        $endereco = mysql_real_escape_string($resultadoConversao['endereco']);
-        $idtbtoaqui = mysql_real_escape_string($idtbtoaqui);
+        $endereco = app_escape_string($resultadoConversao['endereco']);
+        $idtbtoaqui = app_escape_string($idtbtoaqui);
         $sqlUpdate = "UPDATE bdfrota.tbtoaqui SET endereco = '$endereco' WHERE idtbtoaqui = '$idtbtoaqui'";
-        $resultadoUpdate = mysql_query($sqlUpdate);
+        $resultadoUpdate = app_query($sqlUpdate);
 
         if ($resultadoUpdate) {
             $hoje = date('Y-m-d H:i:s');
             enviarlog($hoje, 'converteu latitude longitude to aqui', '2', $matricula, $matricula, '', '');
             $mensagem = 'Endereço convertido e salvo no To Aqui selecionado.';
         } else {
-            $mensagem = 'Endereço convertido, mas não foi possível salvar: ' . mysql_error();
+            $mensagem = 'Endereço convertido, mas não foi possível salvar: ' . app_db_error();
         }
     }
 }
@@ -159,7 +159,7 @@ $sqlPendentes = "SELECT idtbtoaqui, matricula, motivo, obs, latitude, longitude,
                 AND (endereco IS NULL OR endereco = '')
                 ORDER BY data DESC, hora DESC
                 LIMIT 100";
-$resultadoPendentes = mysql_query($sqlPendentes) or die(mysql_error());
+$resultadoPendentes = app_query($sqlPendentes) or die(app_db_error());
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -229,7 +229,7 @@ $resultadoPendentes = mysql_query($sqlPendentes) or die(mysql_error());
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php while ($row = mysql_fetch_array($resultadoPendentes)) { ?>
+                                <?php while ($row = app_fetch_array($resultadoPendentes)) { ?>
                                     <tr>
                                         <td><?php echo $row['idtbtoaqui']; ?></td>
                                         <td><?php echo $row['matricula']; ?></td>

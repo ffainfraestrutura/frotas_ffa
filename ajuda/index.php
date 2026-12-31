@@ -1,446 +1,363 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-$filial = $_SESSION['filial'];
+require_once __DIR__ . '/../config/session.php';
 
-include "../conecta.php";
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = $_SESSION['matricula'] ?? '';
+$perfil = $_SESSION['perfil'] ?? null;
+$filial = $_SESSION['filial'] ?? '';
+
+if ($perfil === null || $perfil === '') {
+    echo "<script>alert('Você deve logar para ter acesso');window.location='../index.php';</script>";
+    exit;
+}
+
+require_once __DIR__ . '/../config/database.php';
 header("Content-type: text/html; charset=utf-8");
 
-$nivel_acesso = $_SESSION["perfil"];
-
-// Verificar se há busca
-$busca = isset($_GET['busca']) ? trim($_GET['busca']) : '';
-$filtro_nivel = isset($_GET['nivel']) ? intval($_GET['nivel']) : '';
-
-// Construir a query base
-$sql = "SELECT * FROM bdfrota.tbajuda WHERE nivel_acesso <= " . intval($nivel_acesso);
-
-// Adicionar filtros se existirem
-if (!empty($busca)) {
-    $busca_escaped = mysqli_real_escape_string($conexao, $busca);
-    $sql .= " AND (titulo LIKE '%$busca_escaped%' OR descricao LIKE '%$busca_escaped%')";
-}
-
-// if ($filtro_nivel !== '' && is_numeric($filtro_nivel)) {
-//     $sql .= " AND nivel_acesso = " . intval($filtro_nivel);
-// }
-
-$sql .= " ORDER BY nivel_acesso DESC";
-
-$resultado = mysql_query($sql) or die(mysql_error());
-
-// Converter o resultado para um array
-$manuais = [];
-if (mysql_num_rows($resultado) > 0) {
-    while ($row = mysql_fetch_assoc($resultado)) {
-        $manuais[] = $row;
+function normalizarTextoManual($valor)
+{
+    if ($valor === null) {
+        return '';
     }
+
+    $texto = (string) $valor;
+
+    // Se já for UTF-8 válido, não converte novamente.
+    if (mb_check_encoding($texto, 'UTF-8')) {
+        return $texto;
+    }
+
+    // Caso contrário, tenta converter de Windows-1252.
+    return mb_convert_encoding($texto, 'UTF-8', 'Windows-1252');
 }
 
-// Níveis para o filtro
+$nivel_acesso = (int)$perfil;
+$busca = isset($_GET['busca']) ? trim((string)$_GET['busca']) : '';
+$filtro_nivel = (isset($_GET['nivel']) && $_GET['nivel'] !== '') ? (int)$_GET['nivel'] : null;
+
+$sql = 'SELECT * FROM bdfrota.tbajuda WHERE nivel_acesso <= :nivel_acesso';
+if ($filtro_nivel !== null && $filtro_nivel <= $nivel_acesso) {
+    $sql .= ' AND nivel_acesso = :filtro_nivel';
+} else {
+    $filtro_nivel = null;
+}
+if ($busca !== '') {
+    $sql .= ' AND (titulo LIKE :busca_titulo OR descricao LIKE :busca_descricao)';
+}
+$sql .= ' ORDER BY nivel_acesso DESC, titulo ASC';
+
+$pdo = app_db('FROTAS');
+$stmt = app_prepare_strict($pdo, $sql);
+$stmt->bindValue(':nivel_acesso', $nivel_acesso, PDO::PARAM_INT);
+if ($filtro_nivel !== null) {
+    $stmt->bindValue(':filtro_nivel', $filtro_nivel, PDO::PARAM_INT);
+}
+if ($busca !== '') {
+    $termoBusca = '%' . $busca . '%';
+    $stmt->bindValue(':busca_titulo', $termoBusca, PDO::PARAM_STR);
+    $stmt->bindValue(':busca_descricao', $termoBusca, PDO::PARAM_STR);
+}
+app_stmt_execute($stmt);
+$manuais = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
 $niveis = [
     0 => 'Técnico',
-    1 => 'Supervisor', 
+    1 => 'Supervisor',
     2 => 'Coordenador',
     3 => 'Gerente',
-    4 => 'Frota'
+    4 => 'Frota',
 ];
+
+$nomeUsuarioExibicao = normalizarTextoManual($nome);
 ?>
 
 <!DOCTYPE html>
 <html lang="pt-br">
 
 <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="description" content="FFA" />
-    <meta name="author" content="FFA" />
-    <link rel="icon" type="image/png" href="../src/images/favicon.png" />
-    <title>Portal FFA</title>
-    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist-style.css" rel="stylesheet" />
-    <link href="../src/css/styles.css" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
-    <style>
-        .cards-container {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
-            padding: 20px 0;
-        }
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Manuais de Ajuda" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_asset_url('images/favicon.png'), ENT_QUOTES, 'UTF-8') ?>" />
+  <title>Manuais de Ajuda | Portal FFA</title>
+  <link href="<?= htmlspecialchars(app_asset_url('css/styles.css'), ENT_QUOTES, 'UTF-8') ?>" rel="stylesheet" />
+  <script src="<?= htmlspecialchars(app_required_url('FONTAWESOME_JS_URL'), ENT_QUOTES, 'UTF-8') ?>" crossorigin="anonymous"></script>
 
-        .card-manual {
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            transition: 0.3s;
-            border: 1px solid #ddd;
-            display: flex;
-            flex-direction: column;
-        }
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      overflow-x: hidden;
+    }
 
-        /* Responsividade com Grid */
-        @media (max-width: 1200px) {
-            .cards-container {
-                grid-template-columns: repeat(3, 1fr);
-            }
-        }
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
 
-        @media (max-width: 992px) {
-            .cards-container {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
+    .page-wrapper {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
 
-        @media (max-width: 576px) {
-            .cards-container {
-                grid-template-columns: 1fr;
-            }
-        }
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
 
-        .card-manual:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-        }
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
 
-        /* Estilos para a barra de busca */
-        .busca-container {
-            background: #fff;
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
 
-        .form-busca {
-            display: flex;
-            gap: 15px;
-            align-items: flex-end;
-            flex-wrap: wrap;
-        }
+    .manual-card {
+      width: 100%;
+      height: 100%;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
 
-        .form-group {
-            flex: 1;
-            min-width: 200px;
-        }
+    .manual-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.09);
+    }
 
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 600;
-            color: #495057;
-            font-size: 0.9rem;
-        }
+    .manual-desc {
+      color: #64748b;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
 
-        .form-control {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            font-size: 0.9rem;
-            transition: border-color 0.15s;
-        }
+    .form-label {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
 
-        .form-control:focus {
-            border-color: #80bdff;
-            outline: 0;
-            box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
-        }
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.9rem;
+    }
 
-        .btn-buscar {
-            background-color: #007bff;
-            color: white;
-            border: none;
-            padding: 8px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: background-color 0.15s;
-        }
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
 
-        .btn-buscar:hover {
-            background-color: #0056b3;
-        }
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
 
-        .btn-limpar {
-            background-color: #6c757d;
-            color: white;
-            border: none;
-            padding: 8px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: background-color 0.15s;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        .btn-limpar:hover {
-            background-color: #545b62;
-            color: white;
-            text-decoration: none;
-        }
-
-        .resultado-info {
-            margin-top: 10px;
-            color: #6c757d;
-            font-size: 0.9rem;
-        }
-
-        .sem-manuais {
-            text-align: center;
-            padding: 40px;
-            color: #666;
-            font-size: 1.1rem;
-            width: 100%;
-            grid-column: 1 / -1;
-        }
-
-        .acoes-busca {
-            display: flex;
-            gap: 10px;
-        }
-
-        @media (max-width: 768px) {
-            .form-busca {
-                flex-direction: column;
-            }
-            
-            .form-group {
-                min-width: 100%;
-            }
-            
-            .acoes-busca {
-                width: 100%;
-                justify-content: flex-start;
-            }
-        }
-    </style>
+      .filter-actions .btn {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
 
 <body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
 
-    <?php include "../menu.php"; ?>
+  <?php include "../menu.php"; ?>
 
-    <div id="layoutSidenav_content">
-        <main style="width: 100%;">
-            <div class="container-fluid px-4" style="width: 100%;">
-                <h1 class="h1 pt-2 pb-2">Manuais de Ajuda ao Sistema de Frota</h1>
-                
-                <!-- Barra de Busca -->
-                <div class="busca-container">
-                    <form method="GET" class="form-busca">
-                        <div class="form-group">
-                            <label for="busca">Buscar por título ou descrição:</label>
-                            <input type="text" 
-                                   id="busca" 
-                                   name="busca" 
-                                   class="form-control" 
-                                   placeholder="Digite para buscar..."
-                                   value="<?php echo htmlspecialchars($busca); ?>">
-                        </div>
-                        
-                        <!-- <div class="form-group">
-                            <label for="nivel">Filtrar por nível:</label>
-                            <select id="nivel" name="nivel" class="form-control">
-                                <option value="">Todos os níveis</option>
-                                <?php foreach ($niveis as $valor => $nome): 
-                                    if ($valor <= $nivel_acesso): ?>
-                                    <option value="<?php echo $valor; ?>" 
-                                            <?php echo ($filtro_nivel == $valor) ? 'selected' : ''; ?>>
-                                        <?php echo $nome; ?>
-                                    </option>
-                                    <?php endif; ?>
-                                <?php endforeach; ?>
-                            </select>
-                        </div> -->
-                        
-                        <div class="acoes-busca">
-                            <button type="submit" class="btn-buscar">
-                                <i class="fas fa-search"></i> Buscar
-                            </button>
-                            <a href="?" class="btn-limpar">
-                                <i class="fas fa-times"></i> Limpar
-                            </a>
-                        </div>
-                    </form>
-                    
-                    <?php if (!empty($busca) || $filtro_nivel !== ''): ?>
-                        <div class="resultado-info">
-                            <i class="fas fa-info-circle"></i>
-                            <?php 
-                                $filtros = [];
-                                if (!empty($busca)) {
-                                    $filtros[] = "busca: \"$busca\"";
-                                }
-                                if ($filtro_nivel !== '' && isset($niveis[$filtro_nivel])) {
-                                    $filtros[] = "nível: " . $niveis[$filtro_nivel];
-                                }
-                                echo "Filtrando por: " . implode(" e ", $filtros);
-                            ?>
-                            • <?php echo count($manuais); ?> manual(is) encontrado(s)
-                        </div>
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
+
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-book-open me-2"></i>Manuais de Ajuda ao Sistema de Frota
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Consulte guias e documentos disponíveis para o seu perfil de acesso.
+              </p>
+            </div>
+            <div>
+              <span class="badge bg-light text-dark px-3 py-2 rounded-pill shadow-sm">
+                <i class="fas fa-book text-primary me-1"></i>
+                <?= count($manuais) ?> manual(is)
+              </span>
+            </div>
+          </div>
+
+          <!-- Card de Busca e Filtros -->
+          <div class="card card-custom mb-3 mb-md-4">
+            <div class="card-body p-3 p-md-4">
+              <form method="GET" class="row g-3 align-items-end">
+                <div class="col-12 col-md-7 col-lg-8">
+                  <label class="form-label" for="busca">Buscar por título ou descrição</label>
+                  <input type="text"
+                         id="busca"
+                         name="busca"
+                         class="form-control mobile-touch-input"
+                         placeholder="Digite para buscar..."
+                         value="<?= htmlspecialchars($busca, ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+
+                <div class="col-12 col-md-5 col-lg-4">
+                  <div class="d-flex flex-column flex-sm-row gap-2 filter-actions">
+                    <button type="submit" class="btn btn-primary mobile-touch-btn px-3 flex-fill">
+                      <i class="fas fa-search"></i> Buscar
+                    </button>
+                    <a href="?" class="btn btn-outline-secondary mobile-touch-btn px-3 flex-fill">
+                      <i class="fas fa-times"></i> Limpar
+                    </a>
+                  </div>
+                </div>
+              </form>
+
+              <?php if ($busca !== '' || $filtro_nivel !== null): ?>
+                <?php
+                $filtrosAtivos = [];
+                if ($busca !== '') {
+                    $filtrosAtivos[] = 'busca: "' . htmlspecialchars($busca, ENT_QUOTES, 'UTF-8') . '"';
+                }
+                if ($filtro_nivel !== null && isset($niveis[$filtro_nivel])) {
+                    $filtrosAtivos[] = 'nível: ' . htmlspecialchars($niveis[$filtro_nivel], ENT_QUOTES, 'UTF-8');
+                }
+                ?>
+                <div class="mt-3 pt-2 border-top small text-muted">
+                  <i class="fas fa-info-circle me-1"></i>
+                  Filtrando por <?= implode(' e ', $filtrosAtivos) ?> &mdash;
+                  <strong><?= count($manuais) ?></strong> manual(is) encontrado(s).
+                </div>
+              <?php endif; ?>
+            </div>
+          </div>
+
+          <!-- Cards de Manuais -->
+          <div class="row g-3 g-md-4">
+            <?php if (empty($manuais)): ?>
+              <div class="col-12">
+                <div class="card card-custom">
+                  <div class="card-body p-5 text-center text-muted">
+                    <i class="fas fa-book fa-3x mb-3 opacity-50"></i>
+                    <p class="mb-3 fw-medium">
+                      <?php if ($busca !== '' || $filtro_nivel !== null): ?>
+                        Nenhum manual encontrado com os filtros aplicados.
+                      <?php else: ?>
+                        Nenhum manual disponível para o seu nível de acesso.
+                      <?php endif; ?>
+                    </p>
+                    <?php if ($busca !== '' || $filtro_nivel !== null): ?>
+                      <a href="?" class="btn btn-secondary mobile-touch-btn px-4">
+                        <i class="fas fa-times"></i> Limpar filtros
+                      </a>
                     <?php endif; ?>
+                  </div>
                 </div>
+              </div>
+            <?php else: ?>
+              <?php foreach ($manuais as $manual): ?>
+                <?php
+                $titulo = htmlspecialchars(normalizarTextoManual($manual['titulo'] ?? 'Sem título'), ENT_QUOTES, 'UTF-8');
+                $descricao = htmlspecialchars(normalizarTextoManual($manual['descricao'] ?? 'Sem descrição'), ENT_QUOTES, 'UTF-8');
+                $urlPdfRaw = trim((string)($manual['url_pdf'] ?? ''));
+                $urlPdfResolvida = ($urlPdfRaw !== '' && $urlPdfRaw !== '#' && !preg_match('~^https?://~i', $urlPdfRaw))
+                    ? app_document_url($urlPdfRaw)
+                    : $urlPdfRaw;
+                $temPdf = ($urlPdfResolvida !== '' && $urlPdfResolvida !== '#');
+                $urlPdfSafe = htmlspecialchars($urlPdfResolvida, ENT_QUOTES, 'UTF-8');
+                $nivel = isset($manual['nivel_acesso']) ? (int)$manual['nivel_acesso'] : 1;
+                $nivel_texto = htmlspecialchars($niveis[$nivel] ?? "Nível $nivel", ENT_QUOTES, 'UTF-8');
+                ?>
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+                  <div class="manual-card">
+                    <div class="card-body p-3 p-md-4 flex-grow-1 d-flex flex-column">
+                      <h3 class="h6 fw-bold text-dark mb-2"><?= $titulo ?></h3>
+                      <p class="manual-desc mb-3 flex-grow-1"><?= $descricao ?></p>
 
-                <div id="containertab">
-                    <div class="cards-container">
-                        <?php if (empty($manuais)): ?>
-                            <div class="sem-manuais">
-                                <i class="fas fa-book" style="font-size: 3rem; color: #ccc; margin-bottom: 15px;"></i>
-                                <p>
-                                    <?php if (!empty($busca) || $filtro_nivel !== ''): ?>
-                                        Nenhum manual encontrado com os filtros aplicados.
-                                    <?php else: ?>
-                                        Nenhum manual disponível para o seu nível de acesso.
-                                    <?php endif; ?>
-                                </p>
-                                <?php if (!empty($busca) || $filtro_nivel !== ''): ?>
-                                    <a href="?" class="btn-limpar" style="margin-top: 10px;">
-                                        <i class="fas fa-times"></i> Limpar filtros
-                                    </a>
-                                <?php endif; ?>
-                            </div>
-                        <?php else: ?>
-                            <?php foreach ($manuais as $manual): ?>
-                                <?php
-                                $titulo = htmlspecialchars($manual['titulo'] ?? 'Sem título');
-                                $descricao = htmlspecialchars($manual['descricao'] ?? 'Sem descrição');
-                                $url_pdf = $manual['url_pdf'];
-                                $nivel = $manual['nivel_acesso'] ?? 1;
-                                $nivel_texto = $niveis[$nivel] ?? "Nível $nivel";
-                                ?>
+                      <div class="mb-2">
+                        <span class="badge bg-light text-dark border px-2 py-1 small">
+                          <i class="fas fa-user-shield me-1 text-primary"></i><?= $nivel_texto ?>
+                        </span>
+                      </div>
 
-                                <div class="card-manual">
-                                    <div class="card-content" style="
-                                                flex-grow: 1;
-                                                padding: 20px;
-                                            ">
-                                        <h3 style="
-                                                    margin: 0 0 12px 0;
-                                                    font-size: 1rem;
-                                                    font-weight: 600;
-                                                    color: #333;
-                                                ">
-                                            <?php echo $titulo; ?>
-                                        </h3>
-
-                                        <p style="
-                                                margin-bottom: 16px;
-                                                color: #666;
-                                                font-size: 0.875rem;
-                                                line-height: 1.5;
-                                                display: -webkit-box;
-                                                -webkit-line-clamp: 3;
-                                                -webkit-box-orient: vertical;
-                                                overflow: hidden;
-                                                text-overflow: ellipsis;
-                                            ">
-                                            <?php echo $descricao; ?>
-                                        </p>
-
-                                        <div style="
-                                                    display: flex;
-                                                    align-items: center;
-                                                    margin-bottom: 16px;
-                                                    padding: 4px 8px;
-                                                    background-color: #f8f9fa;
-                                                    border-radius: 4px;
-                                                    font-size: 0.7rem;
-                                                    color: #495057;
-                                                ">
-                                            <i class="fas fa-user-shield" style="margin-right: 6px;"></i>
-                                            <?php echo $nivel_texto; ?>
-                                        </div>
-
-                                        <?php if (!empty($url_pdf) && $url_pdf != '#'): ?>
-                                            <div style="
-                                                            display: flex;
-                                                            align-items: center;
-                                                            margin-top: 12px;
-                                                            padding: 8px 12px;
-                                                            background-color: #f8f9fa;
-                                                            border-radius: 6px;
-                                                            border: 1px solid #e9ecef;
-                                                        ">
-                                                <i class="fas fa-file-pdf" style="
-                                                            margin-right: 8px;
-                                                            color: #dc3545;
-                                                        "></i>
-                                                <span style="
-                                                                font-size: 0.7rem;
-                                                                color: #495057;
-                                                            ">
-                                                    Documento PDF disponível
-                                                </span>
-                                            </div>
-                                        <?php endif; ?>
-                                    </div>
-
-                                    <div class="card-actions" style="
-                                                    padding: 16px 20px;
-                                                    border-top: 1px solid #e0e0e0;
-                                                    background-color: #f8f9fa;
-                                                ">
-                                        <?php if (!empty($url_pdf) && $url_pdf != '#'): ?>
-                                            <a href="<?php echo $url_pdf; ?>" target="_blank" class="btn-pdf" style="
-                                                        display: inline-flex;
-                                                        align-items: center;
-                                                        justify-content: center;
-                                                        width: 100%;
-                                                        padding: 8px 16px;
-                                                        background-color: #007bff;
-                                                        color: white;
-                                                        text-decoration: none;
-                                                        border-radius: 4px;
-                                                        font-size: 0.85rem;
-                                                        font-weight: 500;
-                                                        transition: background-color 0.2s;
-                                                        border: none;
-                                                        cursor: pointer;
-                                                " onmouseover="this.style.backgroundColor='#0056b3'"
-                                                onmouseout="this.style.backgroundColor='#007bff'">
-                                                <i class="fas fa-external-link-alt" style="margin-right: 8px;"></i>
-                                                Abrir PDF
-                                            </a>
-                                        <?php else: ?>
-                                            <span style="
-                                                        display: block;
-                                                        width: 100%;
-                                                        text-align: center;
-                                                        font-size: 0.75rem;
-                                                        color: #6c757d;
-                                                        font-style: italic;
-                                                    ">
-                                                Sem documento disponível
-                                            </span>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
+                      <?php if ($temPdf): ?>
+                        <div class="d-flex align-items-center small text-secondary bg-light border rounded px-2 py-1 mt-1">
+                          <i class="fas fa-file-pdf text-danger me-2"></i>
+                          <span>Documento PDF disponível</span>
+                        </div>
+                      <?php endif; ?>
                     </div>
-                </div>
-            </div>
-        </main>
 
-        <footer class="py-4 bg-light mt-auto">
-            <div class="container-fluid px-4">
-                <div class="d-flex align-items-center justify-content-between small">
-                    <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
+                    <div class="px-3 py-3 bg-light border-top" style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                      <?php if ($temPdf): ?>
+                        <a href="<?= $urlPdfSafe ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary mobile-touch-btn w-100">
+                          <i class="fas fa-external-link-alt"></i>
+                          <span>Abrir PDF</span>
+                        </a>
+                      <?php else: ?>
+                        <div class="text-center small text-muted fst-italic py-2">
+                          Sem documento disponível
+                        </div>
+                      <?php endif; ?>
+                    </div>
+                  </div>
                 </div>
-            </div>
-        </footer>
-    </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"
-        crossorigin="anonymous"></script>
-    <script src="../src/js/scripts.js"></script>
+        </div>
+      </div>
+    </main>
+
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="<?= htmlspecialchars(app_required_url('BOOTSTRAP_JS_URL'), ENT_QUOTES, 'UTF-8') ?>"
+      crossorigin="anonymous"></script>
+  <script src="<?= htmlspecialchars(app_asset_url('js/scripts.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 
 </html>

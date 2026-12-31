@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 $perfil = isset($_SESSION['perfil']) ? (string) $_SESSION['perfil'] : '';
 if ($perfil !== '4') {
@@ -9,26 +9,10 @@ if ($perfil !== '4') {
 }
 
 include 'conecta.php';
+require_once __DIR__ . '/config/queries.php';
 header('Content-type: text/html; charset=utf-8');
 
-$sql = "SELECT p.idtbpedidosgerente AS id_pedido,
-               p.matricula,
-               p.valor,
-               p.justificativa,
-               p.data,
-               p.flag,
-               COALESCE(f.nome, p.matricula) AS solicitante
-          FROM bdfrota.tbpedidosgerente p
-     LEFT JOIN bdaniel.tbfuncionario f ON f.matricula = p.matricula
-         WHERE p.flag IN (1, 2)
-      ORDER BY p.data DESC";
-
-$resultado = mysql_query($sql) or die(mysql_error());
-$historicoPedidos = array();
-while ($row = mysql_fetch_assoc($resultado)) {
-    $historicoPedidos[] = $row;
-}
-
+$historicoPedidos = app_query_historico_pedidos_frota(app_db('FROTAS'));
 $historicoTitulo = 'Histórico de Pedidos - Frota';
 $historicoBaseUrl = '';
 $historicoBaseDir = __DIR__ . '/';

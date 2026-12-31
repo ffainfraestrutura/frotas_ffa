@@ -1,6 +1,6 @@
 <?php
 
-include_once '../conecta.php';
+include_once __DIR__ . '/../conecta.php';
 
 function buscarCartaoTicketLog($placa)
 {
@@ -145,50 +145,49 @@ function removerSaldoTicketLog($placa, $valor)
 
 function inserirSaldoValeCard($placa, $valor)
 {
-$curl = curl_init();
-curl_setopt_array($curl, [
-    CURLOPT_URL => 'https://kissapi.valecard.com.br/core/services/frotaCliente/alterarLimiteveiculo',
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_POST => true,
-    CURLOPT_HTTPHEADER => [
-        'Content-Type: application/json',
-        'Authorization: Basic NTI0MDczQHdlYlNlcnZpY2U6MDY5NDc='
-    ],
-    CURLOPT_POSTFIELDS => json_encode([     // ✅ JSON correto
-        "contratoCliente" => "524073",
-        "veiculoId" => null,
-        "placa" => $placa,
-        "numeroCartao" => null,
-        "valorAlteracao" => (float)$valor,   // ✅ float
-        "tipoAlteracao" => "adicionar",
-        "periodo" => "atual",
-        "motivo" => "Sistema Combustivel",
-        "modulo" => "abastecimento"
-    ]),
-    CURLOPT_TIMEOUT => 30,
-    CURLOPT_CONNECTTIMEOUT => 25
-]);
+    $curl = curl_init();
+    curl_setopt_array($curl, [
+        CURLOPT_URL => 'https://kissapi.valecard.com.br/core/services/frotaCliente/alterarLimiteveiculo',
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'Authorization: Basic NTI0MDczQHdlYlNlcnZpY2U6MDY5NDc='
+        ],
+        CURLOPT_POSTFIELDS => json_encode([     // ✅ JSON correto
+            "contratoCliente" => "524073",
+            "veiculoId" => null,
+            "placa" => $placa,
+            "numeroCartao" => null,
+            "valorAlteracao" => (float)$valor,   // ✅ float
+            "tipoAlteracao" => "adicionar",
+            "periodo" => "atual",
+            "motivo" => "Sistema Combustivel",
+            "modulo" => "abastecimento"
+        ]),
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_CONNECTTIMEOUT => 25
+    ]);
 
-$response = curl_exec($curl);
-$httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-$erro = curl_error($curl);
+    $response = curl_exec($curl);
+    $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $erro = curl_error($curl);
 
-curl_close($curl);  // ✅ Sempre fechar
+    curl_close($curl);  // ✅ Sempre fechar
 
-// ✅ Resultado completo
-echo "HTTP Code: $httpCode\n";
-echo "Erro cURL: " . ($erro ?: 'Nenhum') . "\n";
-echo "Resposta: " . $response . "\n";
-echo $placa;
-echo (" - " . $valor);
+    // ✅ Resultado completo
+    echo "HTTP Code: $httpCode\n";
+    echo "Erro cURL: " . ($erro ?: 'Nenhum') . "\n";
+    echo "Resposta: " . $response . "\n";
+    echo $placa;
+    echo (" - " . $valor);
 
-if (!$erro && $httpCode === 200) {
-    $result = json_decode($response);
-    return true;
-} else {    
-    return false;
-}
-   
+    if (!$erro && $httpCode === 200) {
+        $result = json_decode($response);
+        return true;
+    } else {
+        return false;
+    }
 }
 function removerSaldoValeCard($placa, $valor)
 {
@@ -232,19 +231,10 @@ function removerSaldoValeCard($placa, $valor)
 
 function inserirSaldo($codemptec, $placa, $valor)
 {
-    if ($codemptec == 2) {
-        return inserirSaldoValeCard($placa, $valor);
-    } else {
-        return inserirSaldoTicketLog($placa, $valor);
-    }
+    return inserirSaldoTicketLog($placa, $valor);
 }
 
 function removerSaldo($codemptec, $placa, $valor)
 {
-    if ($codemptec == 2) {
-        return removerSaldoValeCard($placa, $valor);
-    } else {
-        return removerSaldoTicketLog($placa, $valor);
-    }
+    return removerSaldoTicketLog($placa, $valor);
 }
-?>

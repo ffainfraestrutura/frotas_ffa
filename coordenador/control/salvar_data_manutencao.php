@@ -19,9 +19,9 @@ if (!$placa || !$faixa_km || !$data) {
 }
 
 // Sanitiza��o
-$placa = mysqli_real_escape_string($conn, $placa);
-$faixa_km = mysqli_real_escape_string($conn, $faixa_km);
-$data = mysqli_real_escape_string($conn, $data);
+$placa = app_escape_string($conn, $placa);
+$faixa_km = app_escape_string($conn, $faixa_km);
+$data = app_escape_string($conn, $data);
 
 // Verifica se j� existe registro
 $sql_check = "
@@ -31,9 +31,9 @@ $sql_check = "
     AND faixa_km = '$faixa_km'
 ";
 
-$result_check = mysqli_query($conn, $sql_check);
+$result_check = app_query($conn, $sql_check);
 
-if (mysqli_num_rows($result_check) > 0) {
+if (app_num_rows($result_check) > 0) {
     // UPDATE
     $sql = "
         UPDATE agendamento_manutencao 
@@ -51,7 +51,7 @@ if (mysqli_num_rows($result_check) > 0) {
 }
 
 // Executa
-if (mysqli_query($conn, $sql)) {
+if (app_query($conn, $sql)) {
     echo json_encode([
         "success" => true,
         "message" => "Data salva com sucesso"
@@ -60,6 +60,6 @@ if (mysqli_query($conn, $sql)) {
     echo json_encode([
         "success" => false,
         "message" => "Erro ao salvar",
-        "erro_sql" => mysqli_error($conn)
+        "erro_sql" => app_db_error($conn)
     ]);
 }

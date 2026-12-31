@@ -8,7 +8,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 // ====================================
 // CONFIGURAÇÕES DE VALORES MÍNIMOS
@@ -68,15 +68,15 @@ if(!isset($conexao) || !$conexao) {
       BUSCA TODOS OS COORDENADORES ATIVOS
   ============================== */
   $sql_coords = "SELECT c.idtbcoordenador, f.nome, f.matricula
-                FROM bdfrota.tbcoord c
-                INNER JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                FROM bdcorp.tbcoord c
+                INNER JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula
                 WHERE f.status = 'Ativo'
                 ORDER BY f.nome";
 
-  $result_coords = mysql_query($sql_coords);
+  $result_coords = app_query($sql_coords);
   
   if($result_coords) {
-    while($row_coord = mysql_fetch_array($result_coords)) {
+    while($row_coord = app_fetch_array($result_coords)) {
       $coordenadores[] = [
         'id' => $row_coord[0],
         'nome' => $row_coord[1],
@@ -90,16 +90,16 @@ if(!isset($conexao) || !$conexao) {
   ============================== */
   if($coordenador_filtro && $coordenador_filtro != 'TODOS') {
     $sql_sups = "SELECT s.idtbsupervisor, f.nome, f.matricula
-                 FROM bdfrota.tbsupervisor s
-                 INNER JOIN bdaniel.tbfuncionario f ON s.matricula = f.matricula
+                 FROM bdcorp.tbsupervisor s
+                 INNER JOIN bdcorp.tbfuncionario f ON s.matricula = f.matricula
                  WHERE s.idtbcoordenador = '$coordenador_filtro'
                  AND f.status = 'Ativo'
                  ORDER BY f.nome";
     
-    $result_sups = mysql_query($sql_sups);
+    $result_sups = app_query($sql_sups);
     
     if($result_sups) {
-      while($row_sup = mysql_fetch_array($result_sups)) {
+      while($row_sup = app_fetch_array($result_sups)) {
         $supervisores[] = [
           'id' => $row_sup[0],
           'nome' => $row_sup[1],
@@ -118,8 +118,8 @@ if(!isset($conexao) || !$conexao) {
     // Se TODOS, pega o último período disponível apenas para referência
     if($periodo_filtro == 'TODOS') {
       $sql_ultimo_periodo = "SELECT DATE(data) FROM bdfrota.tbsaldo WHERE DAYOFWEEK(data) = 2 ORDER BY data DESC LIMIT 1";
-      $result_ultimo = mysql_query($sql_ultimo_periodo);
-      if($row_ultimo = mysql_fetch_array($result_ultimo)) {
+      $result_ultimo = app_query($sql_ultimo_periodo);
+      if($row_ultimo = app_fetch_array($result_ultimo)) {
         $periodo_ref = $row_ultimo[0];
       } else {
         $periodo_ref = date('Y-m-d', strtotime('last monday'));
@@ -138,21 +138,21 @@ if(!isset($conexao) || !$conexao) {
     } else if($coordenador_filtro != 'TODOS' && !empty($coordenador_filtro)) {
       // Se tem coordenador mas não supervisor, busca todos supervisores do coordenador
       $filtro_supervisor = " AND u.idtbsupervisor IN (
-        SELECT idtbsupervisor FROM bdfrota.tbsupervisor WHERE idtbcoordenador = '$coordenador_filtro'
+        SELECT idtbsupervisor FROM bdcorp.tbsupervisor WHERE idtbcoordenador = '$coordenador_filtro'
       )";
     }
 
     // Busca técnicos
     $sql_tecnicos = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor, v.tipovel
-                     FROM bdfrota.tbusuario u
-                     INNER JOIN bdaniel.tbfuncionario f ON u.matricula = f.matricula
+                     FROM bdcorp.tbusuario u
+                     INNER JOIN bdcorp.tbfuncionario f ON u.matricula = f.matricula
                      LEFT JOIN bdfrota.tbveiculo v ON u.matricula = v.matcond
                      WHERE u.perfil = 0
                      AND f.status = 'Ativo'
                      $filtro_supervisor
                      ORDER BY f.nome";
 
-    $result_tecnicos = mysql_query($sql_tecnicos);
+    $result_tecnicos = app_query($sql_tecnicos);
 
     // Busca escalas
     $filtro_supervisor_escala = '';
@@ -160,7 +160,7 @@ if(!isset($conexao) || !$conexao) {
       $filtro_supervisor_escala = " AND u.idtbsupervisor = '$supervisor_filtro'";
     } else if($coordenador_filtro != 'TODOS' && !empty($coordenador_filtro)) {
       $filtro_supervisor_escala = " AND u.idtbsupervisor IN (
-        SELECT idtbsupervisor FROM bdfrota.tbsupervisor WHERE idtbcoordenador = '$coordenador_filtro'
+        SELECT idtbsupervisor FROM bdcorp.tbsupervisor WHERE idtbcoordenador = '$coordenador_filtro'
       )";
     }
     
@@ -176,16 +176,16 @@ if(!isset($conexao) || !$conexao) {
                     $filtro_periodo
                     AND matricula IN (
                         SELECT u.matricula
-                        FROM bdfrota.tbusuario u
+                        FROM bdcorp.tbusuario u
                         WHERE u.perfil = 0
                         $filtro_supervisor_escala
                     )";
 
-    $result_escalas = mysql_query($sql_escalas);
+    $result_escalas = app_query($sql_escalas);
     $escalas = [];
 
     if($result_escalas) {
-      while($row_escala = mysql_fetch_array($result_escalas)) {
+      while($row_escala = app_fetch_array($result_escalas)) {
         $mat = trim($row_escala['matricula']);
         $dia = $row_escala['dia'];
         $status = $row_escala['status'];
@@ -205,7 +205,7 @@ if(!isset($conexao) || !$conexao) {
 
     // Monta array de técnicos
     if($result_tecnicos) {
-      while($tecnico = mysql_fetch_array($result_tecnicos)) {
+      while($tecnico = app_fetch_array($result_tecnicos)) {
         $matricula_tec = trim($tecnico[0]);
         $nome_tecnico  = $tecnico[1];
         $id_supervisor = $tecnico[2];
@@ -215,12 +215,12 @@ if(!isset($conexao) || !$conexao) {
         $nome_supervisor = 'Sem supervisor';
         if($id_supervisor) {
           $sql_sup_nome = "SELECT f.nome
-                           FROM bdfrota.tbsupervisor s
-                           INNER JOIN bdaniel.tbfuncionario f ON s.matricula = f.matricula
+                           FROM bdcorp.tbsupervisor s
+                           INNER JOIN bdcorp.tbfuncionario f ON s.matricula = f.matricula
                            WHERE s.idtbsupervisor = $id_supervisor";
           
-          $result_sup_nome = mysql_query($sql_sup_nome);
-          if($row_sup = mysql_fetch_array($result_sup_nome)) {
+          $result_sup_nome = app_query($sql_sup_nome);
+          if($row_sup = app_fetch_array($result_sup_nome)) {
             $nome_supervisor = $row_sup[0];
           }
         }
@@ -229,13 +229,13 @@ if(!isset($conexao) || !$conexao) {
         $nome_coordenador = 'Sem coordenador';
         if($id_supervisor) {
           $sql_coord_nome = "SELECT f.nome
-                             FROM bdfrota.tbcoord c
-                             INNER JOIN bdfrota.tbsupervisor s ON c.idtbcoordenador = s.idtbcoordenador
-                             INNER JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                             FROM bdcorp.tbcoord c
+                             INNER JOIN bdcorp.tbsupervisor s ON c.idtbcoordenador = s.idtbcoordenador
+                             INNER JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula
                              WHERE s.idtbsupervisor = $id_supervisor";
           
-          $result_coord_nome = mysql_query($sql_coord_nome);
-          if($row_coord = mysql_fetch_array($result_coord_nome)) {
+          $result_coord_nome = app_query($sql_coord_nome);
+          if($row_coord = app_fetch_array($result_coord_nome)) {
             $nome_coordenador = $row_coord[0];
           }
         }
@@ -248,8 +248,8 @@ if(!isset($conexao) || !$conexao) {
                       AND ativo = 1 
                       AND statuscond = 'COM VEICULO VINCULADO'";
         
-        $result_placa = mysql_query($sql_placa);
-        if($row_placa = mysql_fetch_array($result_placa)) {
+        $result_placa = app_query($sql_placa);
+        if($row_placa = app_fetch_array($result_placa)) {
           if($row_placa[0]) {
             $placa = $row_placa[0];
           }
@@ -317,10 +317,10 @@ if(!isset($conexao) || !$conexao) {
                       ORDER BY data DESC
                       LIMIT 1";
         
-        $result_saldo = mysql_query($sql_saldo);
+        $result_saldo = app_query($sql_saldo);
         $valor_por_dia = 0;
         
-        if($row_saldo = mysql_fetch_array($result_saldo)) {
+        if($row_saldo = app_fetch_array($result_saldo)) {
           $valor_por_dia = floatval($row_saldo['sld']);
         }
         
@@ -467,10 +467,10 @@ if(!isset($conexao) || !$conexao) {
                                   FROM bdfrota.tbsaldo 
                                   WHERE DAYOFWEEK(data) = 2
                                   ORDER BY data DESC";
-                  $resultado_periodos = mysql_query($sql_periodos);
+                  $resultado_periodos = app_query($sql_periodos);
                   
                   if($resultado_periodos) {
-                    while ($row_periodo = mysql_fetch_array($resultado_periodos)) {
+                    while ($row_periodo = app_fetch_array($resultado_periodos)) {
                       $data_seg = $row_periodo[0];
                       
                       // Pula a semana atual se já foi listada

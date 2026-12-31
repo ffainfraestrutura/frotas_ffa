@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -24,18 +24,18 @@ $coordenador_filtro = isset($_POST['coordenador_filtro']) ? $_POST['coordenador_
 // Função para buscar informações do funcionário
 function infoFuncionario($conexao, $matricula)
 {
-    $sql = "SELECT * FROM bdaniel.tbfuncionario WHERE matricula='$matricula'";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+    $sql = "SELECT * FROM bdcorp.tbfuncionario WHERE matricula='$matricula'";
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
     return $row;
 }
 
 // Função para buscar informações do coordenador
 function infoCoordenador($conexao, $matricula)
 {
-    $sql = "SELECT * FROM bdfrota.tbcoord WHERE matricula='$matricula'";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+    $sql = "SELECT * FROM bdcorp.tbcoord WHERE matricula='$matricula'";
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
     return $row;
 }
 
@@ -50,7 +50,7 @@ function formatarStatus($status)
     }
 }
 
-if ($perfil == null){
+if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }
 
@@ -137,11 +137,11 @@ header("Content-type: text/html; charset=utf-8");
                                         <option value="">Todos os Coordenadores</option>
                                         <?php
                                         $sql_coords = "SELECT DISTINCT c.matricula, f.nome 
-                                                      FROM bdfrota.tbcoord c 
-                                                      JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula 
+                                                      FROM bdcorp.tbcoord c 
+                                                      JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula 
                                                       ORDER BY f.nome";
-                                        $result_coords = mysqli_query($con, $sql_coords);
-                                        while($coord = mysqli_fetch_assoc($result_coords)):
+                                        $result_coords = app_query($con, $sql_coords);
+                                        while($coord = app_fetch_assoc($result_coords)):
                                         ?>
                                         <option value="<?php echo $coord['matricula']; ?>" 
                                                 <?php echo $coordenador_filtro == $coord['matricula'] ? 'selected' : ''; ?>>
@@ -209,8 +209,8 @@ header("Content-type: text/html; charset=utf-8");
                                                 ELSE 'pendente'
                                               END as status_descricao
                                         FROM bdfrota.tbsaldo p 
-                                        JOIN bdaniel.tbfuncionario f ON p.matricula = f.matricula
-                                        LEFT JOIN bdaniel.tbfuncionario coord ON p.coordenador = coord.matricula
+                                        JOIN bdcorp.tbfuncionario f ON p.matricula = f.matricula
+                                        LEFT JOIN bdcorp.tbfuncionario coord ON p.coordenador = coord.matricula
                                         WHERE DATE(p.data) BETWEEN '$datai' AND '$dataf'";
                                 
                                 // Adicionar filtros
@@ -231,7 +231,7 @@ header("Content-type: text/html; charset=utf-8");
                                 
                                 $sql .= " ORDER BY p.data DESC";
                                 
-                                $stmt = mysqli_query($con, $sql) or die(mysqli_error($con));
+                                $stmt = app_query($con, $sql) or die(app_db_error($con));
                                 $total_pedidos = 0;
                                 $total_valor_pedido = 0;
                                 $total_valor_aprovado = 0;
@@ -239,7 +239,7 @@ header("Content-type: text/html; charset=utf-8");
                                 $total_aprovados = 0;
                                 $total_reprovados = 0;
 
-                                while($row = mysqli_fetch_assoc($stmt)) {
+                                while($row = app_fetch_assoc($stmt)) {
                                     $total_pedidos++;
                                     
                                     // Formatação de valores

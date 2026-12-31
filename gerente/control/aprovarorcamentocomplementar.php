@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -22,9 +22,9 @@ $valor_ant = $_POST["valor_ant"];
 $valor_ant = str_replace(".", "", $valor_ant);
 $valor_ant = str_replace(",", ".", $valor_ant);
 $valor_ant = number_format($valor_ant, 2, '.', '');
-$sql = "SELECT valor FROM bdfrota.tbgerente where matricula = '$matricula'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT valor FROM bdcorp.tbgerente where matricula = '$matricula'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $saldocoord = $row[0];
 
 if ($decisao == 2) {
@@ -36,13 +36,13 @@ if ($decisao == 2) {
     } else {
 
         $sql = "UPDATE bdfrota.tbpedidoscoord SET flag = $decisao where idtbpedidoscoord = $id";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $resultado = app_query($sql) or die(app_db_error());
 
-        $sql = "UPDATE bdfrota.tbcoord SET  valor = valor + $valor, totorccomp = totorccomp + $valor where matricula = '$matriculaf'";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $sql = "UPDATE bdcorp.tbcoord SET  valor = valor + $valor, totorccomp = totorccomp + $valor where matricula = '$matriculaf'";
+        $resultado = app_query($sql) or die(app_db_error());
 
-        $sql = "UPDATE bdfrota.tbgerente SET valor = valor - $valor where matricula = '$matricula'";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $sql = "UPDATE bdcorp.tbgerente SET valor = valor - $valor where matricula = '$matricula'";
+        $resultado = app_query($sql) or die(app_db_error());
 
         $acao = 'Aceitou or�amento extra';
         $flag = '2';
@@ -53,7 +53,7 @@ if ($decisao == 2) {
 
     $sql = "UPDATE bdfrota.tbpedidoscoord SET flag = $decisao where idtbpedidoscoord = $id";
 
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $resultado = app_query($sql) or die(app_db_error());
 
     $acao = 'N�o aceitou or�amento extra';
     $flag = '2';

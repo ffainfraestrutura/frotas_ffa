@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 
 
@@ -56,8 +56,8 @@ if ($matsup == 'ss') {
  $sql = "SELECT matricula, orcsemanal, kmproj, kmos, gps, sldcartao, totalextra, data, justificativa, valor, valorinserido, dataaceite, tipo_cota FROM bdfrota.tbcotaextraac where matsup = '$matsup' and dataaceite >= '$diai 00:00:00' and dataaceite <= '$diaf 23:39:59' order by data";
 }
 
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while ($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while ($row = app_fetch_array($resultado)){
 
         $mattec = $row[0];
         $orcsemanal = $row[1];
@@ -79,15 +79,15 @@ if ($matsup == 'ss') {
         }
 
         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $placa = $row2[0];
 
-        $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
-        $ccusto = utf8_encode($row2[1]);
+        $ccusto = ($row2[1]);
 
                   $html .="<tr>
                 <td>$mattec</td>

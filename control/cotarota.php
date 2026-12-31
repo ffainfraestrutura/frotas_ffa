@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -24,15 +24,15 @@ $destino2 = $_POST["destino2"];
 $matricula = $_POST["matsup"];
 
 $sql = "INSERT INTO bdfrota.tbcotarotasup (matricula, matsup, data, kms, valor, justsup, origem, destino1, destino2) VALUES ('$matriculaf', '$matricula', '$hoje', '$kms', '$valor', '$justsup', '$origem', '$destino1', '$destino2')";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 
 
 $acao = 'Criou cota rota';
 $flag = '2';
 $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, '', $valor);
 
-echo"<script language='javascript' type='text/javascript'>alert('Rota criada com sucesso');window.location=\"../aaprovarcota.php\"</script>";
+echo"<script language='javascript' type='text/javascript'>alert('Rota criada com sucesso');window.location=\"../calculorotasup.php\"</script>";
 
         
 ?>

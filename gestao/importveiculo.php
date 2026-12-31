@@ -8,14 +8,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo= $_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -77,7 +77,7 @@ header("Content-type: text/html; charset=utf-8");
 
         <!-- div do formulario 
         <div style="width: 80%;">
-          <form method="post" action="./control/importarveiculo-old.php" enctype="multipart/form-data" style="width: 90%;" class="pb-5 mb-5 m-auto">
+          <form method="post" action="./control/importarveiculo.php" enctype="multipart/form-data" style="width: 90%;" class="pb-5 mb-5 m-auto">
 
             --><!--<div class="col-md-12 d-flex justify-content-start">
                div tag propriedade 
@@ -98,11 +98,11 @@ header("Content-type: text/html; charset=utf-8");
                   <option value=" "> </option>
                   <?php 
                     $sql = "SELECT idtbfornecedor, fantasia FROM bdfrota.tbfornecedor WHERE tipo='4' AND status='1'";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
                     
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                       $idtbfornecedor = $row['idtbfornecedor'];
-                      $fantasia = utf8_encode($row['fantasia']);
+                      $fantasia = ($row['fantasia']);
 
                       print "<option value='$idtbfornecedor'> $fantasia </option>";
                     }

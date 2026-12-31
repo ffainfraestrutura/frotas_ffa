@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil == '0' || $perfil=='1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -154,14 +154,14 @@ header("Content-type: text/html; charset=utf-8");
         //print $placaveic;
         //print $placacorreta;
         //PEGANDO INFORMAÇÕES EM OUTRAS TABELAS
-        //$sql1 = "SELECT a.nome, a.matricula, b.id_colaborador, a.cpf, c.numcnh, c.categoria, max(c.validade) as validade FROM bdaniel.tbfuncionario a, bdfrota.tbcarrosxcolaborador b, bdfrota.tbcnh c WHERE b.ds_placa= '$placacorreta' AND a.matricula = b.id_colaborador;";
+        //$sql1 = "SELECT a.nome, a.matricula, b.id_colaborador, a.cpf, c.numcnh, c.categoria, max(c.validade) as validade FROM bdcorp.tbfuncionario a, bdfrota.tbcarrosxcolaborador b, bdfrota.tbcnh c WHERE b.ds_placa= '$placacorreta' AND a.matricula = b.id_colaborador;";
 
         //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA
         $sql1 = "SELECT nome, matricula, cpf, cnh, categoriacnh, validadecnh FROM bdfrota.tbvistoria WHERE placa= '$placacorreta';";
         
-        $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+        $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+        while($row = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
           $nome = $row['nome'];
           $matricula = $row['matricula'];
           $cpf = $row['cpf'];
@@ -212,13 +212,13 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA
         $sql2 = "SELECT placa, modelo, anofabricacao, unidade, centrocusto FROM bdfrota.tbvistoria WHERE placa= '$placacorreta';";
         
-        $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
+        $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
+        while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
           $placa = $row['placa'];
           $modelo = $row['modelo'];
           $anofabricacao = $row['anofabricacao'];
-          $unidade = utf8_encode($row['unidade']);
+          $unidade = ($row['unidade']);
           $centrocusto = $row['centrocusto'];
         }
 
@@ -257,17 +257,17 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA 
         $sql2 = "SELECT tipo, vistoriador, datavistoria, estado, avaria, hodometro, niveltanque, observacao FROM bdfrota.tbvistoria WHERE placa= '$placacorreta';";
         
-        $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
+        $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
-          $tipo = utf8_encode($row['tipo']);
-          $vistoriador = utf8_encode($row['vistoriador']);
+        while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
+          $tipo = ($row['tipo']);
+          $vistoriador = ($row['vistoriador']);
           $datavistoria = $row['datavistoria'];
-          $estado = utf8_encode($row['estado']);
+          $estado = ($row['estado']);
           $avaria = $row['avaria'];
           $hodometro = $row['hodometro'];
           $niveltanque = $row['niveltanque'];
-          $observacao = utf8_encode($row['observacao']);
+          $observacao = ($row['observacao']);
 
           $datavistoria1 = explode("-",$datavistoria);
           $datavistoriareal = $datavistoria1[2] . "/" .$datavistoria1[1] . "/" .$datavistoria1[0];  
@@ -318,9 +318,9 @@ header("Content-type: text/html; charset=utf-8");
         //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIA
         $sql3 = "SELECT documentacao, drenagem, consplaca, alarme, conscabine, luzespainel, combustivel, arrefecimento, rodoar, mtcxdf, eletrica, baloesdear, macaco, alternador, carroceria, pneus, freios, niveloleo, pressaooleo, pressaopneu, direcao, tacografo FROM bdfrota.tbvistoria WHERE placa= '$placacorreta';";
         
-        $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+        $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-        while($row = mysqli_fetch_array($resultado3, MYSQLI_ASSOC)){
+        while($row = app_fetch_array($resultado3, PDO::FETCH_ASSOC)){
           $documentacao = $row['documentacao'];
           $drenagem = $row['drenagem'];
           $consplaca = $row['consplaca'];
@@ -452,9 +452,9 @@ header("Content-type: text/html; charset=utf-8");
           //PEGANDO INFORMAÇÕES NA BDFROTA.TBVISTORIAFOTOS PELA PLACA
           $sql4 = "SELECT placa, frontal, traseira, direita, esquerda, bateria, selfie, gps, extra1, extra2, extra3, extra4, extra5 FROM bdfrota.tbvistoriafotos WHERE placa= '$placacorreta';";
 
-          $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
+          $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
 
-          while($row = mysqli_fetch_array($resultado4, MYSQLI_ASSOC)){
+          while($row = app_fetch_array($resultado4, PDO::FETCH_ASSOC)){
             $placa = $row['placa'];
             $frontal = $row['frontal'];
             $traseira = $row['traseira'];
@@ -559,10 +559,10 @@ header("Content-type: text/html; charset=utf-8");
           <!-- div assinatura -->
           <div class="mt-5 pt-5 col-12">
           <?php
-          $sql6 = "SELECT matricula FROM bdaniel.tbfuncionario WHERE nome='$vistoriador';";
-          $resultado6 = mysqli_query($con, $sql6) or die(mysqli_error($con));
+          $sql6 = "SELECT matricula FROM bdcorp.tbfuncionario WHERE nome='$vistoriador';";
+          $resultado6 = app_query($con, $sql6) or die(app_db_error($con));
 
-          while($row = mysqli_fetch_array($resultado6, MYSQLI_ASSOC)){
+          while($row = app_fetch_array($resultado6, PDO::FETCH_ASSOC)){
             $matriculavist = $row['matricula'];
           }
 

@@ -31,7 +31,7 @@ if ($perfilLogado === '2' &&$filtroCoordenador_matricula === '') {
 
 $whereCoordenador = '';
 if ($filtroCoordenador_matricula !== '') {
-    $filtroCoordenador_matriculaEsc = mysqli_real_escape_string($conn, $filtroCoordenador_matricula);$whereCoordenador = "AND tc.matricula = '$filtroCoordenador_matriculaEsc'";
+    $filtroCoordenador_matriculaEsc = app_escape_string($conn, $filtroCoordenador_matricula);$whereCoordenador = "AND tc.matricula = '$filtroCoordenador_matriculaEsc'";
 }
 
 // Busca lista de coordenadores para o select (se perfil 4 ele vê todos, se perfil 2 foca ou restringe)
@@ -41,7 +41,7 @@ $sql_coordenadores = "
     JOIN bdcorp.tbfuncionario tf ON tc.matricula = tf.matricula
     ORDER BY tf.nome
 ";
-$result_coordenadores = mysqli_query($conn, $sql_coordenadores);$coordenadores = $result_coordenadores ? mysqli_fetch_all($result_coordenadores, MYSQLI_ASSOC) : [];
+$result_coordenadores = app_query($conn, $sql_coordenadores);$coordenadores = $result_coordenadores ? app_fetch_all($result_coordenadores, PDO::FETCH_ASSOC) : [];
 
 $sql_registros = "SELECT 
     mh.placa,
@@ -74,8 +74,8 @@ FROM
     GROUP BY mh.placa
     ORDER BY mh.previsao_manutencao ASC";
 
-$result_registros = mysqli_query($conn,$sql_registros);
-$registros =$result_registros ? mysqli_fetch_all($result_registros, MYSQLI_ASSOC) : [];$hojeObj = new DateTime();
+$result_registros = app_query($conn,$sql_registros);
+$registros =$result_registros ? app_fetch_all($result_registros, PDO::FETCH_ASSOC) : [];$hojeObj = new DateTime();
 
 $totalVeiculos = count($registros);$urgentes = 0;
 $pendentesAgendamento = 0;

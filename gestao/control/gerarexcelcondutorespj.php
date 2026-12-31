@@ -1,10 +1,10 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $perfil = $_SESSION['perfil'] ?? null;
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location='../../index.php'</script>";
     exit;
 }
@@ -56,13 +56,13 @@ $html = "
     </tr>";
 
 $sql = "SELECT matricula, nome, ccusto, cargo, uf_trabalho, dtadmissao, status
-        FROM bdaniel.tbfuncionario
+        FROM bdcorp.tbfuncionario
         WHERE matricula LIKE '62%'
         ORDER BY nome";
 
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-while ($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)) {
+while ($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)) {
     $matricula = htmlspecialchars((string)$row['matricula'], ENT_QUOTES, 'UTF-8');
     $nome = htmlspecialchars(normalizarTexto($row['nome']), ENT_QUOTES, 'UTF-8');
     $ccusto = htmlspecialchars(normalizarTexto($row['ccusto']), ENT_QUOTES, 'UTF-8');
@@ -101,5 +101,5 @@ header("Content-Description: PHP Generated Data");
 echo "\xEF\xBB\xBF";
 echo $html;
 
-mysqli_close($conexao);
+app_db_close($conexao);
 ?>

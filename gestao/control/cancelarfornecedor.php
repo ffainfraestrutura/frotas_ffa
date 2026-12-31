@@ -14,9 +14,9 @@ $matr_autor = $_POST['matr_autor'];
 //todos os campos devem estar preenchidos, porque só tem placeholder; se salvar dessa forma, vai o input vazio pro banco
 
 $sql2= "SELECT status FROM bdfrota.tbfornecedor WHERE idtbfornecedor = '".$idtbfornecedor."'";
-$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 
-while($row = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
+while($row = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
 	$status = $row['status'];
 }
 
@@ -26,7 +26,7 @@ if($status==1){
 
 	$sql1 = "UPDATE bdfrota.tbfornecedor SET status = 0 WHERE idtbfornecedor = '".$idtbfornecedor."'";
 
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 	  $acao ='Desativou fornecedor';
@@ -40,7 +40,7 @@ if($status==1){
 
 	$sql1 = "UPDATE bdfrota.tbfornecedor SET status = 1 WHERE idtbfornecedor = '".$idtbfornecedor."'";
 
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 	  $acao='Ativou fornecedor';

@@ -9,7 +9,7 @@ session_set_cookie_params($lifetime);
 $encoding = 'UTF-8';
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -23,7 +23,7 @@ if(empty($matricula1)){
 
 }
 
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.close();</script>";
 
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
@@ -129,44 +129,44 @@ header("Content-type: text/html; charset=utf-8");
               $sql = "SELECT placa, hodometro, modelo, oficina, statusvel, idlocador, status, ccusto, matcond FROM bdfrota.tbveiculo WHERE idtbveiculo= '$idtbveiculo';";
             }
 
-            $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+            $resultado = app_query($con, $sql) or die(app_db_error($con));
            
-            while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+            while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
               $placa = $row['placa'];
               $hodometro = $row['hodometro'];
               $matcond = $row['matcond'];
               $modelo = $row['modelo'];
-              $oficina = utf8_encode($row['oficina']);
-              $statusvel = utf8_encode($row['statusvel']);
+              $oficina = ($row['oficina']);
+              $statusvel = ($row['statusvel']);
               $idlocador = $row['idlocador'];
-              $statusesp = utf8_encode($row['status']);
-              //$ccusto = utf8_encode($row['ccusto']);
+              $statusesp = ($row['status']);
+              //$ccusto = ($row['ccusto']);
               //$ccusto =  strtoupper($ccusto);
               //$ccusto = mb_convert_case($ccusto, MB_CASE_UPPER, $encoding);
             }
             
 
-            $sql1 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula= '$matcond';";
+            $sql1 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula= '$matcond';";
 
-            $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+            $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-            while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
+            while($row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC)){
               $nomecond = $row1['nome'];
-              $ccusto = utf8_encode($row1['ccusto']);
+              $ccusto = ($row1['ccusto']);
               $ccusto = mb_convert_case($ccusto, MB_CASE_UPPER, $encoding);
             }
 print "$ccusto - $matcond - $nomecond";
             $sql2 = "SELECT modelo FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic= '$modelo';";
-            $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
+            $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
 
-            while($row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC)){
+            while($row2 = app_fetch_array($resultado2, PDO::FETCH_ASSOC)){
               $modelof = $row2['modelo'];
             }
 
             $sql3 = "SELECT fantasia FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador' ";
-            $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
+            $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
 
-            $row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC);
+            $row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC);
               $fornecedor = $row2['fantasia'];
             
 
@@ -228,13 +228,13 @@ print "$ccusto - $matcond - $nomecond";
                 <select class="form-select" name="ccusto">
                   <option value=" "> Selecione o centro de custo  </option>
                   <?php  
-                    $sql="SELECT DISTINCT(ccusto) FROM bdaniel.tbfuncionario WHERE ccusto<>'' AND status = 'Ativo' ORDER BY ccusto;";
-                    $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+                    $sql="SELECT DISTINCT(ccusto) FROM bdcorp.tbfuncionario WHERE ccusto<>'' AND status = 'Ativo' ORDER BY ccusto;";
+                    $resultado = app_query($con, $sql) or die(app_db_error($con));
                   
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+                    while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
                       //$idtbfornecedor = $row['idtbfornecedor'];
-                      //$fantasia = utf8_encode($row['fantasia']);
-                      $ccusto1 = utf8_encode($row[0]);
+                      //$fantasia = ($row['fantasia']);
+                      $ccusto1 = ($row[0]);
 
                       $selected = ($ccusto == $ccusto1) ? "selected=\"selected\"" : null;
 

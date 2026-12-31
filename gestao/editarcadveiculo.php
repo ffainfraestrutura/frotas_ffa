@@ -1,5 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
+
 // Defina o tempo de vida da sessão para 1 hora
 $lifetime = 3600; // 1 hora em segundos
 
@@ -7,1193 +8,1265 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-$tipo= $_SESSION['tipo'];
+require_once __DIR__ . '/../config/session.php';
 
-if ($perfil == null){
-  echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
-} elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
-}elseif ($matricula == '160030'||$matricula == '410109'||$matricula == '500422'||$matricula == '501285'||$matricula == '410039'||$matricula == '501640'||$matricula == '500459' || $matricula1=='411425' || $matricula1 == '003931'){
-  echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = $_SESSION['matricula'] ?? '';
+$perfil = $_SESSION['perfil'] ?? null;
+$tipo = $_SESSION['tipo'] ?? '';
+
+$matriculasRestritas = [
+    '160030','500422', '501285',
+    '410039', '501640', '500459', '411425', '003931'
+];
+
+if ($perfil === null) {
+    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
+    exit;
+} elseif ($perfil == '0' || $perfil == '1' || $perfil == '2' || $perfil == '3') {
+    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
+    exit;
+} elseif (in_array((string)$matricula, $matriculasRestritas, true)) {
+    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
+    exit;
 }
 
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
-$_SESSION['tipo']= $tipo;
+$_SESSION['tipo'] = $tipo;
 
-$link = $_SERVER["REQUEST_URI"];
-if(strpos($link, "=") !== false){
-  $idtbveiculo = $_GET['idtbveiculo'];
+$link = $_SERVER['REQUEST_URI'] ?? '';
+if (strpos($link, '=') !== false) {
+    $idtbveiculo = trim((string)($_GET['idtbveiculo'] ?? ''));
 } else {
-  $idtbveiculo = $_POST['idtbveiculo'];
+    $idtbveiculo = trim((string)($_POST['idtbveiculo'] ?? ''));
 }
-//$idtbveiculo = $_POST['idtbveiculo'];
 
-include"../conecta2.php";
-//include"conecta.php";
-//include_once"./func/log.php";
+include "../conecta2.php";
 header("Content-type: text/html; charset=utf-8");
+
+function normalizarTexto($valor)
+{
+    if ($valor === null) {
+        return '';
+    }
+
+    $texto = ((string)$valor);
+
+    if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
+        if (!mb_detect_encoding($texto, 'UTF-8', true)) {
+            $texto = mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1,Windows-1252,UTF-8');
+        }
+    }
+
+    $dicionario = [
+        'Ã¡' => 'á', 'Ã¢' => 'â', 'Ã£' => 'ã', 'Ã¤' => 'ä', 'Ãª' => 'ê', 'Ã©' => 'é', 'Ã¨' => 'è',
+        'Ã­' => 'í', 'Ã¬' => 'ì', 'Ã³' => 'ó', 'Ã´' => 'ô', 'Ãµ' => 'õ', 'Ã¶' => 'ö',
+        'Ãº' => 'ú', 'Ã¼' => 'ü', 'Ã§' => 'ç', 'Ã' => 'Á', 'Ã‚' => 'Â', 'Ãƒ' => 'Ã',
+        'Ã„' => 'Ä', 'Ã‰' => 'É', 'ÃŠ' => 'Ê', 'Ã' => 'Í', 'Ã“' => 'Ó', 'Ã”' => 'Ô',
+        'Ã•' => 'Õ', 'Ãš' => 'Ú', 'Ãœ' => 'Ü', 'Ã‡' => 'Ç', 'Ã±' => 'ñ', 'Ã‘' => 'Ñ',
+        'ÃƒÂ‡' => 'Ç', 'ÃƒÂƒ' => 'Ã', 'ÃƒÂ“' => 'Ó', 'ÃƒÂ‰' => 'É',
+        'Âº' => 'º', 'Âª' => 'ª', 'Â°' => '°', 'Â' => ''
+    ];
+
+    return strtr($texto, $dicionario);
+}
+
+function extrairDataInput($valor)
+{
+    $str = trim((string)($valor ?? ''));
+    if ($str === '' || $str === '0000-00-00' || strpos($str, '0000-00-00') === 0) {
+        return '';
+    }
+    return substr($str, 0, 10);
+}
+
+function extrairHoraInput($valor)
+{
+    $str = trim((string)($valor ?? ''));
+    if (strlen($str) < 16) {
+        return '';
+    }
+    $hora = substr($str, 11, 8);
+    return ($hora === '00:00:00') ? '' : substr($hora, 0, 5);
+}
+
+// Valores padrão
+$placa = '';
+$marca = '';
+$modelo = '';
+$versao = '';
+$categoria = '';
+$anofabr = '';
+$anomodelo = '';
+$tipoVeicClass = '';
+$aplicacao = '';
+$zerokm = '';
+$renavam = '';
+$chassi = '';
+$nummotor = '';
+$uf = '';
+$combustivel = '';
+$tanque = '';
+$motorizacao = '';
+$cor = '';
+$nportas = '';
+$npassageiros = '';
+$qtdeixos = '';
+$qtdpneus = '';
+$qtdestepe = '';
+$aro = '';
+$calibragem = '';
+$velocmax = '';
+$gnv = '';
+$gps = '';
+$tagpedagio = '';
+$status = '';
+$hodometro = '';
+$tipoposse = '';
+$idlocador = '';
+$hodometroinicial = '';
+$obsveiculo = '';
+$basegestao = '';
+$ccusto = '';
+$unidade = '';
+$statusvel = '';
+$datamovimentacao = '';
+$horamovimentacao = '';
+$matcond = '';
+$oficina = '';
+$dtentrega = '';
+$dtdevolucao = '';
+$tipovel = '';
+$situacao = '';
+$doccrlv = '';
+$airbag = '';
+$gpsemp = '';
+$rack = '';
+$ncontloc = '';
+$dtdisponivelloc = '';
+$dtdevolucaoloc = '';
+$valaquisicaoRaw = '';
+$blindagem = '';
+$bo = '';
+$basegestaof = '';
+$dttermo1 = '';
+$dtdisp1 = '';
+
+if ($idtbveiculo !== '') {
+    $sql = "SELECT * FROM bdfrota.tbveiculo WHERE idtbveiculo = '" . addslashes($idtbveiculo) . "' LIMIT 1";
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
+
+    if (is_array($row)) {
+        $idtbveiculo = (string)($row['idtbveiculo'] ?? $idtbveiculo);
+        $placa = normalizarTexto($row['placa'] ?? '');
+        $marca = trim((string)($row['marca'] ?? ''));
+        $modelo = trim((string)($row['modelo'] ?? ''));
+        $versao = normalizarTexto($row['versao'] ?? '');
+        $categoria = trim((string)($row['categoria'] ?? ''));
+        $anofabr = trim((string)($row['anofabr'] ?? ''));
+        $anomodelo = trim((string)($row['anomodelo'] ?? ''));
+        $tipoVeicClass = trim((string)($row['tipo'] ?? ''));
+        $aplicacao = trim((string)($row['aplicacao'] ?? ''));
+        $zerokm = trim((string)($row['zerokm'] ?? ''));
+        $renavam = trim((string)($row['renavam'] ?? ''));
+        $chassi = normalizarTexto($row['chassi'] ?? '');
+        $nummotor = normalizarTexto($row['nummotor'] ?? '');
+        $uf = trim((string)($row['uf'] ?? ''));
+        $combustivel = trim((string)($row['combustivel'] ?? ''));
+        $tanque = trim((string)($row['tanque'] ?? ''));
+        $motorizacao = trim((string)($row['motorizacao'] ?? ''));
+        $cor = normalizarTexto($row['cor'] ?? '');
+        $nportas = trim((string)($row['nportas'] ?? ''));
+        $npassageiros = trim((string)($row['npassageiros'] ?? ''));
+        $qtdeixos = trim((string)($row['qtdeixos'] ?? ''));
+        $qtdpneus = trim((string)($row['qtdpneus'] ?? ''));
+        $qtdestepe = trim((string)($row['qtdestepe'] ?? ''));
+        $aro = trim((string)($row['aro'] ?? ''));
+        $calibragem = trim((string)($row['calibragem'] ?? ''));
+        $velocmax = trim((string)($row['velocmax'] ?? ''));
+        $gnv = trim((string)($row['gnv'] ?? ''));
+        $gps = trim((string)($row['gps'] ?? ''));
+        $tagpedagio = trim((string)($row['tagpedagio'] ?? ''));
+        $status = trim((string)($row['status'] ?? ''));
+        $hodometro = trim((string)($row['hodometro'] ?? ''));
+        $tipoposse = trim((string)($row['tipoposse'] ?? ''));
+        $idlocador = trim((string)($row['idlocador'] ?? ''));
+        $hodometroinicial = trim((string)($row['hodometroinicial'] ?? ''));
+        $obsveiculo = normalizarTexto($row['obsveiculo'] ?? '');
+        $basegestao = trim((string)($row['basegestao'] ?? ''));
+        $basegestaof = $basegestao;
+        $ccusto = normalizarTexto($row['ccusto'] ?? '');
+        $unidade = strtoupper(trim((string)($row['unidade'] ?? '')));
+        $statusvel = trim((string)($row['statusvel'] ?? ''));
+
+        $datamov = (string)($row['datamovimentacao'] ?? '');
+        $datamovimentacao = extrairDataInput($datamov);
+        $horamovimentacao = extrairHoraInput($datamov);
+
+        $matcond = trim((string)($row['matcond'] ?? ''));
+        $oficina = normalizarTexto($row['oficina'] ?? '');
+        $dtentrega = extrairDataInput($row['dtentrega'] ?? '');
+        $dtdevolucao = extrairDataInput($row['dtdevolucao'] ?? '');
+        $tipovel = trim((string)($row['tipovel'] ?? ''));
+        $situacao = trim((string)($row['situacao'] ?? ''));
+        $doccrlv = normalizarTexto($row['doccrlv'] ?? '');
+        $airbag = trim((string)($row['airbag'] ?? ''));
+        $gpsemp = normalizarTexto($row['gpsemp'] ?? '');
+        $rack = trim((string)($row['rack'] ?? ''));
+        $ncontloc = normalizarTexto($row['ncontloc'] ?? '');
+        $dtdisponivelloc = extrairDataInput($row['dtdisponivelloc'] ?? '');
+        $dtdevolucaoloc = extrairDataInput($row['dtdevolucaoloc'] ?? '');
+        $valaquisicaoRaw = trim((string)($row['valaquisicao'] ?? ''));
+        $blindagem = normalizarTexto($row['blindagem'] ?? '');
+        $bo = trim((string)($row['bo'] ?? ''));
+        $dttermo1 = extrairDataInput($row['dttermodisp'] ?? '');
+        $dtdisp1 = extrairDataInput($row['dtdesmobilizacao'] ?? '');
+    }
+}
+
+if ($valaquisicaoRaw === '') {
+    $valaquisicao = 'R$ 0,00';
+} elseif (strpos($valaquisicaoRaw, '.') !== false) {
+    $valaquisicao = 'R$ ' . str_replace('.', ',', $valaquisicaoRaw);
+} else {
+    $valaquisicao = 'R$ ' . $valaquisicaoRaw . ',00';
+}
+
+$disableLocador = ($tipoposse !== 'LOCADO') ? 'disabled' : '';
+$disableBaseFfa = ($tipoposse !== 'PRÓPRIO') ? 'disabled' : '';
+
+// Carregar listas para selects
+$aplicacoes = [];
+$sqlAp = "SELECT idtbaplicacaoveic, aplicacao FROM bdfrota.tbaplicacaoveic ORDER BY aplicacao";
+$resAp = app_query($conexao, $sqlAp) or die(app_db_error($conexao));
+while ($rAp = app_fetch_array($resAp, PDO::FETCH_ASSOC)) {
+    if (!is_array($rAp)) continue;
+    $aplicacoes[] = [
+        'id' => (string)($rAp['idtbaplicacaoveic'] ?? ''),
+        'nome' => normalizarTexto($rAp['aplicacao'] ?? ''),
+    ];
+}
+
+$marcas = [];
+$sqlM = "SELECT idtbmarcaveic, marca FROM bdfrota.tbmarcaveic WHERE idtbmarcaveic NOT IN (16,35,18,34,39,1059,30,32,1057,29,22,27,25,28,20,24,17,33,31) AND idtbmarcaveic NOT BETWEEN 40 AND 1055 AND marca <> '' ORDER BY marca";
+$resM = app_query($conexao, $sqlM) or die(app_db_error($conexao));
+while ($rM = app_fetch_array($resM, PDO::FETCH_ASSOC)) {
+    if (!is_array($rM)) continue;
+    $marcas[] = [
+        'id' => (string)($rM['idtbmarcaveic'] ?? ''),
+        'nome' => normalizarTexto($rM['marca'] ?? ''),
+    ];
+}
+
+$modelos = [];
+$sqlMod = "SELECT marca, modelo, idtbmodeloveic FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic NOT IN (135,1476,1442,1441,1440,1475,158,1449) AND idtbmodeloveic NOT BETWEEN 159 AND 206 AND idtbmodeloveic NOT BETWEEN 209 AND 1438 ORDER BY modelo";
+$resMod = app_query($conexao, $sqlMod) or die(app_db_error($conexao));
+while ($rMod = app_fetch_array($resMod, PDO::FETCH_ASSOC)) {
+    if (!is_array($rMod)) continue;
+    $modelos[] = [
+        'id' => (string)($rMod['idtbmodeloveic'] ?? ''),
+        'marca' => trim((string)($rMod['marca'] ?? '')),
+        'nome' => normalizarTexto($rMod['modelo'] ?? ''),
+    ];
+}
+
+$statusVeiculos = [];
+$sqlSv = "SELECT idtbastatusvel, status, statusgeral FROM bdfrota.tbastatusvel WHERE idtbastatusvel NOT IN ('18','7','13','19','39') ORDER BY status";
+$resSv = app_query($conexao, $sqlSv) or die(app_db_error($conexao));
+while ($rSv = app_fetch_array($resSv, PDO::FETCH_ASSOC)) {
+    if (!is_array($rSv)) continue;
+    $sg = (string)($rSv['statusgeral'] ?? '');
+    if ($sg === '0') {
+        $sgClass = 'inativo';
+    } elseif ($sg === '1') {
+        $sgClass = 'ativo';
+    } else {
+        $sgClass = 'semreg';
+    }
+    $statusVeiculos[] = [
+        'id' => (string)($rSv['idtbastatusvel'] ?? ''),
+        'nome' => normalizarTexto($rSv['status'] ?? ''),
+        'classe' => $sgClass,
+    ];
+}
+
+$tiposVeiculo = [];
+$sqlTv = "SELECT idtbatipovel, tipo FROM bdfrota.tbatipovel ORDER BY tipo";
+$resTv = app_query($conexao, $sqlTv) or die(app_db_error($conexao));
+while ($rTv = app_fetch_array($resTv, PDO::FETCH_ASSOC)) {
+    if (!is_array($rTv)) continue;
+    $tiposVeiculo[] = [
+        'id' => (string)($rTv['idtbatipovel'] ?? ''),
+        'nome' => normalizarTexto($rTv['tipo'] ?? ''),
+    ];
+}
+
+$situacoes = [];
+$sqlSit = "SELECT DISTINCT situacao FROM bdfrota.tbveiculo WHERE situacao IS NOT NULL AND situacao <> '' ORDER BY situacao";
+$resSit = app_query($conexao, $sqlSit) or die(app_db_error($conexao));
+while ($rSit = app_fetch_array($resSit, PDO::FETCH_ASSOC)) {
+    if (!is_array($rSit)) continue;
+    $situacoes[] = normalizarTexto($rSit['situacao'] ?? '');
+}
+
+$gpsEmpresas = [];
+$sqlGps = "SELECT fantasia FROM bdfrota.tbfornecedor WHERE tipo = 5 AND fantasia IS NOT NULL AND fantasia <> '' ORDER BY fantasia";
+$resGps = app_query($conexao, $sqlGps) or die(app_db_error($conexao));
+while ($rGps = app_fetch_array($resGps, PDO::FETCH_ASSOC)) {
+    if (!is_array($rGps)) continue;
+    $gpsEmpresas[] = normalizarTexto($rGps['fantasia'] ?? '');
+}
+
+$blindagens = [];
+$sqlBl = "SELECT DISTINCT blindagem FROM bdfrota.tbveiculo WHERE blindagem IS NOT NULL AND blindagem <> '' ORDER BY blindagem";
+$resBl = app_query($conexao, $sqlBl) or die(app_db_error($conexao));
+while ($rBl = app_fetch_array($resBl, PDO::FETCH_ASSOC)) {
+    if (!is_array($rBl)) continue;
+    $blindagens[] = normalizarTexto($rBl['blindagem'] ?? '');
+}
+
+$locadoras = [];
+$sqlLoc = "SELECT idtbfornecedor, fantasia FROM bdfrota.tbfornecedor WHERE tipo = '4' AND status = '1' ORDER BY fantasia";
+$resLoc = app_query($conexao, $sqlLoc) or die(app_db_error($conexao));
+while ($rLoc = app_fetch_array($resLoc, PDO::FETCH_ASSOC)) {
+    if (!is_array($rLoc)) continue;
+    $locadoras[] = [
+        'id' => (string)($rLoc['idtbfornecedor'] ?? ''),
+        'nome' => normalizarTexto($rLoc['fantasia'] ?? ''),
+    ];
+}
+
+$filiais = [];
+$sqlFil = "SELECT cnpj, descricao FROM bdcorp.tbfilial WHERE cnpj IS NOT NULL AND cnpj <> '' ORDER BY descricao";
+$resFil = app_query($conexao, $sqlFil) or die(app_db_error($conexao));
+while ($rFil = app_fetch_array($resFil, PDO::FETCH_ASSOC)) {
+    if (!is_array($rFil)) continue;
+    $filiais[] = [
+        'cnpj' => trim((string)($rFil['cnpj'] ?? '')),
+        'nome' => normalizarTexto($rFil['descricao'] ?? ''),
+    ];
+}
+
+$basesGestao = [];
+$sqlBg = "SELECT DISTINCT basegestao FROM bdfrota.tbveiculo WHERE basegestao IS NOT NULL AND basegestao <> '' ORDER BY basegestao";
+$resBg = app_query($conexao, $sqlBg) or die(app_db_error($conexao));
+while ($rBg = app_fetch_array($resBg, PDO::FETCH_ASSOC)) {
+    if (!is_array($rBg)) continue;
+    $basesGestao[] = normalizarTexto($rBg['basegestao'] ?? '');
+}
+
+// Bases de SC disponíveis mesmo antes do primeiro veículo associado.
+foreach (['ITAJAI', 'BLUMENAU'] as $baseSc) {
+    if (!in_array($baseSc, array_map(static fn($base) => strtoupper(trim($base)), $basesGestao), true)) {
+        $basesGestao[] = $baseSc;
+    }
+}
+sort($basesGestao, SORT_NATURAL | SORT_FLAG_CASE);
+
+$centrosCusto = [];
+$sqlCc = "SELECT descricao AS ccusto FROM bdcorp.tbccusto WHERE descricao IS NOT NULL AND descricao <> '' ORDER BY descricao";
+$resCc = app_query($conexao, $sqlCc) or die(app_db_error($conexao));
+while ($rCc = app_fetch_array($resCc, PDO::FETCH_ASSOC)) {
+    if (!is_array($rCc)) continue;
+    $centrosCusto[] = normalizarTexto($rCc['ccusto'] ?? '');
+}
+
+$ufs = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 ?>
 
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, , shrink-to-fit=no" />
-  <meta name="description" content="FFA" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Editar Cadastro de Veículo" />
   <meta name="author" content="FFA" />
-  <link rel="icon" type="image/png" href="../src/images/favicon.png"/>
+  <link rel="icon" type="image/png" href="../src/images/favicon.png" />
 
-  <title> Editar Cadastro de Veículo </title>
+  <title>Editar Cadastro de Veículo | Portal FFA</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
   <link href="../src/css/styles.css" rel="stylesheet" />
-
-  <!--link Material Symbols - simbolos do input-->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@48,400,0,0" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
   <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-  <!-- vendor jquery js 
-  <script type='text/javascript' src='../src/vendor/jquery/jquery-3.2.1.min.js'></script>
-  <script type='text/javascript' src='../src/vendor/jquery/jquery.min.js'></script>-->
-
-  <!-- jquery e masks -->
-  <script src='https://code.jquery.com/jquery-3.6.0.min.js' integrity='sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=' crossorigin='anonymous'></script>
-
+  <!-- jQuery, Masks e MaskMoney -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.15/jquery.mask.min.js"></script>
   <script type="text/javascript" src="https://cdn.jsdelivr.net/gh/plentz/jquery-maskmoney@master/dist/jquery.maskMoney.min.js"></script>
 
-  <style type="text/css">
-    @media screen and (min-width: 992px) {
-      .row {
-        --bs-gutter-x: 0rem;
-        flex-wrap: nowrap;
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      overflow-x: hidden;
+    }
+
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
+
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
+
+    .btn-collapse {
+      background: none;
+      border: none;
+      color: #475569;
+      cursor: pointer;
+      padding: 0.25rem 0.5rem;
+      transition: transform 0.25s ease;
+    }
+
+    .btn-collapse.rotated {
+      transform: rotate(180deg);
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
+
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .btn-add-inline {
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+    }
+
+    .action-bar-sticky {
+      position: sticky;
+      bottom: 12px;
+      z-index: 1040;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+
+      .header-placa-badge {
+        width: 100%;
+        text-align: center;
+        display: block;
+      }
+
+      .action-bar-sticky .btn {
+        width: 100%;
       }
     }
   </style>
 </head>
+
 <body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
 
-  <!--nav-->
-  <?php include "./menu-teste.php"; ?>
+  <!-- nav -->
+  <?php include "../menu.php"; ?>
 
   <div id="layoutSidenav_content">
 
-    <main style="width: 100%;" class="mb-2">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
 
-      <div class="container-fluid px-4" style="width: 100%;"> 
-        <h1 class="h1 pt-2 pb-2 text-center"> Editar Cadastro de Veículo </h1>
-
-        <!-- div do formulario -->
-        <div>
-          <form method="post" action="./control/editarcadveiculo.php" enctype="multipart/form-data" style="width: 90%;" class="pb-5 mb-5 m-auto">
-
-            <?php
-            $sql = "SELECT * FROM bdfrota.tbveiculo WHERE idtbveiculo= '$idtbveiculo';";
-
-            $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-           
-            while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-              $idtbveiculo = $row['idtbveiculo'];
-              $placa = $row['placa'];
-              $marca = $row['marca'];
-              $modelo = $row['modelo'];
-              $versao = $row['versao'];
-              $categoria = $row['categoria'];
-              $anofabr = $row['anofabr'];
-              $anomodelo = $row['anomodelo'];
-              $tipo = $row['tipo'];
-              $aplicacao = $row['aplicacao'];
-              $zerokm = $row['zerokm'];
-              $renavam = $row['renavam'];
-              $chassi = $row['chassi'];
-              $nummotor = $row['nummotor'];
-              $uf = $row['uf'];
-              $combustivel = $row['combustivel'];
-              $tanque = $row['tanque'];
-              $motorizacao = $row['motorizacao'];
-              $cor = $row['cor'];
-              $nportas = $row['nportas'];
-              $npassageiros = $row['npassageiros'];
-              $qtdeixos = $row['qtdeixos'];
-              $qtdpneus = $row['qtdpneus'];
-              $qtdestepe = $row['qtdestepe'];
-              $aro = $row['aro'];
-              $calibragem = $row['calibragem'];
-              $velocmax = $row['velocmax'];
-              $gnv = $row['gnv'];
-              $gps = $row['gps'];
-              $tagpedagio = $row['tagpedagio'];
-              $status = $row['status'];
-              $hodometro = $row['hodometro'];
-              $tipoposse = $row['tipoposse'];
-              $idlocador = $row['idlocador'];
-              $hodometroinicial = $row['hodometroinicial'];
-              $obsveiculo = $row['obsveiculo'];
-              $basegestao = $row['basegestao'];
-              $ccusto = $row['ccusto'];
-
-              $statusvel = $row['statusvel'];
-              $datamov = $row['datamovimentacao'];
-                $datamovimentacao = substr($datamov, 0, 10);
-                $horamovimentacao = substr($datamov, 11, 8);
-              
-              $matcond = $row['matcond'];
-              $oficina = $row['oficina'];
-              $dtentregaa = $row['dtentrega'];
-                  $dtentrega = substr($dtentregaa, 0, 10);
-              $dtdevolucaoa = $row['dtdevolucao'];
-              $dtdevolucao = substr($dtdevolucaoa, 0, 10);
-              $tipovel = $row['tipovel'];
-              $situacao = $row['situacao'];
-              $doccrlv = $row['doccrlv'];
-              $airbag = $row['airbag'];
-              $gpsemp = $row['gpsemp'];
-              $rack = $row['rack'];
-              $ncontloc = $row['ncontloc'];
-              $dtdisponivelloca = $row['dtdisponivelloc'];
-              $dtdisponivelloc = substr($dtdisponivelloca, 0, 10);
-              $dtdevolucaoloca = $row['dtdevolucaoloc'];
-              $dtdevolucaoloc = substr($dtdevolucaoloca, 0, 10);
-              $valaquisicao = $row['valaquisicao'];
-              $totkmmensal = $row['totkmmensal'];
-              $blindagem = $row['blindagem'];
-              $bo = $row['bo'];
-              $basegestaof = $row['basegestao'];
-              $ccusto = $row['ccusto'];
-
-              $dttermo = $row['dttermodisp'];
-              $dtdisp = $row['dtdesmobilizacao'];
-
-              //valor
-              $valaquisicao= str_replace(".", ",", $valaquisicao);
-              $valaquisicao= str_replace(" ", ".", $valaquisicao);
-              $valaquisicao = "R$ ".$valaquisicao;
-
-              $disable=($tipoposse !== "LOCADO")?'disabled':'';
-
-            }
-
-          print "
-          <input type='hidden' name='idtbveiculo' id='idtbveiculo'  value='$idtbveiculo'>
-          <input type='hidden' name='matr_autor' id='matr_autor' value='$matricula'>
-
-
-          <div class='row'>
-            <!--div status-->
-            <div class='d-flex flex-column col-sm-2'>
-              <label class='form-label mb-0' for='status'>Status: <span style='color: red;'>*</span></label>";
-          ?>
-
-              <select class='form-select' name='status' id='status' required>
-                <option value=''>Selecione...</option>
-                <option value='1' <?=($status == '1')?'selected':''?>>Ativo</option>
-                <option value='0' <?=($status == '0')?'selected':''?>>Inativo</option>
-              </select>
-
-              
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-edit me-2"></i>Editar Cadastro de Veículo
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Atualize os dados cadastrais, especificações, movimentação e posse do veículo.
+              </p>
+            </div>
+            <div>
+              <span class="badge bg-light text-dark px-3 py-2 rounded-pill shadow-sm header-placa-badge">
+                <i class="fas fa-car text-primary me-1"></i>
+                Placa: <strong><?= htmlspecialchars($placa !== '' ? $placa : '—', ENT_QUOTES, 'UTF-8') ?></strong>
+              </span>
             </div>
           </div>
 
-          <?php print"
-
-          <!-- div placa, uf, aplicação frota, 0km, categoria, tipo-->
-
-          <!--mt-2 col-sm-12 d-flex justify-content-start-->
-            <div class='mt-3 row'>
-
-              <!-- div placa-->
-              <div class='d-flex flex-column col-sm-2'>
-                <label class='form-label mb-0' for='placa'>Placa: <span style='color: red;'>*</span></label>
-                <input class='form-control' type='text' name='placa' id='placa'placeholder='Nº da Placa' required value='$placa'>
-              </div>";
-            ?>
-
-              <!-- div uf-->
-              <div class="ms-2 d-flex flex-column col-sm-1">
-                <p class="mb-0">UF: <span style="color: red;">*</span></p>
-                  <select class="form-select" name="uf" value="$uf" required>
-                    <option value="AC" <?=($uf == 'AC')?'selected':''?> >AC</option> 
-                    <option value="AL" <?=($uf == 'AL')?'selected':''?> >AL</option>
-                    <option value="AP" <?=($uf == 'AP')?'selected':''?> >AP</option> 
-                    <option value="AM" <?=($uf == 'AM')?'selected':''?> >AM</option>  
-                    <option value="BA" <?=($uf == 'BA')?'selected':''?> >BA</option> 
-                    <option value="CE" <?=($uf == 'CE')?'selected':''?> >CE</option> 
-                    <option value="DF" <?=($uf == 'DF')?'selected':''?> >DF</option> 
-                    <option value="ES" <?=($uf == 'ES')?'selected':''?> >ES</option> 
-                    <option value="GO" <?=($uf == 'GO')?'selected':''?> >GO</option> 
-                    <option value="MA" <?=($uf == 'MA')?'selected':''?> >MA</option> 
-                    <option value="MT" <?=($uf == 'MT')?'selected':''?> >MT</option> 
-                    <option value="MS" <?=($uf == 'MS')?'selected':''?> >MS</option> 
-                    <option value="MG" <?=($uf == 'MG')?'selected':''?> >MG</option> 
-                    <option value="PA" <?=($uf == 'PA')?'selected':''?> >PA</option> 
-                    <option value="PB" <?=($uf == 'PB')?'selected':''?> >PB</option> 
-                    <option value="PR" <?=($uf == 'PR')?'selected':''?> >PR</option> 
-                    <option value="PE" <?=($uf == 'PE')?'selected':''?> >PE</option> 
-                    <option value="PI" <?=($uf == 'PI')?'selected':''?> >PI</option> 
-                    <option value="RJ" <?=($uf == 'RJ')?'selected':''?> >RJ</option> 
-                    <option value="RN" <?=($uf == 'RN')?'selected':''?> >RN</option>
-                    <option value="RS" <?=($uf == 'RS')?'selected':''?> >RS</option> 
-                    <option value="RO" <?=($uf == 'RO')?'selected':''?> >RO</option> 
-                    <option value="RR" <?=($uf == 'RR')?'selected':''?> >RR</option> 
-                    <option value="SC" <?=($uf == 'SC')?'selected':''?> >SC</option> 
-                    <option value="SP" <?=($uf == 'SP')?'selected':''?> >SP</option>
-                    <option value="SE" <?=($uf == 'SE')?'selected':''?> >SE</option>  
-                    <option value="TO" <?=($uf == 'TO')?'selected':''?> >TO</option> 
-                  </select>
-              </div>
-
-              <!-- div aplicação frota-->
-              <div class="ms-2 d-flex flex-column col-sm-3">
-                <p class="mb-0"> Aplicação na frota: <span style="color: red;">*</span> </p>
-                <select name="aplicacaofrota" class="mb-3 form-select" aria-label="Default select example" required>
-                  <option value=''>Selecione... </option>
-                  <?php 
-                    $sql = "SELECT * FROM bdfrota.tbaplicacaoveic ORDER BY aplicacao";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));                   
-                    
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                      $idtbaplicacaoveic = $row['idtbaplicacaoveic'];
-                      $aplicacaof = $row['aplicacao'];
-                      $selected = ($aplicacao == $idtbaplicacaoveic) ? "selected=\"selected\"" : null;
-
-                      print "<option value='$idtbaplicacaoveic' $selected> $aplicacaof </option>
-                      ";
-                    }
-                   ?>
-                </select>
-              </div>
-
-              <!-- div 0km -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <p class="mb-0">O veículo é 0km? <span style="color: red;">*</span> </p>
-                <select name="zerokm" class="mb-0 form-select" aria-label="Default select example" required>
-                  <option value=''> Selecione... </option>
-                  <option value='0' <?=($zerokm == '0')?'selected':''?> > Não </option>
-                  <option value='1' <?=($zerokm == '1')?'selected':''?> > Sim </option>                  
-                </select>  
-              </div>
-
-              <!-- div select categoria -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <p class="mb-0"> Categoria: <span style="color: red;">*</span> </p>
-                <select name="categoria" class="mb-3 form-select" aria-label="Default select example" required>
-                  <option value="">Selecione...</option>
-                  <option value="motocicleta" <?=($categoria == 'motocicleta')?'selected':''?> >Motocicleta</option>
-                  <option value="automovel" <?=($categoria == 'automovel')?'selected':''?> >Automóvel</option>
-                  <option value="microonibus" <?=($categoria == 'microonibus')?'selected':''?> >Microônibus</option>
-                  <option value="onibus" <?=($categoria == 'onibus')?'selected':''?> >Ônibus</option>
-                  <option value="reboque" <?=($categoria == 'reboque')?'selected':''?> >Reboque</option>
-                  <option value="caminhonete" <?=($categoria == 'caminhonete')?'selected':''?> >Caminhonete</option>
-                  <option value="caminhao" <?=($categoria == 'caminhao')?'selected':''?> >Caminhão</option>
-                  <option value="camioneta" <?=($categoria == 'camioneta')?'selected':''?> >Camioneta</option>
-                  <option value="utilitario" <?=($categoria == 'utilitario')?'selected':''?> >Utilitário</option>
-                </select>
-              </div>
-
-              <!-- div select tipo -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <p class="mb-0"> Classificação:</p>
-                <select name="tipoveic" class="mb-3 form-select" aria-label="Default select example">
-                  <option value=''>Selecione... </option>
-                  <option value="De passageiros" <?=($tipo == 'De passageiros')?'selected':''?>>De passageiros</option>
-                  <option value="De carga" <?=($tipo == 'De carga')?'selected':''?>>De carga</option>
-                  <option value="De carga caminhonete" <?=($tipo == 'De carga caminhonete')?'selected':''?>>De carga</option>
-                  <option value="Misto" <?=($tipo == 'Misto')?'selected':''?>>Misto</option>
-                  <option value="De competição" <?=($tipo == 'De competição')?'selected':''?>>De competição</option>
-                  <option value="De tração" <?=($tipo == 'De tração')?'selected':''?>>De tração</option>
-                  <option value="Especial" <?=($tipo == 'Especial')?'selected':''?>>Especial</option>
-                  <option value="De coleção" <?=($tipo == 'De coleção')?'selected':''?>>De coleção</option>                               
-                </select>  
-              </div>
-            </div>
-
-            <!-- div marca,modelo, versão, cor, ano fabricação, ano modelo-->
-            <!--col-sm-12 d-flex justify-content-start align-items-end-->
-            <div class="row">
-              <!-- div marca-->
-              <div class="col-sm-2 d-flex justify-content-start align-items-end">
-                <!--div select-->
-                <div class="d-flex flex-column" style="width: 80%;">
-                  <p class="mb-0"> Marca: <span style="color: red;">*</span> </p>
-                  <select name="marca" class="mb-3 form-select" id='marca' required>
-                    <option value="">TODAS</option>
-                    <?php
-                      $i = 0;
-
-                      //$sql = "SELECT * FROM bdfrota.tbmarcaveic WHERE idtbmarcaveic<>'16'  ORDER BY marca";
-                      $sql="SELECT * FROM bdfrota.tbmarcaveic where idtbmarcaveic not in (16,35,18,34,39,1059,30,32,1057,29,22,27,25,28,20,24,17,33,31) AND idtbmarcaveic not between 40 and 1055 AND marca<>'' ORDER BY marca";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-
-                      $sql1 = "SELECT marca FROM bdfrota.tbveiculo where idtbveiculo = '$idtbveiculo'";
-                      $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-
-                       while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
-                        $marca1 = $row1['marca'];//retorna o tipo
-
-                        //print "<option> $marca </option>";
-                       }
-                      
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $idtbmarcaveic = $row['idtbmarcaveic'];
-                        $marca = $row['marca'];
-                        $selected = ($marca1 == $idtbmarcaveic) ? "selected=\"selected\"" : null;
-
-                        $addmatriz = [$idtbmarcaveic => $i];
-                        foreach($addmatriz as $key => $value)
-                        {
-                          $idselect[$key] = $value;
-                        };
-                        $i++;
-
-                        print "<option id='$idselect[$idtbmarcaveic]' value='$idtbmarcaveic' $selected> $marca </option>
-                        ";
-                      }
-                     ?>
-                  </select>
-                </div>
-              
-                <!--div botão-->
-                <div class="mb-3 ms-1">
-                  <a title="Adicionar nova marca" href="./cadastromarcaveic.php" target='_blank'> <span class="material-symbols-outlined">add</span> </a>
-                </div>
-              </div>
-
-              <!-- div modelo-->
-              <div class="ms-2 col-sm-2 d-flex justify-content-start align-items-end">
-                <!--div select-->
-                <div class="d-flex flex-column" style="width: 80%;">
-                  <p class="mb-0"> Modelo: <span style="color: red;">*</span> </p>
-                  <select name="modelo" class="mb-3 form-select" id='modelo' required>
-                    <option value="">TODOS</option> 
-                    <?php
-                      $i = 0;
-                      $idselect;
-
-                      $sql = "SELECT * FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic not in (135,1476,1442,1441,1440,1475,158,1449) and idtbmodeloveic not between 159 AND 206 AND idtbmodeloveic not between 209 AND 1438 ORDER BY modelo";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-
-                      $sql1 = "SELECT modelo FROM bdfrota.tbveiculo where idtbveiculo = '$idtbveiculo'";
-                      $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-
-                       while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
-                        $modelo1 = $row1['modelo'];//retorna o tipo
-
-                        //print "<option> $marca </option>";
-                       }
-                      
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $idtbmodeloveic = $row['idtbmodeloveic'];
-                        $modelo = $row['modelo'];
-                        $marca = $row['marca'];
-                        $selected = ($modelo1 == $idtbmodeloveic) ? "selected=\"selected\"" : null;
-
-                        $addmatriz = array($modelo => $i );
-                        foreach($addmatriz as $key => $value)
-                        {
-                          $idselect[$key] = $value;
-                        }
-                        $i++;
-
-                        print "<option id='$idselect[$marca]-$idselect[$modelo]' value='$idtbmodeloveic' $selected> $modelo </option>
-                        ";
-                      }
-                     ?>
-                  </select>
-                </div>
-
-                <!--div botão-->
-                <div class="mb-3 ms-1">
-                  <a title="Adicionar nova modelo" href="./cadastromodeloveic.php" target='_blank'> <span class="material-symbols-outlined">add</span> </a>
-                </div>
-              </div>
-
-              <?php
-              print "
-              <!-- div versão-->
-              <div class='ms-2 mb-3 d-flex flex-column col-sm-2'>
-                <label class='form-label mb-0' for='versao'>Versão:</label>
-                <input class='form-control' type='text' name='versao' id='versao' placeholder='Versão do Veículo' value='$versao'>
-              </div>
-
-              <!-- div cor-->
-              <div class='ms-2 mb-3 col-sm-2 d-flex flex-column'>
-                <label class='form-label mb-0' for='cor'>Cor: <span style='color: red;'>*</span> </label>
-                <input class='form-control' type='text' name='cor' id='cor' placeholder='Cor do Veículo' value='$cor' required>
-              </div>
-              <!-- div ano fabricação-->
-              <div class='ms-2 mb-3 col-sm-2 d-flex flex-column'>
-                <label class='form-label mb-0' for='anofabric'>Ano de fabricação: <span style='color: red;'>*</span> </label>
-                <input class='form-control' type='text' name='anofabric' id='anofabric' placeholder='Ex.: 1990' value='$anofabr' required>
-              </div>
-
-              <!-- div ano do modelo-->
-              <div class='ms-2 mb-3 col-sm-2 d-flex flex-column'>
-                <label class='form-label mb-0' for='anomodelo'>Ano do modelo: </label>
-                <input class='form-control' type='text' name='anomodelo' id='anomodelo' placeholder='Ex.: 1990' value='$anomodelo'>
-              </div>
-            </div>"; ?>
-
-            <!-- div Status Veículo,Tipo Veículo, Situação, Hodômetro Inicial (em Total de Km): *-->
-            <!--col-md-12 d-flex justify-content-start-->
-            <div class="row">
-              <!-- div Status Veículo-->
-              <div class="d-flex flex-column col-sm-2">
-                <!--div select-->
-                <div class="d-flex flex-column">
-                  <p class="mb-0"> Status do Veículo: <span style="color: red;">*</span> </p>
-                  <select name="statusvel" class="mb-3 form-select" id='statusvel' required>
-                    <option value=" ">Selecione...</option>
-                    <?php
-                      $sql = "SELECT * FROM bdfrota.tbastatusvel WHERE idtbastatusvel NOT IN ('18','7','13','19','39') ORDER BY status";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));                  
-                      
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $statusvel1 = $row['status'];
-                        $idtbastatusvel = $row['idtbastatusvel'];
-                        $statusgeral = $row['statusgeral'];
-
-                        if($statusgeral == '0'){
-                          $statusgeral = 'inativo';
-                        }elseif($statusgeral == '1'){
-                          $statusgeral = 'ativo';
-                        }else{
-                          $statusgeral = 'semreg';
-                        }
-
-                        $selected = ($idtbastatusvel == $statusvel) ? "selected=\"selected\"" : null;
-                        print "<option class='$statusgeral' value='$idtbastatusvel' $selected> $statusvel1 </option>
-                        ";
-                      }
-                     ?>
-                  </select>
-                </div>
-              
-              </div>
-
-<?php
-
-
-             if ($bo <> '') {
-                print"<div class='ms-2 d-flex flex-column col-sm-1'>
-                <!--div select-->
-                <p class='mb-0'> Documento: </p>
-                <a href='./$bo' target='blank_' class='btn btn-secundary'><span class='material-symbols-outlined'>
-description
-</span></a>
-              
-              </div>";
-              } else {
-                print"<div class='ms-2 d-flex flex-column col-sm-3'>
-                <!--div select-->
-                <div class='d-flex flex-column'>
-                  
-                  <label for='formFileSm1' class='mb-0'>Documento:</label>
-      <input class='mb-3 form-control' id='formFileSm1' type='file' name='doc01'>
-                </div>
-              
-              </div>";
-              }
-
-              ?>
-
-              <!-- div modelo-->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <!--div select-->
-                  <div class="d-flex flex-column">
-                  <p class="mb-0"> Tipo: <span style="color: red;">*</span> </p>
-                  <select name="tipovel" class="mb-3 form-select" id='tipovel' required>
-                    <option value=" ">Selecione...</option>
-                    <?php
-                      $sql = "SELECT * FROM bdfrota.tbatipovel ORDER BY tipo";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                      
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $tipoveic = $row['tipo'];
-                        $idtbatipovel = $row['idtbatipovel'];
-
-                        $selected = ($tipovel == $idtbatipovel) ? "selected=\"selected\"" : null;
-
-                        print "<option value='$idtbatipovel' $selected> $tipoveic </option>
-                        ";
-                      }
-                     ?>
-                  </select>
-                </div>
-
-              </div>
-
-
-              <div class="ms-2 d-flex flex-column col-sm-2">
-              <!--div select-->
-                <div class="d-flex flex-column">
-                <p class="mb-0"> Situação: <span style="color: red;">*</span> </p>
-                <select name="situacao" class="mb-3 form-select" id='situacao' required>
-                  <option value=" ">Selecione...</option>
-                  <?php
-                    $sql = "SELECT DISTINCT(situacao) FROM bdfrota.tbveiculo ORDER BY situacao";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-
-                    $sql1 = "SELECT situacao FROM bdfrota.tbveiculo where idtbveiculo = '$idtbveiculo'";
-                    $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-
-                     $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
-                      $situacao1 = $row1['situacao'];
-                    
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                      $situacao = $row['situacao'];
-                      $selected = ($situacao1 == $situacao) ? "selected=\"selected\"" : null;
-
-                      print "<option value='$situacao' $selected> $situacao </option>
-                      ";
-                    }
-                   ?>
-                </select>
-              </div>
-
-            </div>
-
-            <?php
-            print "
-            <!-- div hodometro -->
-            <div class='ms-2 d-flex col-sm-3 flex-column'>
-              <label class='form-label mb-0' for='hodometroinicial'>Hodômetro Inicial(em Total de Km):</label>
-              <input class='form-control' type='text' name='hodometroinicial' id='hodometroinicial' onkeypress='return onlynumber();' placeholder='Hodômetro em Total de Km' value='$hodometroinicial'>
-            </div>
-          </div>"; ?>
-
-<!-- div marca,modelo, versão, cor, ano fabricação, ano modelo-->
-<!--col-md-12 d-flex justify-content-start-->
-            <div class="row">            
-
-              <!-- div data -->
-              <div class="col-sm-3 d-flex flex-column justify-content-start">
-                <label class="mb-0" for='datainfracao'>Data Ult. Movimentação: </label> 
-                <input type="date" class="form-control" name="datamovimentacao" id='datamovimentacao' value="<?php echo $datamovimentacao; ?>" />
-              </div>
-
-              <!-- div hora -->
-              <div class="ms-1 col-sm-2 d-flex flex-column justify-content-start"> 
-                <label class="mb-0" for='horainfracao'>Hora Ult. Mov:  </label> 
-                <input type="time" class="form-control" name="horamovimentacao" id='horamovimentacao' value="<?php echo $horamovimentacao; ?>" />
-              </div>
-              <?php
-              print "
-              <!-- div matricula condutor (matcond) -->
-              <div class='ms-2 d-flex col-sm-3 flex-column'>
-                <label class='form-label mb-0' for='matcond'>Matrícula do condutor: </label>
-                <input class='form-control' type='text' name='matcond' id='matcond' onkeypress='return onlynumber();' placeholder='Matrícula do condutor' value='$matcond' >
-              </div>"; ?>
-
-              <!-- div data -->
-              <div class="ms-2 col-sm-2 d-flex flex-column justify-content-start">
-                <label class="mb-0" for='datainfracao'>Data Entrega: </label> 
-                <input type="date" class="form-control" name="dtentrega" id='dtentrega' value="<?php echo $dtentrega; ?>" />
-              </div>
-
-              <!-- div data -->
-              <div class="ms-2 col-sm-2 d-flex flex-column justify-content-start">
-                <label class="mb-0" for='datainfracao'>Data Devolução:  </label> 
-                <input type="date" class="form-control" name="dtdevolucao" id='dtdevolucao' value="<?php echo $dtdevolucao; ?>"  />
-              </div>
-
-              
-            </div>
-<?php
-            print"<!-- div velocidade máxima, tipo de combustivel, tanque, motorização, calibragem, aro -->
-            <!--col-md-12 d-flex justify-content-start mt-4-->
-            <div class='mt-3 row'>
-              <!-- div velocidade máxima-->
-              <div class='col-sm-3 d-flex flex-column'>
-                <label class='form-label mb-0' for='velmax'>Velocidade máxima (em km/h): </label>
-                <input class='form-control' type='text' name='velmax' id='velmax' onkeypress='return onlynumber();' placeholder='Velocidade máxima' value='$velocmax'>
-              </div>";
-              ?>
-
-              <!-- div select tipo de combustível -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                  <p class="mb-0"> Tipo de combustível: <span style="color: red;">*</span> </p>
-                  <select name="combustivel" class="form-select mb-3" aria-label="Default select example" required> 
-                    <option value=''> Selecione... </option>
-                    <option value='ALCOOL' <?=($combustivel == 'ALCOOL')?'selected':''?> > Álcool </option>
-                    <option value='GASOLINA' <?=($combustivel == 'GASOLINA')?'selected':''?> > Gasolina </option>
-                    <option value='FLEX' <?=($combustivel == 'FLEX')?'selected':''?> > Flex </option>
-                    <option value='DIESEL' <?=($combustivel == 'DIESEL')?'selected':''?> > Diesel </option>
-                    <option value='NAO SE APLICA' <?=($combustivel == 'NAO SE APLICA')?'selected':''?>> Não se aplica </option>
-
-                  </select>
-              </div>
-
-              <?php
-
-              print"
-              <!-- lts tanque -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='tanque'>Capac tanque(em L):</label>
-                <input class='form-control' type='text' name='tanque' id='tanque' placeholder='Capacidade em Litros' onkeypress='return onlynumber();' value='$tanque'>
-              </div>
-              ";  
-              ?>
-
-              <!-- motorização -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <p class="mb-0">Motorização:</p>
-                <select name="motorizacao" class="form-select" aria-label="Default select example">
-                  <option value=''> Selecione... </option>
-                  <option value='1.0' <?=($motorizacao == '1.0')?'selected':''?> > 1.0 </option>
-                  <option value='1.4' <?=($motorizacao == '1.4')?'selected':''?> > 1.4 </option>
-                  <option value='1.6' <?=($motorizacao == '1.6')?'selected':''?> > 1.6 </option>
-                  <option value='1.8' <?=($motorizacao == '1.8')?'selected':''?> > 1.8 </option>
-                  <option value='2.0' <?=($motorizacao == '2.0')?'selected':''?> > 2.0 </option>
-                </select>
-              </div>
-
-              <?php
-                print "
-              <!-- div calibragem -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='calibragem'>Calibragem (em PSI):</label>
-                <input class='form-control' type='text' name='calibragem' id='calibragem' onkeypress='return onlynumber();' placeholder='Calibragem (em PSI)' value='$calibragem'>
-              </div>
-
-               <!-- div aro-->
-              <div class='ms-2 d-flex col-sm-1 flex-column'>
-                <label class='form-label mb-0' for='aro'>Aro:</label>
-                <input class='form-control' type='text' name='aro' id='aro' onkeypress='return onlynumber();' placeholder='Aro' value='$aro'>
-              </div>
-            </div>
-            <!-- div renavam, numero do chassi, num motor, nº de portas, nº de passageiros, nº de pneus -->
-            <!--mb-3 col-sm-12 d-flex justify-content-start-->
-            <div class='row'>
-              <!--div renavam-->
-              <div class='d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0'  for='renavam'>RENAVAM:</label>
-                <input class='form-control' type='renavam' name='renavam' id='renavam' placeholder='RENAVAM' value='$renavam'>
-              </div>
-
-              <!--div num chassi -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0'  for='chassi'>Número do Chassi:</label>
-                <input class='form-control' type='text' name='chassi' id='chassi' onKeyPress='if(this.value.length==17) return false;' value='$chassi' placeholder='Nº do Chassi'>
-              </div>
-
-              <!--div num motor -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0'  for='nummotor'>Número do Motor:</label>
-                <input class='form-control' type='text' name='nummotor' id='nummotor' placeholder='Nº do motor' value='$nummotor'>
-              </div>
-
-              <!-- div num portas-->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='nportas'>Número de Portas: </label>
-                <input class='form-control' type='text' name='nportas' id='nportas' onkeypress='return onlynumber();' placeholder='Nº de portas' value='$nportas'>
-              </div>
-
-              <!-- div num passsageiros-->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='npassageiros'>Nº de Passageiros: </label>
-                <input class='form-control' type='text' name='npassageiros' id='npassageiros' onkeypress='return onlynumber();'placeholder='Nº de passageiros' value='$npassageiros'>
-              </div>
-
-              <!-- div num qtd pneus-->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='qtdpneus'>Quantidade de Pneus: </label>
-                <input class='form-control' type='text' name='qtdpneus' id='qtdpneus' onkeypress='return onlynumber();' placeholder='Quantidade de Pneus' value='$qtdpneus'>
-              </div>
-            </div>
-
-            <!-- div qtd estepes, qtd eixos, gnv, gps, tag pedágio -->
-            <!--col-md-12 d-flex justify-content-start-->
-            <div class='mt-3 row'>
-              <!-- div qtd estepes -->
-              <div class='d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='qtdestepes'>Quant. de estepes:</label>
-                <input class='form-control' type='text' name='qtdestepes' id='qtdestepes' onkeypress='return onlynumber();' placeholder='Quantidade de estepes' value= '$qtdestepe'>
-              </div>
-
-              <!-- div qtd eixos -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='qtdeixos'>Quantidade de eixos:</label>
-                <input class='form-control' type='text' name='qtdeixos' id='qtdeixos' onkeypress='return onlynumber();' placeholder='Quantidade de eixos' value='$qtdeixos'>
-              </div>";
-              ?>
-
-              <!-- div gnv -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <p class="mb-0">O veículo é GNV? <span style="color: red;">*</span></p>
-                <select name="gnv" class="mb-3 form-select" aria-label="Default select example" required>
-                  <option value=''> Selecione... </option>
-                  <option value='0' <?=($gnv == '0')?'selected':''?> > Não </option>
-                  <option value='1' <?=($gnv == '1')?'selected':''?> > Sim </option>                  
-                </select>  
-              </div>
-
-              <!-- div gps -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <p class="mb-0">O veículo possui GPS? <span style="color: red;">*</span></p>
-                <select name="gps" class="mb-3 form-select" aria-label="Default select example" required>
-                  <option value=''> Selecione... </option>
-                  <option value='0' <?=($gps == '0')?'selected':''?> > Não </option>
-                  <option value='1' <?=($gps == '1')?'selected':''?> > Sim </option>                  
-                </select>  
-              </div>
-
-              <!-- div tag pedágio -->
-              <div class="ms-2 d-flex flex-column col-sm-3">
-                <p class="mb-0">O veículo possui Tag Pedágio?</p>
-                <select name="tagpedagio" class="mb-3 form-select" aria-label="Default select example">
-                  <option value=''> Selecione... </option>
-                  <option value='0' <?=($tagpedagio == '0')?'selected':''?> > Não </option>
-                  <option value='1' <?=($tagpedagio == '1')?'selected':''?> > Sim </option>                  
-                </select>  
-              </div> 
-            </div>
-
-            <!--col-md-12 d-flex justify-content-start-->
-            <div class="row">
-              <!-- div marca-->  
-              <div class="d-flex flex-column col-sm-2">
-                <!--div select-->
-                <div class="d-flex flex-column">
-                  <p class="mb-0"> GPS Empresa: <span style="color: red;">*</span> </p>
-                  <select name="gpsemp" class="mb-3 form-select" id='gpsemp' required>
-                    <option value=''> Selecione... </option>
-                    <?php
-                      $sql = "SELECT fantasia FROM bdfrota.tbfornecedor where tipo = 5";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));    
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $gpsemp1 = $row['fantasia'];
-                        $selected = ($gpsemp1 == $gpsemp) ? "selected=\"selected\"" : null;
-                        print "<option value='$gpsemp1' $selected> $gpsemp1 </option>
-                        ";
-                      }
-                     ?>
-                     <option value='nao possui' <?=($gpsemp == 'nao possui')?'selected':''?>>Não possui</option>
-                  </select>
-                </div>
-              
-              </div>
-            
-              <?php
-              print"<!-- div qtd doccrlv -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='doccrlv'>Doc. CRLV:</label>
-                <input class='form-control' type='text' name='doccrlv' id='doccrlv' placeholder='Doc. CRLV' value='$doccrlv'>
-              </div>";
-              ?>
-
-              <!-- div gnv -->
-              <div class="ms-2 d-flex flex-column col-sm-3">
-                <p class="mb-0">O veículo possui Airbag?</p>
-                <select name="airbag" class="mb-3 form-select" aria-label="Default select example">
-                  <option value=''> Selecione... </option>
-                  <option value='0' <?=($airbag == '0')?'selected':''?> > Não </option>
-                  <option value='1' <?=($airbag == '1')?'selected':''?> > Sim </option>                  
-                </select>  
-              </div>
-
-              <!-- div rack -->
-              <div class="ms-2 d-flex flex-column col-sm-3">
-                <p class="mb-0">O veículo possui rack?</p>
-                <select name="rack" class="mb-3 form-select" aria-label="Default select example">
-                  <option value=''> Selecione... </option>
-                  <option value='0' <?=($rack == '0')?'selected':''?> > Não </option>
-                  <option value='1' <?=($rack == '1')?'selected':''?> > Sim </option>                  
-                </select>  
-              </div>
-
-              <!-- div tag pedágio -->
-              <div class="ms-2 d-flex flex-column col-sm-2">
-                <p class="mb-0">Tipo de Blindagem:</p>
-                <select name="blindagem" class="mb-3 form-select" aria-label="Default select example">
-                  <option value=''> Selecione... </option>
-                    <?php
-                      $sql = "SELECT DISTINCT(blindagem) FROM bdfrota.tbveiculo";
-                      $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                      while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                        $blindagem1 = $row['blindagem'];
-                        $selected = ($blindagem1 == $blindagem) ? "selected=\"selected\"" : null;
-                        print "<option value='$blindagem1' $selected> $blindagem1 </option>";
-                      }
-                     ?>                 
-                </select>  
-              </div> 
-            </div>
-          
-          <!--col-md-12 d-flex justify-content-start-->
-            <div class="row">
-              <!-- div marca-->
-              <?php
-              print"<!-- div qtd oficina -->
-              <div class='d-flex col-sm-4 flex-column'>
-                <label class='form-label mb-0' for='oficina'>Oficina:</label>
-                <input class='form-control' type='text' name='oficina' id='oficina' placeholder='Oficina' value='$oficina'>
-              </div>";
-              ?>
-            
-<?php
-              print"<!-- div qtd ncontloc -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='ncontloc'>N° Contrato Locação:</label>
-                <input class='form-control' type='text' name='ncontloc' id='ncontloc' placeholder='Número Contrato Locação' value='$ncontloc'>
-              </div>";
-              ?>
-
-              <div class="ms-2 col-sm-2 d-flex flex-column justify-content-start">
-                <label class="mb-0" for='dtdisponivelloc'>Data Disp. Locadora:  </label> 
-                <input type="date" class="form-control" name="dtdisponivelloc" id='dtdisponivelloc' value="<?php echo $dtdisponivelloc; ?>"  />
-              </div>
-
-              <div class="ms-2 col-sm-2 d-flex flex-column justify-content-start">
-                <label class="mb-0" for='dtdevolucaoloc'>Data Dev. Locadora:  </label> 
-                <input type="date" class="form-control" name="dtdevolucaoloc" id='dtdevolucaoloc' value="<?php echo $dtdevolucaoloc; ?>" />
-              </div>
-            <?php print"
-              <!-- div valaquisicao -->
-              <div class='ms-2 d-flex col-sm-2 flex-column'>
-                <label class='form-label mb-0' for='ncontloc'>Valor Aquisição:</label>
-                <input class='form-control valor' type='text' name='valaquisicao' id='valaquisicao' placeholder='R$ 0,00' value='$valaquisicao'>
-              </div>";?>
-            </div>
-            
-          <!--mt-3 col-md-12 d-flex justify-content-start-->
-            <div class="mt-3 row">
-            <?php  
-              print "
-              <!-- div hodometro -->
-              <div class='d-flex col-sm-3 flex-column'>
-                <label class='form-label mb-0' for='hodometro'>Hodômetro (em Total de Km):</label>
-                <input class='form-control' type='text' name='hodometro' id='hodometro' onkeypress='return onlynumber();' placeholder='Hodômetro em Total de Km' value='$hodometro'>
-              </div>";
-            ?>
-
-              <!-- div tag propriedade -->
-              <div class='ms-2 d-flex flex-column col-sm-3'>
-                <p class='mb-0'>Tipo de posse do veículo: <span style='color: red;'>*</span></p>
-                <select name='tipoposse' id='tipoposse' class='mb-3 form-select' aria-label='Default select example' required onchange='verifica(this.value)'>
-                  <option value='0'> Selecione uma opção </option>
-                  <option value='AGREGADO' <?=($tipoposse == 'AGREGADO')?'selected':''?>> Agregado </option>
-                  <option value='LOCADO' <?=($tipoposse == 'LOCADO')?'selected':''?>> Locado </option>
-                  <option value='PRÓPRIO' <?=($tipoposse == 'PRÓPRIO')?'selected':''?>> Próprio </option>
-                  <option value='TERCEIRO' <?=($tipoposse == 'TERCEIRO')?'selected':''?>> Terceiro </option>
-                  <option value='PARTICULAR' <?=($tipoposse == 'PARTICULAR')?'selected':''?>> Particular </option>                                    
-                </select>  
-              </div>
-
-              <!-- div locador -->
-              <div class='ms-2 d-flex col-sm-3 flex-column'>
-                <label class='form-label mb-0' for='locador'>Locador (se o veículo for locado): </label>
-                <!--<input class='form-control' type='text' name='locador' id='locador' placeholder='Locador' disabled value='$locador'>-->
-                <?php print"
-                <select name='locador' id='locador' class='mb-3 form-select' $disable>
-                  <option value=' '>Selecione...</option>";
-
-                    $sql = "SELECT idtbfornecedor, fantasia FROM bdfrota.tbfornecedor WHERE tipo='4' AND status='1'";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                    
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                      $idtbfornecedor = $row['idtbfornecedor'];
-                      $fantasia = $row['fantasia'];
-                      $selected = ($idlocador == $idtbfornecedor) ? "selected=\"selected\"" : null;
-
-                      print "<option value='$idtbfornecedor' $selected> $fantasia </option>
-                      ";
-                    }
-                ?>
-                </select>
-              </div>
-
-              <!-- div bases ffa -->
-              <div class="ms-2  col-sm-3 flex-column" id='baseffa2'>
-                <label class="form-label mb-0" for="baseffa">CNPJ Base FFA (veículo próprio): </label>
-                <select name="baseffa" id='baseffa'  class="mb-3 form-select"disabled>
-                  <option value=" ">Selecione... </option>
-                  <?php 
-                    $sql = "SELECT * FROM bdaniel.tbfilial";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                    
-                    while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                      $cnpj = $row['cnpj'];
-                      $nome = $row['nome'];
-
-                      print "<option value='$cnpj'> $cnpj </option>
-                      ";
-                    }
-                   ?>
-                </select>
-              </div>            
-            </div>
-
-            <!-- div base gestão e centro de custo -->
-            <div class="mt-3 col-md-12 d-flex justify-content-start">
-              <!--<div class="col-sm-4">                
-                <label for="basegestao">Base Gestão:</label>
-                <input class='form-control' type='text' name='basegestao' id='basegestao' placeholder='Base Gestão' <?php print "value = '$basegestao' " ?>>
-              </div>-->
-
-              <div class='col-sm-4'>
-                <label for='basegestao'> Base gestão: </label>
-                <select name='basegestao' id='basegestao' class="mb-3 form-select" >
-                  <option value=''> Selecione a opção </option>
-                <?php
-                  //$sql3="SELECT * FROM bdaniel.tbfilial";
-                  $sql="SELECT DISTINCT (basegestao) FROM bdfrota.tbveiculo ORDER BY basegestao;";
-                  $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($con));
-                    
-                  while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                    $basegestao = $row['basegestao'];
-                    $selected = ($basegestaof == $basegestao) ? "selected=\"selected\"" : null;
-                    if($basegestao!=''){
-                      print "<option value='$basegestao' $selected> $basegestao </option>";
-                    }                    
-                  }
-
-                ?>
-                </select>                
-              </div>
-
-              <div class="ms-2 col-sm-4">                
-                <label for="centrocusto">Centro de Custo:</label>
-                <select name="centrocusto" id='centrocusto'  class="mb-3 form-select" required>
-                  <option value="">Selecione... </option>
-                  <?php 
-                    $sql1 = "SELECT descricao AS ccusto FROM BdPonto.tbccusto ORDER BY descricao";
-                    $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                    
-                    while($row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC)){
-                      $ccusto1 = $row1['ccusto'];
-                      $selected = ($ccusto == $ccusto1) ? "selected=\"selected\"" : null;                     
-                      
-                      if($ccusto1 !=''){
-                        print "<option value='$ccusto1' $selected> $ccusto1 </option>";
-                      }
-                      
-                    }
-                   ?>
-                </select>
-              </div>
-            </div>
-
-            <!-- div Data termo de disponibilização e de desmobilização -->
-            <div class="mt-1 col-md-12 d-flex justify-content-start">
-              <div class="col-sm-4">                
-                <label for="dttermo">Data termo de disponibilização:</label>
-                <input class='form-control' type='date' name='dttermo' id='dttermo' <?php print"value = '$dttermo1'"; ?>>
-              </div>
-
-              <div class="ms-2 col-sm-4">                
-                <label for="dtdisp">Data de desmobilização:</label>
-                <input class='form-control' type='date' name='dtdisp' id='dtdisp' <?php print"value = '$dtdisp1'"; ?>>
-                
-              </div>
-            </div>
-
-            <!--div observação-->
-            <div class="col-md-12 d-flex justify-content-start">
-              <div class="mt-3 col-sm-12 form-floating mb-3">
-                <?php print"
-                <textarea class='form-control' name='obsveiculo' id='obsveiculo' type='text' placeholder='Observação' rows='4' cols='50' style='height: 200px !important;'>$obsveiculo</textarea>";?>
-                <label for="obsveiculo">Observações:</label>
-              </div>
-            </div>
-
-            <!-- div texto campos obrigatório -->
-            <div style="color: red;" class="pt-2">
+          <form method="post" action="./control/editarcadveiculo.php" enctype="multipart/form-data">
+            <input type="hidden" name="idtbveiculo" id="idtbveiculo" value="<?= htmlspecialchars($idtbveiculo, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="matr_autor" id="matr_autor" value="<?= htmlspecialchars((string)$matricula, ENT_QUOTES, 'UTF-8') ?>">
+
+            <div class="small text-danger fw-semibold mb-3">
               * Campos obrigatórios.
             </div>
 
-            <!-- div botão -->
-            <div class="mt-3 pb-2 d-flex col-sm-12 justify-content-center">
-              <div>
-                <button class="btn btn-success" type='submit'> Confirmar edição </button>
+            <!-- SEÇÃO 1: Identificação e Classificação -->
+            <div class="card card-custom mb-3">
+              <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">
+                  <i class="fas fa-car text-primary me-2"></i>Identificação e Classificação
+                </span>
+                <button type="button" data-bs-toggle="collapse" data-bs-target="#secIdentificacao" id="btnSec1" onclick="girarBotao('btnSec1')" class="btn-collapse" aria-label="Recolher seção">
+                  <i class="fa-solid fa-chevron-up"></i>
+                </button>
               </div>
+              <div class="card-body p-3 p-md-4 collapse show" id="secIdentificacao">
+                <div class="row g-3">
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="status">Status <span class="text-danger">*</span></label>
+                    <select class="form-select mobile-touch-input" name="status" id="status" required>
+                      <option value="">Selecione...</option>
+                      <option value="1" <?= ($status === '1') ? 'selected' : '' ?>>Ativo</option>
+                      <option value="0" <?= ($status === '0') ? 'selected' : '' ?>>Inativo</option>
+                    </select>
+                  </div>
 
-              <div class="ms-5">
-                <a class="btn btn-danger" href='./listagemveiculos.php'> Cancelar edição </a>
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="placa">Placa <span class="text-danger">*</span></label>
+                    <input class="form-control mobile-touch-input" type="text" name="placa" id="placa" placeholder="Nº da Placa" required value="<?= htmlspecialchars($placa, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="uf">UF de origem do veículo<span class="text-danger">*</span></label>
+                    <select class="form-select mobile-touch-input" name="uf" id="uf" required>
+                      <?php foreach ($ufs as $ufItem): ?>
+                        <option value="<?= $ufItem ?>" <?= ($uf === $ufItem) ? 'selected' : '' ?>><?= $ufItem ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-3">
+                    <label class="form-label" for="aplicacaofrota">Aplicação na frota <span class="text-danger">*</span></label>
+                    <select name="aplicacaofrota" id="aplicacaofrota" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($aplicacoes as $ap): ?>
+                        <option value="<?= htmlspecialchars($ap['id'], ENT_QUOTES, 'UTF-8') ?>" <?= ($aplicacao === $ap['id']) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($ap['nome'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-3">
+                    <label class="form-label" for="zerokm">O veículo é 0km? <span class="text-danger">*</span></label>
+                    <select name="zerokm" id="zerokm" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <option value="0" <?= ($zerokm === '0') ? 'selected' : '' ?>>Não</option>
+                      <option value="1" <?= ($zerokm === '1') ? 'selected' : '' ?>>Sim</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-3">
+                    <label class="form-label" for="categoria">Categoria <span class="text-danger">*</span></label>
+                    <select name="categoria" id="categoria" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <option value="motocicleta" <?= ($categoria === 'motocicleta') ? 'selected' : '' ?>>Motocicleta</option>
+                      <option value="automovel" <?= ($categoria === 'automovel') ? 'selected' : '' ?>>Automóvel</option>
+                      <option value="microonibus" <?= ($categoria === 'microonibus') ? 'selected' : '' ?>>Microônibus</option>
+                      <option value="onibus" <?= ($categoria === 'onibus') ? 'selected' : '' ?>>Ônibus</option>
+                      <option value="reboque" <?= ($categoria === 'reboque') ? 'selected' : '' ?>>Reboque</option>
+                      <option value="caminhonete" <?= ($categoria === 'caminhonete') ? 'selected' : '' ?>>Caminhonete</option>
+                      <option value="caminhao" <?= ($categoria === 'caminhao') ? 'selected' : '' ?>>Caminhão</option>
+                      <option value="camioneta" <?= ($categoria === 'camioneta') ? 'selected' : '' ?>>Camioneta</option>
+                      <option value="utilitario" <?= ($categoria === 'utilitario') ? 'selected' : '' ?>>Utilitário</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-3">
+                    <label class="form-label" for="tipoveic">Classificação</label>
+                    <select name="tipoveic" id="tipoveic" class="form-select mobile-touch-input">
+                      <option value="">Selecione...</option>
+                      <option value="De passageiros" <?= ($tipoVeicClass === 'De passageiros') ? 'selected' : '' ?>>De passageiros</option>
+                      <option value="De carga" <?= ($tipoVeicClass === 'De carga') ? 'selected' : '' ?>>De carga</option>
+                      <option value="De carga caminhonete" <?= ($tipoVeicClass === 'De carga caminhonete') ? 'selected' : '' ?>>De carga caminhonete</option>
+                      <option value="Misto" <?= ($tipoVeicClass === 'Misto') ? 'selected' : '' ?>>Misto</option>
+                      <option value="De competição" <?= ($tipoVeicClass === 'De competição') ? 'selected' : '' ?>>De competição</option>
+                      <option value="De tração" <?= ($tipoVeicClass === 'De tração') ? 'selected' : '' ?>>De tração</option>
+                      <option value="Especial" <?= ($tipoVeicClass === 'Especial') ? 'selected' : '' ?>>Especial</option>
+                      <option value="De coleção" <?= ($tipoVeicClass === 'De coleção') ? 'selected' : '' ?>>De coleção</option>
+                    </select>
+                  </div>
+                </div>
               </div>
+            </div>
+
+            <!-- SEÇÃO 2: Marca, Modelo e Ano -->
+            <div class="card card-custom mb-3">
+              <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">
+                  <i class="fas fa-industry text-primary me-2"></i>Marca, Modelo e Ano
+                </span>
+                <button type="button" data-bs-toggle="collapse" data-bs-target="#secModelo" id="btnSec2" onclick="girarBotao('btnSec2')" class="btn-collapse" aria-label="Recolher seção">
+                  <i class="fa-solid fa-chevron-up"></i>
+                </button>
+              </div>
+              <div class="card-body p-3 p-md-4 collapse show" id="secModelo">
+                <div class="row g-3">
+                  <div class="col-12 col-md-6 col-lg-3">
+                    <label class="form-label" for="marca">Marca <span class="text-danger">*</span></label>
+                    <div class="d-flex gap-2">
+                      <select name="marca" id="marca" class="form-select mobile-touch-input" required>
+                        <option value="">Selecione...</option>
+                        <?php foreach ($marcas as $m): ?>
+                          <option value="<?= htmlspecialchars($m['id'], ENT_QUOTES, 'UTF-8') ?>" <?= ($marca === $m['id']) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($m['nome'], ENT_QUOTES, 'UTF-8') ?>
+                          </option>
+                        <?php endforeach; ?>
+                      </select>
+                      <a class="btn btn-outline-primary btn-add-inline" title="Adicionar nova marca" href="./cadastromarcaveic.php" target="_blank">
+                        <i class="fas fa-plus"></i>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div class="col-12 col-md-6 col-lg-3">
+                    <label class="form-label" for="modelo">Modelo <span class="text-danger">*</span></label>
+                    <div class="d-flex gap-2">
+                      <select name="modelo" id="modelo" class="form-select mobile-touch-input" required>
+                        <option value="">Selecione...</option>
+                        <?php foreach ($modelos as $mod): ?>
+                          <option data-marca="<?= htmlspecialchars($mod['marca'], ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($mod['id'], ENT_QUOTES, 'UTF-8') ?>" <?= ($modelo === $mod['id']) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($mod['nome'], ENT_QUOTES, 'UTF-8') ?>
+                          </option>
+                        <?php endforeach; ?>
+                      </select>
+                      <a class="btn btn-outline-primary btn-add-inline" title="Adicionar novo modelo" href="./cadastromodeloveic.php" target="_blank">
+                        <i class="fas fa-plus"></i>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="versao">Versão</label>
+                    <input class="form-control mobile-touch-input" type="text" name="versao" id="versao" placeholder="Versão do Veículo" value="<?= htmlspecialchars($versao, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="cor">Cor <span class="text-danger">*</span></label>
+                    <input class="form-control mobile-touch-input" type="text" name="cor" id="cor" placeholder="Cor do Veículo" value="<?= htmlspecialchars($cor, ENT_QUOTES, 'UTF-8') ?>" required>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-2 col-lg-1">
+                    <label class="form-label" for="anofabric">Ano Fab. <span class="text-danger">*</span></label>
+                    <input class="form-control mobile-touch-input" type="text" name="anofabric" id="anofabric" placeholder="1990" value="<?= htmlspecialchars($anofabr, ENT_QUOTES, 'UTF-8') ?>" required>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-2 col-lg-1">
+                    <label class="form-label" for="anomodelo">Ano Mod.</label>
+                    <input class="form-control mobile-touch-input" type="text" name="anomodelo" id="anomodelo" placeholder="1990" value="<?= htmlspecialchars($anomodelo, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SEÇÃO 3: Situação Operacional e Movimentação -->
+            <div class="card card-custom mb-3">
+              <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">
+                  <i class="fas fa-route text-primary me-2"></i>Situação Operacional e Movimentação
+                </span>
+                <button type="button" data-bs-toggle="collapse" data-bs-target="#secOperacao" id="btnSec3" onclick="girarBotao('btnSec3')" class="btn-collapse" aria-label="Recolher seção">
+                  <i class="fa-solid fa-chevron-up"></i>
+                </button>
+              </div>
+              <div class="card-body p-3 p-md-4 collapse show" id="secOperacao">
+                <div class="row g-3">
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="statusvel">Status do Veículo <span class="text-danger">*</span></label>
+                    <select name="statusvel" id="statusvel" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($statusVeiculos as $sv): ?>
+                        <option class="<?= htmlspecialchars($sv['classe'], ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($sv['id'], ENT_QUOTES, 'UTF-8') ?>" <?= ($statusvel === $sv['id']) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($sv['nome'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="tipovel">Tipo <span class="text-danger">*</span></label>
+                    <select name="tipovel" id="tipovel" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($tiposVeiculo as $tv): ?>
+                        <option value="<?= htmlspecialchars($tv['id'], ENT_QUOTES, 'UTF-8') ?>" <?= ($tipovel === $tv['id']) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($tv['nome'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="situacao">Situação <span class="text-danger">*</span></label>
+                    <select name="situacao" id="situacao" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($situacoes as $sit): ?>
+                        <option value="<?= htmlspecialchars($sit, ENT_QUOTES, 'UTF-8') ?>" <?= ($situacao === $sit) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($sit, ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-3">
+                    <label class="form-label" for="hodometroinicial">Hodômetro Inicial (Km)</label>
+                    <input class="form-control mobile-touch-input" type="text" name="hodometroinicial" id="hodometroinicial" onkeypress="return onlynumber();" placeholder="Hodômetro em Total de Km" value="<?= htmlspecialchars($hodometroinicial, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <?php if ($bo !== ''): ?>
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                      <label class="form-label d-block">Documento</label>
+                      <a href="./<?= htmlspecialchars($bo, ENT_QUOTES, 'UTF-8') ?>" target="_blank" class="btn btn-outline-secondary mobile-touch-btn w-100">
+                        <i class="fas fa-file-alt"></i> Ver Documento
+                      </a>
+                    </div>
+                  <?php else: ?>
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                      <label for="formFileSm1" class="form-label">Documento</label>
+                      <input class="form-control mobile-touch-input" id="formFileSm1" type="file" name="doc01">
+                    </div>
+                  <?php endif; ?>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="datamovimentacao">Data Ult. Movimentação</label>
+                    <input type="date" class="form-control mobile-touch-input" name="datamovimentacao" id="datamovimentacao" value="<?= htmlspecialchars($datamovimentacao, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="horamovimentacao">Hora Ult. Mov.</label>
+                    <input type="time" class="form-control mobile-touch-input" name="horamovimentacao" id="horamovimentacao" value="<?= htmlspecialchars($horamovimentacao, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="matcond">Matrícula do condutor</label>
+                    <input class="form-control mobile-touch-input" type="text" name="matcond" id="matcond" onkeypress="return onlynumber();" placeholder="Matrícula do condutor" value="<?= htmlspecialchars($matcond, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="dtentrega">Data Entrega</label>
+                    <input type="date" class="form-control mobile-touch-input" name="dtentrega" id="dtentrega" value="<?= htmlspecialchars($dtentrega, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="dtdevolucao">Data Devolução</label>
+                    <input type="date" class="form-control mobile-touch-input" name="dtdevolucao" id="dtdevolucao" value="<?= htmlspecialchars($dtdevolucao, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SEÇÃO 4: Especificações Técnicas, Chassi e Equipamentos -->
+            <div class="card card-custom mb-3">
+              <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">
+                  <i class="fas fa-cogs text-primary me-2"></i>Especificações Técnicas, Chassi e Equipamentos
+                </span>
+                <button type="button" data-bs-toggle="collapse" data-bs-target="#secTecnica" id="btnSec4" onclick="girarBotao('btnSec4')" class="btn-collapse" aria-label="Recolher seção">
+                  <i class="fa-solid fa-chevron-up"></i>
+                </button>
+              </div>
+              <div class="card-body p-3 p-md-4 collapse show" id="secTecnica">
+                <div class="row g-3">
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="velmax">Vel. máxima (km/h)</label>
+                    <input class="form-control mobile-touch-input" type="text" name="velmax" id="velmax" onkeypress="return onlynumber();" placeholder="Velocidade máxima" value="<?= htmlspecialchars($velocmax, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="combustivel">Tipo de combustível <span class="text-danger">*</span></label>
+                    <select name="combustivel" id="combustivel" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <option value="ALCOOL" <?= ($combustivel === 'ALCOOL') ? 'selected' : '' ?>>Álcool</option>
+                      <option value="GASOLINA" <?= ($combustivel === 'GASOLINA') ? 'selected' : '' ?>>Gasolina</option>
+                      <option value="FLEX" <?= ($combustivel === 'FLEX') ? 'selected' : '' ?>>Flex</option>
+                      <option value="DIESEL" <?= ($combustivel === 'DIESEL') ? 'selected' : '' ?>>Diesel</option>
+                      <option value="NAO SE APLICA" <?= ($combustivel === 'NAO SE APLICA') ? 'selected' : '' ?>>Não se aplica</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="tanque">Capac. tanque (L)</label>
+                    <input class="form-control mobile-touch-input" type="text" name="tanque" id="tanque" placeholder="Capacidade em Litros" onkeypress="return onlynumber();" value="<?= htmlspecialchars($tanque, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="motorizacao">Motorização</label>
+                    <select name="motorizacao" id="motorizacao" class="form-select mobile-touch-input">
+                      <option value="">Selecione...</option>
+                      <option value="1.0" <?= ($motorizacao === '1.0') ? 'selected' : '' ?>>1.0</option>
+                      <option value="1.4" <?= ($motorizacao === '1.4') ? 'selected' : '' ?>>1.4</option>
+                      <option value="1.6" <?= ($motorizacao === '1.6') ? 'selected' : '' ?>>1.6</option>
+                      <option value="1.8" <?= ($motorizacao === '1.8') ? 'selected' : '' ?>>1.8</option>
+                      <option value="2.0" <?= ($motorizacao === '2.0') ? 'selected' : '' ?>>2.0</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="calibragem">Calibragem (PSI)</label>
+                    <input class="form-control mobile-touch-input" type="text" name="calibragem" id="calibragem" onkeypress="return onlynumber();" placeholder="Calibragem (em PSI)" value="<?= htmlspecialchars($calibragem, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="aro">Aro</label>
+                    <input class="form-control mobile-touch-input" type="text" name="aro" id="aro" onkeypress="return onlynumber();" placeholder="Aro" value="<?= htmlspecialchars($aro, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="renavam">RENAVAM</label>
+                    <input class="form-control mobile-touch-input" type="text" name="renavam" id="renavam" placeholder="RENAVAM" value="<?= htmlspecialchars($renavam, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="chassi">Número do Chassi</label>
+                    <input class="form-control mobile-touch-input" type="text" name="chassi" id="chassi" maxlength="17" value="<?= htmlspecialchars($chassi, ENT_QUOTES, 'UTF-8') ?>" placeholder="Nº do Chassi">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="nummotor">Número do Motor</label>
+                    <input class="form-control mobile-touch-input" type="text" name="nummotor" id="nummotor" placeholder="Nº do motor" value="<?= htmlspecialchars($nummotor, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-1">
+                    <label class="form-label" for="nportas">Portas</label>
+                    <input class="form-control mobile-touch-input" type="text" name="nportas" id="nportas" onkeypress="return onlynumber();" placeholder="Nº" value="<?= htmlspecialchars($nportas, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="npassageiros">Nº Passageiros</label>
+                    <input class="form-control mobile-touch-input" type="text" name="npassageiros" id="npassageiros" onkeypress="return onlynumber();" placeholder="Passageiros" value="<?= htmlspecialchars($npassageiros, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-1">
+                    <label class="form-label" for="qtdpneus">Pneus</label>
+                    <input class="form-control mobile-touch-input" type="text" name="qtdpneus" id="qtdpneus" onkeypress="return onlynumber();" placeholder="Qtd" value="<?= htmlspecialchars($qtdpneus, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="qtdestepes">Quant. de estepes</label>
+                    <input class="form-control mobile-touch-input" type="text" name="qtdestepes" id="qtdestepes" onkeypress="return onlynumber();" placeholder="Quantidade de estepes" value="<?= htmlspecialchars($qtdestepe, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="qtdeixos">Quantidade de eixos</label>
+                    <input class="form-control mobile-touch-input" type="text" name="qtdeixos" id="qtdeixos" onkeypress="return onlynumber();" placeholder="Quantidade de eixos" value="<?= htmlspecialchars($qtdeixos, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="gnv">O veículo é GNV? <span class="text-danger">*</span></label>
+                    <select name="gnv" id="gnv" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <option value="0" <?= ($gnv === '0') ? 'selected' : '' ?>>Não</option>
+                      <option value="1" <?= ($gnv === '1') ? 'selected' : '' ?>>Sim</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="gps">O veículo possui GPS? <span class="text-danger">*</span></label>
+                    <select name="gps" id="gps" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <option value="0" <?= ($gps === '0') ? 'selected' : '' ?>>Não</option>
+                      <option value="1" <?= ($gps === '1') ? 'selected' : '' ?>>Sim</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="tagpedagio">Possui Tag Pedágio?</label>
+                    <select name="tagpedagio" id="tagpedagio" class="form-select mobile-touch-input">
+                      <option value="">Selecione...</option>
+                      <option value="0" <?= ($tagpedagio === '0') ? 'selected' : '' ?>>Não</option>
+                      <option value="1" <?= ($tagpedagio === '1') ? 'selected' : '' ?>>Sim</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="gpsemp">GPS Empresa <span class="text-danger">*</span></label>
+                    <select name="gpsemp" id="gpsemp" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($gpsEmpresas as $gpsItem): ?>
+                        <option value="<?= htmlspecialchars($gpsItem, ENT_QUOTES, 'UTF-8') ?>" <?= ($gpsemp === $gpsItem) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($gpsItem, ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                      <option value="nao possui" <?= ($gpsemp === 'nao possui') ? 'selected' : '' ?>>Não possui</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="doccrlv">Doc. CRLV</label>
+                    <input class="form-control mobile-touch-input" type="text" name="doccrlv" id="doccrlv" placeholder="Doc. CRLV" value="<?= htmlspecialchars($doccrlv, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="airbag">Possui Airbag?</label>
+                    <select name="airbag" id="airbag" class="form-select mobile-touch-input">
+                      <option value="">Selecione...</option>
+                      <option value="0" <?= ($airbag === '0') ? 'selected' : '' ?>>Não</option>
+                      <option value="1" <?= ($airbag === '1') ? 'selected' : '' ?>>Sim</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="rack">Possui rack?</label>
+                    <select name="rack" id="rack" class="form-select mobile-touch-input">
+                      <option value="">Selecione...</option>
+                      <option value="0" <?= ($rack === '0') ? 'selected' : '' ?>>Não</option>
+                      <option value="1" <?= ($rack === '1') ? 'selected' : '' ?>>Sim</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="blindagem">Tipo de Blindagem</label>
+                    <select name="blindagem" id="blindagem" class="form-select mobile-touch-input">
+                      <option value="">Selecione...</option>
+                      <?php foreach ($blindagens as $blItem): ?>
+                        <option value="<?= htmlspecialchars($blItem, ENT_QUOTES, 'UTF-8') ?>" <?= ($blindagem === $blItem) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($blItem, ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SEÇÃO 5: Posse, Locação, Base e Datas -->
+            <div class="card card-custom mb-4">
+              <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">
+                  <i class="fas fa-file-contract text-primary me-2"></i>Posse, Locação, Base e Datas
+                </span>
+                <button type="button" data-bs-toggle="collapse" data-bs-target="#secPosseDocs" id="btnSec5" onclick="girarBotao('btnSec5')" class="btn-collapse" aria-label="Recolher seção">
+                  <i class="fa-solid fa-chevron-up"></i>
+                </button>
+              </div>
+              <div class="card-body p-3 p-md-4 collapse show" id="secPosseDocs">
+                <div class="row g-3">
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="oficina">Oficina</label>
+                    <input class="form-control mobile-touch-input" type="text" name="oficina" id="oficina" placeholder="Oficina" value="<?= htmlspecialchars($oficina, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="ncontloc">Nº Contrato Locação</label>
+                    <input class="form-control mobile-touch-input" type="text" name="ncontloc" id="ncontloc" placeholder="Número Contrato Locação" value="<?= htmlspecialchars($ncontloc, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="dtdisponivelloc">Data Disp. Locadora</label>
+                    <input type="date" class="form-control mobile-touch-input" name="dtdisponivelloc" id="dtdisponivelloc" value="<?= htmlspecialchars($dtdisponivelloc, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="dtdevolucaoloc">Data Dev. Locadora</label>
+                    <input type="date" class="form-control mobile-touch-input" name="dtdevolucaoloc" id="dtdevolucaoloc" value="<?= htmlspecialchars($dtdevolucaoloc, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="valaquisicao">Valor Aquisição</label>
+                    <input class="form-control mobile-touch-input valor" type="text" name="valaquisicao" id="valaquisicao" placeholder="R$ 0,00" value="<?= htmlspecialchars($valaquisicao, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="hodometro">Hodômetro (em Total de Km)</label>
+                    <input class="form-control mobile-touch-input" type="text" name="hodometro" id="hodometro" onkeypress="return onlynumber();" placeholder="Hodômetro em Total de Km" value="<?= htmlspecialchars($hodometro, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="tipoposse">Tipo de posse do veículo <span class="text-danger">*</span></label>
+                    <select name="tipoposse" id="tipoposse" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione uma opção</option>
+                      <option value="AGREGADO" <?= ($tipoposse === 'AGREGADO') ? 'selected' : '' ?>>Agregado</option>
+                      <option value="LOCADO" <?= ($tipoposse === 'LOCADO') ? 'selected' : '' ?>>Locado</option>
+                      <option value="PRÓPRIO" <?= ($tipoposse === 'PRÓPRIO') ? 'selected' : '' ?>>Próprio</option>
+                      <option value="TERCEIRO" <?= ($tipoposse === 'TERCEIRO') ? 'selected' : '' ?>>Terceiro</option>
+                      <option value="PARTICULAR" <?= ($tipoposse === 'PARTICULAR') ? 'selected' : '' ?>>Particular</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label class="form-label" for="locador">Locador (se o veículo for locado)</label>
+                    <select name="locador" id="locador" class="form-select mobile-touch-input" <?= $disableLocador ?>>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($locadoras as $loc): ?>
+                        <option value="<?= htmlspecialchars($loc['id'], ENT_QUOTES, 'UTF-8') ?>" <?= ($idlocador === $loc['id']) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($loc['nome'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3" id="baseffa2">
+                    <label class="form-label" for="baseffa">CNPJ Base FFA (veículo próprio)</label>
+                    <select name="baseffa" id="baseffa" class="form-select mobile-touch-input" <?= $disableBaseFfa ?>>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($filiais as $fil): ?>
+                        <option value="<?= htmlspecialchars($fil['cnpj'], ENT_QUOTES, 'UTF-8') ?>">
+                          <?= htmlspecialchars($fil['cnpj'] . ($fil['nome'] !== '' ? ' - ' . $fil['nome'] : ''), ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-4">
+                    <label class="form-label" for="basegestao">Base gestão</label>
+                    <select name="basegestao" id="basegestao" class="form-select mobile-touch-input">
+                      <option value="">Selecione a opção</option>
+                      <?php foreach ($basesGestao as $bg): ?>
+                        <option value="<?= htmlspecialchars($bg, ENT_QUOTES, 'UTF-8') ?>" <?= ($basegestaof === $bg) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($bg, ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-4">
+                    <label class="form-label" for="centrocusto">Centro de Custo</label>
+                    <select name="centrocusto" id="centrocusto" class="form-select mobile-touch-input" required>
+                      <option value="">Selecione...</option>
+                      <?php foreach ($centrosCusto as $ccItem): ?>
+                        <option value="<?= htmlspecialchars($ccItem, ENT_QUOTES, 'UTF-8') ?>" <?= ($ccusto === $ccItem) ? 'selected' : '' ?>>
+                          <?= htmlspecialchars($ccItem, ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-6 col-lg-4">
+                    <label class="form-label" for="unidade">Unidade de Posse do veículo</label>
+                    <select name="unidade" id="unidade" class="form-select mobile-touch-input">
+                      <option value="">Selecione...</option>
+                      <?php foreach ($ufs as $unidadeItem): ?>
+                        <option value="<?= $unidadeItem ?>" <?= ($unidade === $unidadeItem) ? 'selected' : '' ?>><?= $unidadeItem ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4">
+                    <label class="form-label" for="dttermo">Data termo de disponibilização</label>
+                    <input class="form-control mobile-touch-input" type="date" name="dttermo" id="dttermo" value="<?= htmlspecialchars($dttermo1, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12 col-sm-6 col-md-4">
+                    <label class="form-label" for="dtdisp">Data de desmobilização</label>
+                    <input class="form-control mobile-touch-input" type="date" name="dtdisp" id="dtdisp" value="<?= htmlspecialchars($dtdisp1, ENT_QUOTES, 'UTF-8') ?>">
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label" for="obsveiculo">Observações</label>
+                    <textarea class="form-control" name="obsveiculo" id="obsveiculo" rows="4" placeholder="Observações"><?= htmlspecialchars($obsveiculo, ENT_QUOTES, 'UTF-8') ?></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Barra de ações -->
+            <div class="action-bar-sticky d-flex flex-column flex-sm-row justify-content-end gap-2">
+              <a class="btn btn-outline-danger mobile-touch-btn px-4" href="./listagemveiculos.php">
+                <i class="fas fa-times"></i> Cancelar edição
+              </a>
+              <button class="btn btn-success mobile-touch-btn px-4" type="submit">
+                <i class="fas fa-check"></i> Confirmar edição
+              </button>
+            </div>
           </form>
+
         </div>
       </div>
     </main>
 
-    <footer class="mt-4 py-4 bg-light mt-auto" style="bottom: 0; start: 0; width: 100%;">
-      <div class="container-fluid px-4">
-          <div class="d-flex align-items-center justify-content-between small">
-              <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-              <!--<div>
-                  <a href="#">Privacy Policy</a>
-                                  &middot;
-                  <a href="#">Terms &amp; Conditions</a>
-              </div>!-->
-          </div>
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
+        </div>
       </div>
     </footer>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
   <script src="../src/js/scripts.js"></script>
-  <!--<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>-->
-  <!--<script src="assets/demo/chart-area-demo.js"></script>
-  <script src="assets/demo/chart-bar-demo.js"></script>
-  <script src="../src/js/simple-datatable.js" crossorigin="anonymous"></script>
-  <script src="../src/js/datatables-simple-demo.js"></script>
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>   
-        
-  <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.js"></script>-->
 
   <script>
-    $("#marca").change(function() {
-      var marca = document.getElementById('marca');
-      var idmarca = marca[marca.selectedIndex].id;
-      var idmarca1 = idmarca.substring(0,2);
-      var modelo = document.getElementById('modelo');
-      
-      for (var i = 0; i < modelo.length; i++) {
-        var idmodelo = modelo.options[i].id;
-        
-        var idmodelo1 = idmodelo.split("-");
-        var idmodelo1 = idmodelo1[0];
-
-        if (idmodelo1 != idmarca1) {
-          $(modelo.options[i]).attr('disabled', 'disabled').hide();
-        } else {
-          $(modelo.options[i]).removeAttr('disabled').show();
-        }
+    function girarBotao(idBotao) {
+      var btn = document.getElementById(idBotao);
+      if (btn) {
+        btn.classList.toggle('rotated');
       }
-        /*console.log(idmodelo1); !idmodelo1.startsWith(idmarca1)
-        console.log(idmarca);*/
-      
-    });
+    }
 
-    //mascaras de input
-    $(document).ready(function(){
-      $('#anofabric').mask('0000');
-      $('#anomodelo').mask('0000');
-      $('#renavam').mask('00000000000');
-      //$('#nummotor').mask('000000');
+    function onlynumber(evt) {
+      var theEvent = evt || window.event;
+      var key = theEvent.keyCode || theEvent.which;
+      key = String.fromCharCode(key);
+      var regex = /^[0-9.]+$/;
+      if (!regex.test(key)) {
+        theEvent.returnValue = false;
+        if (theEvent.preventDefault) theEvent.preventDefault();
+      }
+    }
 
-      $("#nummotor").on("input", function(){
+    $(document).ready(function () {
+      if ($.fn.mask) {
+        $('#anofabric').mask('0000');
+        $('#anomodelo').mask('0000');
+        $('#renavam').mask('00000000000');
+
+        $('#placa').mask('AAA0U00', {
+          translation: {
+            'A': { pattern: /[A-Za-z]/ },
+            'U': { pattern: /[A-Za-z0-9]/ }
+          },
+          onKeyPress: function (value, e, field, options) {
+            e.currentTarget.value = value.toUpperCase();
+            let val = value.replace(/[^\w]/g, '');
+            let isNumeric = !isNaN(parseFloat(val[4])) && isFinite(val[4]);
+            let mask = 'AAA 0U00';
+            if (val.length > 4 && isNumeric) {
+              mask = 'AAA-0000';
+            }
+            $(field).mask(mask, options);
+          }
+        });
+      }
+
+      if ($.fn.maskMoney) {
+        $('.valor').maskMoney({
+          prefix: 'R$ ',
+          allowNegative: true,
+          thousands: '.',
+          decimal: ',',
+          affixesStay: true
+        });
+      }
+
+      $('#chassi, #nummotor, #cor, #versao, #oficina, #doccrlv, #ncontloc').on('input', function () {
         $(this).val($(this).val().toUpperCase());
       });
 
-      $('.valor').maskMoney({prefix:'R$ ', allowNegative: true, thousands:'.', decimal:',', affixesStay: true});
+      $('#marca').on('change', function () {
+        var marcaSelecionada = $(this).val();
+        var $modeloSelect = $('#modelo');
+        var temFiltro = false;
 
-      $('#placa').mask('AAA0U00', {
-        translation: {
-            'A': {
-                pattern: /[A-Za-z]/
-            },
-            'U': {
-                pattern: /[A-Za-z0-9]/
-            },
-        },
-        onKeyPress: function (value, e, field, options) {
-            // Convert to uppercase
-            e.currentTarget.value = value.toUpperCase();
-
-            // Get only valid characters
-            let val = value.replace(/[^\w]/g, '');
-
-            // Detect plate format
-            let isNumeric = !isNaN(parseFloat(val[4])) && isFinite(val[4]);
-            let mask = 'AAA 0U00';
-            if(val.length > 4 && isNumeric) {
-                mask = 'AAA-0000';
+        $modeloSelect.find('option').each(function () {
+          var $opt = $(this);
+          var valOpt = $opt.val();
+          if (valOpt === '') {
+            $opt.prop('disabled', false).show();
+            return;
+          }
+          var marcaOpt = String($opt.data('marca') || '');
+          if (!marcaSelecionada || marcaOpt === String(marcaSelecionada)) {
+            $opt.prop('disabled', false).show();
+            if (marcaSelecionada && marcaOpt === String(marcaSelecionada)) {
+              temFiltro = true;
             }
-            $(field).mask(mask, options);
+          } else {
+            $opt.prop('disabled', true).hide();
+          }
+        });
+
+        if (marcaSelecionada && !temFiltro) {
+          $modeloSelect.find('option').each(function () {
+            var $opt = $(this);
+            if ($opt.val() !== '') {
+              $opt.prop('disabled', false).show();
+            }
+          });
+        }
+        $modeloSelect.val('');
+      });
+
+      $('#tipoposse').on('change', function () {
+        var valPosse = $(this).val();
+        if (valPosse === 'LOCADO') {
+          $('#locador').prop('disabled', false);
+        } else {
+          $('#locador').prop('disabled', true).val('');
+        }
+
+        if (valPosse === 'PRÓPRIO') {
+          $('#baseffa').prop('disabled', false);
+        } else {
+          $('#baseffa').prop('disabled', true).val('');
         }
       });
 
-      $('#tipoposse').change(function() {
-        if ($(this).val() == 'LOCADO') {
-          $('#locador').attr('disabled', false);
+      function aplicarFiltroStatusVel() {
+        var st = $('#status').val();
+        if (st === '0') {
+          $('.inativo').show();
+          $('.ativo, .semreg').hide();
+        } else if (st === '1') {
+          $('.ativo').show();
+          $('.inativo, .semreg').hide();
         } else {
-          $('#locador').attr('disabled', true);
+          $('.ativo, .inativo, .semreg').show();
         }
+      }
 
-        if ($(this).val() == 'PRÓPRIO') {
-          $('#baseffa').attr('disabled', false);
-        } else {
-          $('#baseffa').attr('disabled', true);
-        }       
-      });
-
+      aplicarFiltroStatusVel();
+      $('#status').on('change', aplicarFiltroStatusVel);
     });
-
-    //função para forçar a entrada de somente números
-    function onlynumber(evt) {
-     var theEvent = evt || window.event;
-     var key = theEvent.keyCode || theEvent.which;
-     key = String.fromCharCode( key );
-     //var regex = /^[0-9.,]+$/;
-     var regex = /^[0-9.]+$/;
-      if( !regex.test(key) ) {
-        theEvent.returnValue = false;
-        if(theEvent.preventDefault) theEvent.preventDefault();
-      }
-    };
-
-    if($("#status").val() == '0'){
-      $(".inativo").show();
-      $(".ativo").hide();
-      $(".semreg").hide();
-
-    } else if($("#status").val() == '1'){
-      $(".ativo").show();
-      $(".inativo").hide();
-      $(".semreg").hide();
-    }
-
-    $('#status').change(function() {        
-      if($("#status").val() == '0'){
-        $(".inativo").show();
-        $(".ativo").hide();
-        $(".semreg").hide();
-
-      } else if($("#status").val() == '1'){
-        $(".ativo").show();
-        $(".inativo").hide();
-        $(".semreg").hide();
-      }       
-    });
-
-    //função para habilitar ou desabilitar input
-    /*function verifica(value){
-      var input = document.getElementById("locador");
-
-      if(value == 'LOCADO'){
-        input.disabled = false;
-      }else {
-        input.disabled = true;
-      }
-
-      //console.log(value);
-    };*/
-
-    /*function verificaPlaca() {
-      var regex = '[A-Z]{3}[0-9][0-9A-Z][0-9]{2}';
-      var placa = window.getElementById('placa');
-      
-      if (!placa.match(regex)) {
-        return false;
-      }
-    }*/
-    
-
-    /*function teste() {
-      return onlynumber(); 
-
-      if(this.value.length==4) return false;
-    }*/
   </script>
 
 </body>
 </html>
-<!-- 11/02 -->

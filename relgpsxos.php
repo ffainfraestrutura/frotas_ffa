@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -28,7 +28,7 @@ include_once"./func/log.php";
 $where = "WHERE f.visivel = 1";
 
 if (!empty($_GET['matricula'])) {
-    $matricula = mysqli_real_escape_string($conexao, $_GET['matricula']);
+    $matricula = app_escape_string($conexao, $_GET['matricula']);
     $where .= " AND p.matricula = '$matricula'";
 } elseif (empty($_GET)) { // Nenhum filtro aplicado, usa a matrícula padrão
     $defaultMatricula = '0'; // Defina aqui sua matrícula padrão
@@ -36,27 +36,27 @@ if (!empty($_GET['matricula'])) {
 }
 
 if (!empty($_GET['nome'])) {
-    $matricula = mysqli_real_escape_string($conexao, $_GET['nome']);
+    $matricula = app_escape_string($conexao, $_GET['nome']);
     $where .= " AND f.matricula = '$matricula'";
 }
 
 if (!empty($_GET['data_inicio']) && !empty($_GET['data_fim'])) {
-    $data_inicio = mysqli_real_escape_string($conexao, $_GET['data_inicio']);
-    $data_fim = mysqli_real_escape_string($conexao, $_GET['data_fim']);
+    $data_inicio = app_escape_string($conexao, $_GET['data_inicio']);
+    $data_fim = app_escape_string($conexao, $_GET['data_fim']);
     $where .= " AND p.dia BETWEEN '$data_inicio' AND '$data_fim'";
 } elseif (!empty($_GET['data_ponto'])) {
-    $data_ponto = mysqli_real_escape_string($conexao, $_GET['data_ponto']);
+    $data_ponto = app_escape_string($conexao, $_GET['data_ponto']);
     $where .= " AND DATE(p.data_ponto) = '$data_ponto'";
 }
 
 if (!empty($_GET['gestor'])) {
-    $matriculaGestor = mysqli_real_escape_string($conexao, $_GET['gestor']);
+    $matriculaGestor = app_escape_string($conexao, $_GET['gestor']);
     $where .= " AND g.matriculagestor = '$matriculaGestor'";
 }
 
 
 if (!empty($_GET['centro_custo'])) {
-    $fkccusto = mysqli_real_escape_string($conexao, $_GET['centro_custo']);
+    $fkccusto = app_escape_string($conexao, $_GET['centro_custo']);
     $where .= " AND cc.idtbccusto = '$fkccusto'";
 }
 
@@ -90,7 +90,7 @@ $query = "SELECT
         LEFT JOIN BdPonto.tbjornada AS j ON f.fkjornada = j.idtbjornada
         $where";
 
-$resultado = mysqli_query($conexao, $query);
+$resultado = app_query($conexao, $query);
 
 function DiaSemana($numero)
 {
@@ -152,8 +152,8 @@ header("Content-type: text/html; charset=utf-8");
                                     <?php
                                     // Recuperar os colaboradores
                                     $sqlColaborador = "SELECT matricula, nome FROM BdPonto.tbfuncionario ORDER BY nome";
-                                    $resultadoColaborador = mysqli_query($conexao, $sqlColaborador);
-                                    while ($rowColaborador = mysqli_fetch_array($resultadoColaborador)) {
+                                    $resultadoColaborador = app_query($conexao, $sqlColaborador);
+                                    while ($rowColaborador = app_fetch_array($resultadoColaborador)) {
                                         echo "<option value='" . htmlspecialchars($rowColaborador['matricula']) . "'" .
                                             ($rowColaborador['matricula'] == ($colaboradorFiltro ?? '') ? ' selected' : '') .
                                             ">" . htmlspecialchars($rowColaborador['nome']) . "</option>";
@@ -176,8 +176,8 @@ header("Content-type: text/html; charset=utf-8");
                                     <?php
                                     // Recuperar os gestores
                                     $sqlGestor = "SELECT matriculagestor, nomegestor FROM BdPonto.tbgestor WHERE visivel = 1 ORDER BY nomegestor";
-                                    $resultadoGestor = mysqli_query($conexao, $sqlGestor);
-                                    while ($rowGestor = mysqli_fetch_array($resultadoGestor)) {
+                                    $resultadoGestor = app_query($conexao, $sqlGestor);
+                                    while ($rowGestor = app_fetch_array($resultadoGestor)) {
                                         echo "<option value='" . htmlspecialchars($rowGestor['matriculagestor']) . "'" .
                                             ($rowGestor['matriculagestor'] == ($_GET['gestor'] ?? '') ? ' selected' : '') .
                                             ">" . htmlspecialchars($rowGestor['nomegestor']) . "</option>";
@@ -192,8 +192,8 @@ header("Content-type: text/html; charset=utf-8");
                                     <?php
                                     // Recuperar os centros de custo
                                     $sqlCentroCusto = "SELECT idtbccusto, descricao FROM BdPonto.tbccusto WHERE visivel = 1 ORDER BY descricao";
-                                    $resultadoCentroCusto = mysqli_query($conexao, $sqlCentroCusto);
-                                    while ($rowCentroCusto = mysqli_fetch_array($resultadoCentroCusto)) {
+                                    $resultadoCentroCusto = app_query($conexao, $sqlCentroCusto);
+                                    while ($rowCentroCusto = app_fetch_array($resultadoCentroCusto)) {
                                         $selected = ($rowCentroCusto['idtbccusto'] == ($_GET['centro_custo'] ?? '')) ? 'selected' : '';
                                         echo "<option value='" . htmlspecialchars($rowCentroCusto['idtbccusto']) . "' $selected>" . htmlspecialchars($rowCentroCusto['descricao']) . "</option>";
                                     }

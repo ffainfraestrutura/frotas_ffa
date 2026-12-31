@@ -1,26 +1,16 @@
 <?php
-// Conexão com o banco de dados (substitua as informações do seu banco de dados)
-$host = '10.27.0.100';
-$usuario = 'blvp';
-$senha = 'qrdrps';
-$banco_de_dados = 'bdfrota';
+require_once __DIR__ . '/config/queries.php';
 
-
-$conexao = new mysqli($host, $usuario, $senha, $banco_de_dados);
-
-// Verificar conexão
-if ($conexao->connect_error) {
-    die("Erro de conexão: " . $conexao->connect_error);
-}
+$conexao = app_db('FROTAS');
 
 // Query SQL para obter todas as matrículas
 $sql_matriculas = "SELECT DISTINCT matricula FROM tbabastecimento WHERE data >= '2024-01-29' AND data <= '2024-02-04'";
-$resultado_matriculas = $conexao->query($sql_matriculas);
+$resultado_matriculas = app_query($conexao, $sql_matriculas);
 
 // Verificar se há matrículas
-if ($resultado_matriculas->num_rows > 0) {
+if (app_num_rows($resultado_matriculas) > 0) {
     // Loop através das matrículas
-    while ($row_matricula = $resultado_matriculas->fetch_assoc()) {
+    while ($row_matricula = app_fetch_assoc($resultado_matriculas)) {
         $matricula = $row_matricula['matricula'];
         
         // Query SQL para obter os abastecimentos na semana para cada matrícula
@@ -28,20 +18,20 @@ if ($resultado_matriculas->num_rows > 0) {
                                     hodometro,
                                     litros
                                 FROM tbabastecimento
-                                WHERE data >= '2024-01-29' AND data <= '2024-02-04' AND matricula = '$matricula'
+                                WHERE data >= '2024-01-29' AND data <= '2024-02-04' AND matricula = :matricula
                                 ORDER BY data ASC";
 
-        $resultado_abastecimentos = $conexao->query($sql_abastecimentos);
+        $resultado_abastecimentos = app_query($conexao, $sql_abastecimentos, [':matricula' => $matricula]);
 
         // Verificar se há abastecimentos
-        if ($resultado_abastecimentos->num_rows > 0) {
+        if (app_num_rows($resultado_abastecimentos) > 0) {
             // Inicializar variáveis
             $litros = array();
             $primeiro_hodometro = 0;
             $ultimo_hodometro = 0;
             
             // Loop através dos resultados
-            while ($row = $resultado_abastecimentos->fetch_assoc()) {
+            while ($row = app_fetch_assoc($resultado_abastecimentos)) {
                 // Atualizar o hodômetro atual (será o último ao final do loop)
                 $ultimo_hodometro = $row['hodometro'];
                 
@@ -81,5 +71,5 @@ if ($resultado_matriculas->num_rows > 0) {
 }
 
 // Fechar conexão
-$conexao->close();
+app_db_close($conexao);
 ?>

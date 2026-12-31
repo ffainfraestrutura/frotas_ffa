@@ -8,7 +8,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 // ====================================
 // CONFIGURAÇÕES DE VALORES MÍNIMOS
@@ -30,30 +30,30 @@ $arquivo = 'Escala_Todos_Tecnicos_'.date('d-m-Y').'.xls';
 
 // Busca TODOS os técnicos ativos
 $sql_tecnicos = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor, v.tipovel
-                 FROM bdfrota.tbusuario u
-                 INNER JOIN bdaniel.tbfuncionario f ON u.matricula = f.matricula
+                 FROM bdcorp.tbusuario u
+                 INNER JOIN bdcorp.tbfuncionario f ON u.matricula = f.matricula
                  LEFT JOIN bdfrota.tbveiculo v ON u.matricula = v.matcond
                  WHERE u.perfil = 0
                  AND f.status = 'Ativo'
                  ORDER BY f.nome";
 
-$result_tecnicos = mysql_query($sql_tecnicos);
+$result_tecnicos = app_query($sql_tecnicos);
 
 // Busca TODAS as escalas
 $sql_escalas = "SELECT matricula, DATE(dia) as dia, status
                 FROM bdfrota.tbescala
                 WHERE matricula IN (
                     SELECT u.matricula
-                    FROM bdfrota.tbusuario u
+                    FROM bdcorp.tbusuario u
                     WHERE u.perfil = 0
                 )
                 ORDER BY dia DESC";
 
-$result_escalas = mysql_query($sql_escalas);
+$result_escalas = app_query($sql_escalas);
 $escalas = [];
 
 if($result_escalas) {
-  while($row_escala = mysql_fetch_array($result_escalas)) {
+  while($row_escala = app_fetch_array($result_escalas)) {
     $mat = trim($row_escala['matricula']);
     $dia = $row_escala['dia'];
     $status = $row_escala['status'];
@@ -69,7 +69,7 @@ if($result_escalas) {
 $tecnicos_data = [];
 
 if($result_tecnicos) {
-  while($tecnico = mysql_fetch_array($result_tecnicos)) {
+  while($tecnico = app_fetch_array($result_tecnicos)) {
     $matricula_tec = trim($tecnico[0]);
     $nome_tecnico  = $tecnico[1];
     $id_supervisor = $tecnico[2];
@@ -79,12 +79,12 @@ if($result_tecnicos) {
     $nome_supervisor = 'Sem supervisor';
     if($id_supervisor) {
       $sql_sup_nome = "SELECT f.nome
-                       FROM bdfrota.tbsupervisor s
-                       INNER JOIN bdaniel.tbfuncionario f ON s.matricula = f.matricula
+                       FROM bdcorp.tbsupervisor s
+                       INNER JOIN bdcorp.tbfuncionario f ON s.matricula = f.matricula
                        WHERE s.idtbsupervisor = $id_supervisor";
       
-      $result_sup_nome = mysql_query($sql_sup_nome);
-      if($row_sup = mysql_fetch_array($result_sup_nome)) {
+      $result_sup_nome = app_query($sql_sup_nome);
+      if($row_sup = app_fetch_array($result_sup_nome)) {
         $nome_supervisor = $row_sup[0];
       }
     }
@@ -93,13 +93,13 @@ if($result_tecnicos) {
     $nome_coordenador = 'Sem coordenador';
     if($id_supervisor) {
       $sql_coord_nome = "SELECT f.nome
-                         FROM bdfrota.tbcoord c
-                         INNER JOIN bdfrota.tbsupervisor s ON c.idtbcoordenador = s.idtbcoordenador
-                         INNER JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                         FROM bdcorp.tbcoord c
+                         INNER JOIN bdcorp.tbsupervisor s ON c.idtbcoordenador = s.idtbcoordenador
+                         INNER JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula
                          WHERE s.idtbsupervisor = $id_supervisor";
       
-      $result_coord_nome = mysql_query($sql_coord_nome);
-      if($row_coord = mysql_fetch_array($result_coord_nome)) {
+      $result_coord_nome = app_query($sql_coord_nome);
+      if($row_coord = app_fetch_array($result_coord_nome)) {
         $nome_coordenador = $row_coord[0];
       }
     }
@@ -112,8 +112,8 @@ if($result_tecnicos) {
                   AND ativo = 1 
                   AND statuscond = 'COM VEICULO VINCULADO'";
     
-    $result_placa = mysql_query($sql_placa);
-    if($row_placa = mysql_fetch_array($result_placa)) {
+    $result_placa = app_query($sql_placa);
+    if($row_placa = app_fetch_array($result_placa)) {
       if($row_placa[0]) {
         $placa = $row_placa[0];
       }
@@ -145,10 +145,10 @@ if($result_tecnicos) {
                   ORDER BY data DESC
                   LIMIT 1";
     
-    $result_saldo = mysql_query($sql_saldo);
+    $result_saldo = app_query($sql_saldo);
     $valor_por_dia = 0;
     
-    if($row_saldo = mysql_fetch_array($result_saldo)) {
+    if($row_saldo = app_fetch_array($result_saldo)) {
       $valor_por_dia = floatval($row_saldo['sld']);
     }
     

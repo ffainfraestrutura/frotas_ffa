@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -49,9 +49,9 @@ header("Content-type: text/html; charset=utf-8");
     </head>
 <?php
 // Consulta o centro de custo do funcionário com base na matrícula
-$sqlaux = "SELECT ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matricula'";
-$resultadoaux = mysql_query($sqlaux) or die(mysql_error());
-$rowaux = mysql_fetch_array($resultadoaux);
+$sqlaux = "SELECT ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matricula'";
+$resultadoaux = app_query($sqlaux) or die(app_db_error());
+$rowaux = app_fetch_array($resultadoaux);
 $ccusto = $rowaux[0];
 
 // Define os centros de custo específicos
@@ -96,13 +96,13 @@ $latitudeUsuario = $latitude; // Valor vindo do form
 $longitudeUsuario = $longitude;
 
 // Consulta ao banco de dados
-$sqlBases = "SELECT latitude, longitude, codempresa, codfilial FROM bdaniel.tbfilial";
-$resultadoBases = mysql_query($sqlBases) or die(mysql_error());
+$sqlBases = "SELECT latitude, longitude, codempresa, codfilial FROM bdcorp.tbfilial";
+$resultadoBases = app_query($sqlBases) or die(app_db_error());
 
 $mostrarOptionBase = false;
 $mostrarOptionMatriz = false;
     //echo "<br><br><br><br><br>";
-while ($row = mysql_fetch_assoc($resultadoBases)) {
+while ($row = app_fetch_assoc($resultadoBases)) {
     $latitudeBase = $row['latitude'];
     $longitudeBase = $row['longitude'];
     $codempresa = $row['codempresa'];

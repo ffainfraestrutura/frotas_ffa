@@ -16,9 +16,9 @@ class Log {
 
 		$sqlog = "INSERT INTO bdfrota.tblog (data_e_hora, acao, flag, matricula, mat_autor, valor_ant, valor_novo) values ('$datahora', '$acao', '$flag', '$matricula', '$mat_autor', '$valor_ant', '$valor_novo')";  
 	    
-	    $resultadolog = mysqli_query($con, $sqlog) or die(mysqli_error($con));
+	    $resultadolog = app_query($con, $sqlog) or die(app_db_error($con));
 		
-		//$resultadolog = mysql_query($sqlog) or die (mysql_error());
+		//$resultadolog = app_query($sqlog) or die (app_db_error());
 		
 		return $resultadolog;
 
@@ -30,11 +30,11 @@ class Log {
 
 		//`bdfrota-teste`
 	    
-	    //$resultadolog = mysqli_query($con, $sqlog) or die(mysqli_error($con));
+	    //$resultadolog = app_query($con, $sqlog) or die(app_db_error($con));
 
-		//$resultadolog = mysql_query($sqlog) or die (mysql_error());
+		//$resultadolog = app_query($sqlog) or die (app_db_error());
 
-		$resultado = mysqli_query($this->conexao, $sqlog) or die(mysqli_error($this->conexao));
+		$resultado = app_query($this->conexao, $sqlog) or die(app_db_error($this->conexao));
 		
 		return $resultadolog;
 		

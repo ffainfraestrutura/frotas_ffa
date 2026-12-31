@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/../../config/queries.php';
 
 function registrar_log_semanal(
     PDO $pdo,
@@ -39,9 +40,9 @@ function registrar_log_semanal(
             )
         ";
 
-        $stmt = $pdo->prepare($sql);
+        $stmt = app_prepare_strict($pdo, $sql);
 
-        return $stmt->execute([
+        return app_stmt_execute($stmt, [
             ':data_referencia' => $dataReferencia,
             ':matricula' => $matricula,
             ':placa' => $placa,

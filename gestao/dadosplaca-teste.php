@@ -8,12 +8,12 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '4'){
   if($perfil <>'5'){
@@ -93,28 +93,28 @@ $placa = 'DDT6G41';
           <?php
             $sql = "SELECT * FROM bdfrota.tbveiculo WHERE placa= '$placa';";
 
-            $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+            $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
            
-            $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+            $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
               $idtbveiculo = $row['idtbveiculo'];
               $placa = $row['placa'];
               $marca = $row['marca'];
               $modelo = $row['modelo'];
-              $versao = utf8_encode($row['versao']);
-              $categoria = utf8_encode($row['categoria']);
+              $versao = ($row['versao']);
+              $categoria = ($row['categoria']);
               $anofabr = $row['anofabr'];
               $anomodelo = $row['anomodelo'];
-              $tipo = utf8_encode($row['tipo']);
-              $aplicacao = utf8_encode($row['aplicacao']);
+              $tipo = ($row['tipo']);
+              $aplicacao = ($row['aplicacao']);
               $zerokm = $row['zerokm'];
               $renavam = $row['renavam'];
               $chassi = $row['chassi'];
               $nummotor = $row['nummotor'];
-              $uf = utf8_encode($row['uf']);
-              $combustivel = utf8_encode($row['combustivel']);
+              $uf = ($row['uf']);
+              $combustivel = ($row['combustivel']);
               $tanque = $row['tanque'];
               $motorizacao = $row['motorizacao'];
-              $cor = utf8_encode($row['cor']);
+              $cor = ($row['cor']);
               $nportas = $row['nportas'];
               $npassageiros = $row['npassageiros'];
               $qtdeixos = $row['qtdeixos'];
@@ -128,12 +128,12 @@ $placa = 'DDT6G41';
               $tagpedagio = $row['tagpedagio'];
               $status = $row['status'];
               $hodometro = $row['hodometro'];
-              $tipoposse = utf8_encode($row['tipoposse']);
+              $tipoposse = ($row['tipoposse']);
               $idlocador = $row['idlocador'];
               $hodometroinicial = $row['hodometroinicial'];
-              $obsveiculo = utf8_encode($row['obsveiculo']);
-              $basegestaof = utf8_encode($row['basegestao']);
-              $ccusto = utf8_encode($row['ccusto']);
+              $obsveiculo = ($row['obsveiculo']);
+              $basegestaof = ($row['basegestao']);
+              $ccusto = ($row['ccusto']);
 
               $statusvel = $row['statusvel'];
               $datamovimentacao = $row['datamovimentacao'];
@@ -141,7 +141,7 @@ $placa = 'DDT6G41';
                 $horamovimentacao = substr($datamov, 11, 8);
               
               $matcond = $row['matcond'];
-              $oficina = utf8_encode($row['oficina']);
+              $oficina = ($row['oficina']);
               $dtentregaa = $row['dtentrega'];
                 $dtentrega = substr($dtentregaa, 0, 10);
               $dtdevolucaoa = $row['dtdevolucao'];
@@ -174,28 +174,28 @@ $placa = 'DDT6G41';
               }
 
             $sql1 = "SELECT marca FROM bdfrota.tbmarcaveic WHERE idtbmarcaveic='$marca'; ";
-            $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));           
-            $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
-              $marca = utf8_encode($row1['marca']);
+            $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));           
+            $row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC);
+              $marca = ($row1['marca']);
 
             $sql2 = "SELECT modelo FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic='$modelo'; ";
-            $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));           
-            $row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC);
-              $modelo = utf8_encode($row2['modelo']);
+            $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));           
+            $row2 = app_fetch_array($resultado2, PDO::FETCH_ASSOC);
+              $modelo = ($row2['modelo']);
 
             $sql3 = "SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusvel'; ";
-            $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));           
-            $row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC);
-              $statusvel = utf8_encode($row3['status']);
+            $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));           
+            $row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC);
+              $statusvel = ($row3['status']);
 
             $sql4="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE placa='$placa' AND (tipo='cadastro' OR tipo='edição' OR tipo='checklist') ";
-            $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-            $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+            $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+            $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
               $idtblog=$row4['idtblog'];
 
             $sql5="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog' ";
-            $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-            $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+            $resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
+            $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
               $acao=$row5['acao'];
               $autor=$row5['mat_autor'];
               $datamov=$row5['data_e_hora'];
@@ -205,30 +205,30 @@ $placa = 'DDT6G41';
             if($autor=='003535' || $autor=='003427'){
               $autor = 'EQUIPE TI';
             }else{
-              $sql8="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor'; ";
-              $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-              $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+              $sql8="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor'; ";
+              $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+              $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
                 $autor=$row8['nome'];
             }
 
-            $sql6 = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$matcond';";
-            $resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-            $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
+            $sql6 = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$matcond';";
+            $resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+            $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
               $nomecond =$row6['nome'];
 
             $sql7 = "SELECT fantasia FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador';";
-            $resultado7 = mysqli_query($conexao, $sql7) or die(mysqli_error($conexao));
-            $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
+            $resultado7 = app_query($conexao, $sql7) or die(app_db_error($conexao));
+            $row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
               $locadora =$row7['fantasia'];            
             
             $sql8 = "SELECT * FROM bdfrota.tbveicdocs WHERE placa='$placa';";
-            $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-            $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+            $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+            $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
               $crlv =$row8['crlv'];
               $crv =$row8['crv'];
               $cert_ipva =$row8['cert_ipva'];
             
-            $numrow8 = mysqli_num_rows($resultado8);
+            $numrow8 = app_num_rows($resultado8);
 
             //pegando a imagem do hodometro
             $dir = '../docs/';

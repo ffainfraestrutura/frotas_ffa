@@ -7,7 +7,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -15,7 +15,7 @@ $perfil = $_SESSION['perfil'];
 $tipo=$_SESSION['tipo'];
 
 // Controle de acesso padronizado: bloqueia perfis 0, 1, 2 e matrícula 500422
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   exit();
 }
@@ -50,19 +50,19 @@ include"../conecta2.php";
 header("Content-type: text/html; charset=utf-8");
 
 // Buscar dados do condutor
-$sql = "SELECT f.*, fil.nome as nome_empresa
-        FROM bdaniel.tbfuncionario f
-        LEFT JOIN bdaniel.tbfilial fil ON f.codempresa = fil.idtbfilial
+$sql = "SELECT f.*, fil.descricao as nome_empresa
+        FROM bdcorp.tbfuncionario f
+        LEFT JOIN bdcorp.tbfilial fil ON f.codempresa = fil.idtbfilial
         WHERE f.matricula = '$matricula_editar'";
 
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-if (mysqli_num_rows($resultado) == 0) {
+if (app_num_rows($resultado) == 0) {
   echo"<script language='javascript' type='text/javascript'>alert('Condutor não encontrado');window.location=\"./listar_condutorespj.php\"</script>";
   exit();
 }
 
-$dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
+$dados = app_fetch_array($resultado, PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -172,7 +172,7 @@ $dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
                   <div class='mb-3 d-flex justify-content-start'>
                     <div class='col-6'>
                       <label for='nome' class='form-label'>Nome Completo:</label>
-                      <input type='text' class='form-control form-control-sm' id='nome' name='nome' value='<?php echo utf8_encode($dados['nome']); ?>'>
+                      <input type='text' class='form-control form-control-sm' id='nome' name='nome' value='<?php echo ($dados['nome']); ?>'>
                     </div>
 
                     <div class='ms-3 col-3'>
@@ -223,7 +223,7 @@ $dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
 
                     <div class='ms-3 col-4'>
                       <label for='endereco' class='form-label'>Endereço:</label>
-                      <input type='text' class='form-control form-control-sm' id='endereco' name='endereco' value='<?php echo utf8_encode($dados['endereco']); ?>'>
+                      <input type='text' class='form-control form-control-sm' id='endereco' name='endereco' value='<?php echo ($dados['endereco']); ?>'>
                     </div>
 
                     <div class='ms-3 col-1'>
@@ -233,14 +233,14 @@ $dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
 
                     <div class='ms-3 col-2'>
                       <label for='bairro' class='form-label'>Bairro:</label>
-                      <input type='text' class='form-control form-control-sm' id='bairro' name='bairro' value='<?php echo utf8_encode($dados['bairro']); ?>'>
+                      <input type='text' class='form-control form-control-sm' id='bairro' name='bairro' value='<?php echo ($dados['bairro']); ?>'>
                     </div>
                   </div>
 
                   <div class='mb-3 d-flex justify-content-start'>
                     <div class='col-3'>
                       <label for='cidade' class='form-label'>Cidade:</label>
-                      <input type='text' class='form-control form-control-sm' id='cidade' name='cidade' value='<?php echo utf8_encode($dados['cidade']); ?>'>
+                      <input type='text' class='form-control form-control-sm' id='cidade' name='cidade' value='<?php echo ($dados['cidade']); ?>'>
                     </div>
 
                     <div class='ms-3 col-2'>
@@ -301,16 +301,16 @@ $dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
                         <option value='999999'>Hallen</option>
                         <?php
                           // Busca filiais com DISTINCT e TRIM para evitar duplicatas
-                          $sql_empresa = "SELECT DISTINCT idtbfilial, TRIM(nome) as nome FROM bdaniel.tbfilial WHERE TRIM(nome) != '' ORDER BY nome";
-                          $resultado_empresa = mysqli_query($conexao, $sql_empresa);
+                          $sql_empresa = "SELECT DISTINCT idtbfilial, TRIM(descricao) as nome FROM bdcorp.tbfilial WHERE TRIM(descricao) != '' ORDER BY nome";
+                          $resultado_empresa = app_query($conexao, $sql_empresa);
                           
                           // Array para controlar nomes já exibidos (remover duplicatas de nomes iguais)
                           $nomes_exibidos = array();
                           
                           if ($resultado_empresa) {
-                            while($row_empresa = mysqli_fetch_array($resultado_empresa, MYSQLI_ASSOC)) {
+                            while($row_empresa = app_fetch_array($resultado_empresa, PDO::FETCH_ASSOC)) {
                               $id_filial = $row_empresa['idtbfilial'];
-                              $nome_filial = utf8_encode(trim($row_empresa['nome']));
+                              $nome_filial = (trim($row_empresa['nome']));
                               
                               // Verifica se o nome já foi exibido (evita duplicatas)
                               if (!in_array(strtoupper($nome_filial), $nomes_exibidos)) {
@@ -331,11 +331,11 @@ $dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
                       <select class='form-select form-select-sm select-searchable' name='ccusto' id='ccusto'>
                         <option value=''>Selecione</option>
                         <?php
-                          $sql_depto = "SELECT DISTINCT UPPER(ccusto) as ccusto FROM bdaniel.tbfuncionario WHERE ccusto IS NOT NULL AND ccusto != '' ORDER BY ccusto";
-                          $resultado_depto = mysqli_query($conexao, $sql_depto);
+                          $sql_depto = "SELECT DISTINCT UPPER(ccusto) as ccusto FROM bdcorp.tbfuncionario WHERE ccusto IS NOT NULL AND ccusto != '' ORDER BY ccusto";
+                          $resultado_depto = app_query($conexao, $sql_depto);
                           
                           if ($resultado_depto) {
-                            while($row_depto = mysqli_fetch_array($resultado_depto, MYSQLI_ASSOC)) {
+                            while($row_depto = app_fetch_array($resultado_depto, PDO::FETCH_ASSOC)) {
                               $ccusto_item = $row_depto['ccusto'];
                               if (!is_numeric($ccusto_item) && !preg_match('/^\d+$/', $ccusto_item)) {
                                 $selected = (strtoupper($dados['ccusto']) == $ccusto_item) ? 'selected' : '';
@@ -352,11 +352,11 @@ $dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
                       <select class='form-select form-select-sm select-searchable' name='cargo' id='cargo'>
                         <option value=''>Selecione</option>
                         <?php
-                          $sql_cargo = "SELECT DISTINCT UPPER(cargo) as cargo FROM bdaniel.tbfuncionario WHERE cargo IS NOT NULL AND cargo != '' ORDER BY cargo";
-                          $resultado_cargo = mysqli_query($conexao, $sql_cargo);
+                          $sql_cargo = "SELECT DISTINCT UPPER(cargo) as cargo FROM bdcorp.tbfuncionario WHERE cargo IS NOT NULL AND cargo != '' ORDER BY cargo";
+                          $resultado_cargo = app_query($conexao, $sql_cargo);
                           
                           if ($resultado_cargo) {
-                            while($row_cargo = mysqli_fetch_array($resultado_cargo, MYSQLI_ASSOC)) {
+                            while($row_cargo = app_fetch_array($resultado_cargo, PDO::FETCH_ASSOC)) {
                               $cargo_item = $row_cargo['cargo'];
                               if (!is_numeric($cargo_item) && !preg_match('/^\d+$/', $cargo_item)) {
                                 $selected = (strtoupper($dados['cargo']) == $cargo_item) ? 'selected' : '';
@@ -373,11 +373,11 @@ $dados = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
                       <select class='form-select form-select-sm select-searchable' name='projeto' id='projeto'>
                         <option value=''>Selecione</option>
                         <?php
-                          $sql_projeto = "SELECT DISTINCT UPPER(TRIM(projeto)) as projeto FROM bdaniel.tbfuncionario WHERE projeto IS NOT NULL AND TRIM(projeto) != '' ORDER BY projeto";
-                          $resultado_projeto = mysqli_query($conexao, $sql_projeto);
+                          $sql_projeto = "SELECT DISTINCT UPPER(TRIM(projeto)) as projeto FROM bdcorp.tbfuncionario WHERE projeto IS NOT NULL AND TRIM(projeto) != '' ORDER BY projeto";
+                          $resultado_projeto = app_query($conexao, $sql_projeto);
                           
                           if ($resultado_projeto) {
-                            while($row_projeto = mysqli_fetch_array($resultado_projeto, MYSQLI_ASSOC)) {
+                            while($row_projeto = app_fetch_array($resultado_projeto, PDO::FETCH_ASSOC)) {
                               $projeto_item = $row_projeto['projeto'];
                               if (!is_numeric($projeto_item) && !preg_match('/^\d+$/', $projeto_item)) {
                                 $selected = (strtoupper($dados['projeto']) == $projeto_item) ? 'selected' : '';

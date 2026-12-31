@@ -11,11 +11,11 @@ $sql_combustivel = "SELECT
                             LEFT JOIN
                         bdcombustivel.tbcotafixa cf ON c.matricula = cf.matricula
                             JOIN
-                        bdaniel.tbfuncionario f ON c.matricula = f.matricula
+                        bdcorp.tbfuncionario f ON c.matricula = f.matricula
                             AND f.status != 'demitido'
                     WHERE
                         c.ativo = 1";
-$condutores = $pdo->query($sql_combustivel)->fetchAll(PDO::FETCH_ASSOC);
+$condutores = app_query_strict($pdo, $sql_combustivel)->fetchAll(PDO::FETCH_ASSOC);
 
 $sql_tipo_veiculo = "SELECT DISTINCT
                             (categoria)
@@ -23,15 +23,17 @@ $sql_tipo_veiculo = "SELECT DISTINCT
                             tbveiculo
                         WHERE
                             categoria != ''";
-$tipo_veiculo = $pdo->query($sql_tipo_veiculo)->fetchAll(PDO::FETCH_ASSOC);
+$tipo_veiculo = app_query_strict($pdo, $sql_tipo_veiculo)->fetchAll(PDO::FETCH_ASSOC);
 
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $cota_fixa = filter_input(INPUT_POST, 'cota_fixa', FILTER_VALIDATE_INT);
-    $tipo_veiculo = filter_input(INPUT_POST, 'tipoVeiculo', FILTER_SANITIZE_STRING);
+    $tipo_veiculo = filter_input(INPUT_POST, 'tipoVeiculo', FILTER_VALIDATE_REGEXP, ['options' => ['regexp' => '/\A[\p{L}\p{N}\s().,\/+\-]{1,80}\z/u']]);
 
-    try {
-        $stmt = $pdo->prepare("UPDATE bdcombustivel.tbcotafixa cf
+if ($cota_fixa === false || $cota_fixa === null || $tipo_veiculo === false || $tipo_veiculo === null) { http_response_code(400); exit('Informe valores válidos.'); }
+
+        try {
+        $stmt = app_prepare_strict($pdo, "UPDATE bdcombustivel.tbcotafixa cf
                                                 JOIN
                                             tbcondutor c ON c.matricula = cf.matricula
                                                 JOIN
@@ -40,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                             cf.cota_fixa = ?
                                         WHERE
                                             v.categoria = ?");
-        $stmt->execute([$cota_fixa, $tipo_veiculo]);
+        app_stmt_execute($stmt, [$cota_fixa, $tipo_veiculo]);
 
         $_SESSION['sucesso'] = "Informações do condutor atualizadas com sucesso!";
         header('Location: index.php');

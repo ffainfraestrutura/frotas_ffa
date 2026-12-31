@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -118,10 +118,9 @@ if ($diaf <> '') {
                 <td>Sem Dados</td>
                </tr>";
 }
-        $sql = "SELECT endereco, kmtotal, data FROM bdfrota.tbrelatoriogpsfalta where matricula = '$matriculaf' and data > '$diai 00:00:00' and data < '$diaf 23:39:59' order by data $ordData";
-      $resultado = mysql_query($sql) or die (mysql_error());
+        $registrosGps = app_query_gps_records(app_db('FROTAS'), 'folga', (string) $matriculaf, $diai . ' 00:00:00', $diaf . ' 23:39:59', $ordData);
       
-      while ($row = mysql_fetch_array($resultado)){
+      foreach ($registrosGps as $row){
 
         $endereco = $row[0];
         $kmtotal = $row[1];

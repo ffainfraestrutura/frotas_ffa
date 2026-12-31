@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -6,12 +8,12 @@ date_default_timezone_set('America/Sao_Paulo');
 /*selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');  
 
-//$tipoposse = utf8_decode($_POST['tipoposse']);
-//$locador = utf8_decode($_POST['locador']);
+//$tipoposse = app_utf8_to_latin1($_POST['tipoposse']);
+//$locador = app_utf8_to_latin1($_POST['locador']);
 $matr_autor = $_POST['matr_autor'];
 $arquivo = $_POST['arquivo'];
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include_once"../../func/log.php";
 include("../../conecta2.php");
@@ -43,21 +45,21 @@ if($_FILES["arquivo"]["name"] != '')
 				$id = $row[0];
 				$placa = $row[1];
 				$numfrota = $row[2];
-				$status = utf8_decode($row[3]);
-				$modelo = utf8_decode($row[4]);
-				$versao = utf8_decode($row[5]);
+				$status = app_utf8_to_latin1($row[3]);
+				$modelo = app_utf8_to_latin1($row[4]);
+				$versao = app_utf8_to_latin1($row[5]);
 				$modcomp = $row[6];
 
-				$cor = utf8_decode($row[7]);
+				$cor = app_utf8_to_latin1($row[7]);
 				$marca = $row[8];
 				$hodometro = $row[9];
 				$ultcom = $row[10];
-				$tipoposse = utf8_decode($row[11]);
-				$statusvel = utf8_decode($row[12]);
-				$datamovimentacao = utf8_decode($row[13]);
+				$tipoposse = app_utf8_to_latin1($row[11]);
+				$statusvel = app_utf8_to_latin1($row[12]);
+				$datamovimentacao = app_utf8_to_latin1($row[13]);
 				$diascorridos = $row[14];
 				
-				$oficina = utf8_decode($row[15]);
+				$oficina = app_utf8_to_latin1($row[15]);
 				$condutor = $row[16];
 				$matcond = $row[17];
 				$cpfcond = $row[18];
@@ -65,15 +67,15 @@ if($_FILES["arquivo"]["name"] != '')
 				$carroben = $row[20];
 
 				$dtentrcond = $row[21];
-				$dtdevcond = utf8_decode($row[22]);
-				$tipovel = utf8_decode($row[23]);
-				$tipo = utf8_decode($row[24]);
-				$aplicacao = utf8_decode($row[25]);				
-				$categoria = utf8_decode($row[26]);
+				$dtdevcond = app_utf8_to_latin1($row[22]);
+				$tipovel = app_utf8_to_latin1($row[23]);
+				$tipo = app_utf8_to_latin1($row[24]);
+				$aplicacao = app_utf8_to_latin1($row[25]);				
+				$categoria = app_utf8_to_latin1($row[26]);
 				$pais = $row[27];
 				$regiao = $row[28];
 				
-				$unidade = utf8_decode($row[30]);
+				$unidade = app_utf8_to_latin1($row[30]);
 				$basegestao = $row[30];
 				$baseoperac = $row[31];
 				$divisao = $row[32];
@@ -83,7 +85,7 @@ if($_FILES["arquivo"]["name"] != '')
 				$coord = $row[36];
 				$superv = $row[37];
 
-				$ccusto = utf8_decode($row[39]);
+				$ccusto = app_utf8_to_latin1($row[39]);
 				$ccustodesc = $row[40];
 				$ordemcusteio = $row[41];
 				$anofabr = $row[42];//
@@ -94,7 +96,7 @@ if($_FILES["arquivo"]["name"] != '')
 				$classevalor = $row[46];
 				$codfipe = $row[47];
 
-				$combustivel = utf8_decode($row[49]);
+				$combustivel = app_utf8_to_latin1($row[49]);
 								
 				$motorizacao = $row[50];
 				$chassi = $row[51];
@@ -108,7 +110,7 @@ if($_FILES["arquivo"]["name"] != '')
 				$licencimentodtpagto = $row[58];
 				$licenciamentovalor = $row[59];
 				$possuiDUT = $row[60];
-				$crvl = utf8_decode($row[61]);
+				$crvl = app_utf8_to_latin1($row[61]);
 				$doccrlv = $row[62];
 				$seguroAno = $row[63];
 				$seguroCorporativo=$row[64];
@@ -124,7 +126,7 @@ if($_FILES["arquivo"]["name"] != '')
 				$hodometroinicial  = $row[74];
 				$elegivelGPS = $row[75];
 				$gps = $row[76];
-				$gpsemp = utf8_decode($row[77]);
+				$gpsemp = app_utf8_to_latin1($row[77]);
 				$gpsValMensal = $row[77];
 				$gpsDtInstal = $row[78];
 				$GPSIdentificador = $row[79];
@@ -136,8 +138,8 @@ if($_FILES["arquivo"]["name"] != '')
 				$rack = $row[84];
 				$tagpedagio = $row[85];
 				$locadora = $row[86];
-				$ncontratopedido = utf8_decode($row[87]);
-				$ncontrato = utf8_decode($row[88]);
+				$ncontratopedido = app_utf8_to_latin1($row[87]);
+				$ncontrato = app_utf8_to_latin1($row[88]);
 				$DataIncop =$row[89];
 				$cnpjUnidade = $row[90];
 
@@ -197,7 +199,7 @@ if($_FILES["arquivo"]["name"] != '')
 
 				$nummotor = $row[143];
 				$qtdeixos = $row[144];
-				$qtdpneus = utf8_decode($row[145]);
+				$qtdpneus = app_utf8_to_latin1($row[145]);
 				$qtdestepes = $row[146];
 
 				$Tara = $row[146];
@@ -221,7 +223,7 @@ if($_FILES["arquivo"]["name"] != '')
 				$Certificado = $row[163];	
 				$TacografoDataValidade = $row[164];
 
-				$blindagem = utf8_decode($row[165]);
+				$blindagem = app_utf8_to_latin1($row[165]);
 
 				$BlindagemDataInstal = $row[166];	
 				$BlindagemGarantia = $row[167]; 
@@ -309,52 +311,52 @@ if($_FILES["arquivo"]["name"] != '')
 
 				//buscando id da marca na tbmarcaveic
 				$sql1="SELECT idtbmarcaveic FROM bdfrota.tbmarcaveic WHERE marca='".$marca."'; ";
-				$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-				if(mysqli_num_rows($resultado1) <= 0){
+				$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+				if(app_num_rows($resultado1) <= 0){
 					//update no tabela de marcas
 					$sql3="INSERT INTO bdfrota.tbmarcaveic (marca) VALUES ('".$marca."'); ";
-					$resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
+					$resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
 
 					$sql4="SELECT idtbmarcaveic FROM bdfrota.tbmarcaveic WHERE marca='".$marca."'; ";
-					$resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-					$row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+					$resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+					$row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
 					$marca = $row4['idtbmarcaveic'];
 				} else {
-					$row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+					$row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
 					$marca = $row1['idtbmarcaveic'];
 				}
 				
 				//buscando id do modelo na tbmodeloveic
 				$sql2="SELECT idtbmodeloveic FROM bdfrota.tbmodeloveic WHERE modelo='$modelo'; ";
-				$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-				if(mysqli_num_rows($resultado2) <= 0){
+				$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+				if(app_num_rows($resultado2) <= 0){
 					//update no tabela de modelos
 					$sql5="INSERT INTO bdfrota.tbmodeloveic (modelo, marca) VALUES ('$modelo', '$marca' ); ";
-					$resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
+					$resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
 
 					$sql6="SELECT idtbmodeloveic FROM bdfrota.tbmodeloveic WHERE modelo='$modelo'; ";
-					$resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-					$row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
+					$resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+					$row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
 					$modelo = $row6['idtbmodeloveic'];
 				} else {
-					$row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+					$row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
 					$modelo = $row2['idtbmodeloveic'];
 				}
 
 				//buscando id do status na tbstatusvel
 				$sql7="SELECT idtbastatusvel FROM bdfrota.tbastatusvel WHERE status='$statusvel'; ";
-				$resultado7 = mysqli_query($conexao, $sql7) or die(mysqli_error($conexao));
-				$row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
+				$resultado7 = app_query($conexao, $sql7) or die(app_db_error($conexao));
+				$row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
 				$statusvel = $row7['idtbastatusvel'];
 
 				//buscando id da aplicação , 
 				$sql8="SELECT idtbaplicacaoveic FROM bdfrota.tbaplicacaoveic WHERE aplicacao='$aplicacao'; ";
-				$resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-				$row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+				$resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+				$row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
 				$aplicacao = $row8['idtbaplicacaoveic'];
 
 				//buscando id da locadora
-				//$locadora2 =  utf8_encode($idlocador);
+				//$locadora2 =  ($idlocador);
 				/*if($idlocador == 'MOVIDA PARTICIPAÇÕES S.A. (FLEET)'){
 					$idlocador = 'MOVIDA PARTICIPACOES';
 				} elseif($idlocador == 'LOCALIZA RENT'){
@@ -367,13 +369,13 @@ if($_FILES["arquivo"]["name"] != '')
 
 
 				$sql10="SELECT idtbfornecedor FROM bdfrota.tbfornecedor WHERE fantasia = '$locadora'";
-				$resultado10 = mysqli_query($conexao, $sql10) or die(mysqli_error($conexao));
-				$row10 = mysqli_fetch_array($resultado10, MYSQLI_BOTH);
+				$resultado10 = app_query($conexao, $sql10) or die(app_db_error($conexao));
+				$row10 = app_fetch_array($resultado10, PDO::FETCH_BOTH);
 				$idlocador = $row10['idtbfornecedor'];
 
 				$sql11="SELECT idtbatipovel FROM bdfrota.tbatipovel WHERE tipo like '$tipovel'";
-				$resultado11 = mysqli_query($conexao, $sql11) or die(mysqli_error($conexao));
-				$row11 = mysqli_fetch_array($resultado11, MYSQLI_BOTH);
+				$resultado11 = app_query($conexao, $sql11) or die(app_db_error($conexao));
+				$row11 = app_fetch_array($resultado11, PDO::FETCH_BOTH);
 				$tipovel = $row11['idtbatipovel'];
 
 				//tratando entradas binárias
@@ -442,23 +444,23 @@ if($_FILES["arquivo"]["name"] != '')
 				//print "$categoria $classvel $statusvel $tipovel<br>";
 
 				$sql9 = "SELECT placa FROM bdfrota.tbveiculo WHERE placa='$placa' ";
-				$resultado9 = mysqli_query($conexao, $sql9) or die(mysqli_error($conexao));
+				$resultado9 = app_query($conexao, $sql9) or die(app_db_error($conexao));
 
-				if(mysqli_num_rows($resultado9)<=0){
+				if(app_num_rows($resultado9)<=0){
 				//print "$ccusto ";
 				/*print "placa $placa, marca $marca, modelo $modelo, versao $versao, categoria $categoria, anofabr $anofabr, anomodelo $anomodelo, tipo $tipovel, aplicacao $aplicacao, zerokm $zerokm, renavam $renavam , chassi $chassi, nummotor $nummotor, uf $uf, combustivel $combustivel, tanque $tanque, motorizacao $motorizacao, cor $cor, nportas $nportas, qtdeixos $qtdeixos, qtdpneus $qtdpneus, qtdestepe $qtdestepes, aro $aro, calibragem $calibragem, velocmax $velocmax, gnv $gnv, gps $gps, tagpedagio $tagpedagio, hodometro $hodometro, status!, tipoposse $tipoposse, idlocador $idlocador, hodometroinicial $hodometroinicial, obsveiculo $observacao, statusvel $statusvel, datamovimentacao $datamovimentacao3, matcond $matcond, oficina $oficina, dtentrega $dtentrcond3, dtdevolucao $dtdevcond3, tipovel $classvel, situacao $situacao, doccrlv $doccrlv, airbag $airbag, gpsemp $gpsemp, rack $rack, ncontloc $ncontrato, dtdisponivelloc $dtdisplocadora3, dtdevolucaoloc $dtdevlocadora3, valaquisicao $valaquisicao, totkmmensal!, blindagem $blindagem, bo!, unidade $unidade, ccusto $ccusto <hr>"; break;*/
 				//print $sql10; 
 				
 				$sql = "INSERT INTO bdfrota.tbveiculo(placa, marca, modelo, versao, categoria, anofabr, anomodelo, tipo, aplicacao, zerokm, renavam, chassi, nummotor, uf, combustivel, tanque, motorizacao, cor, nportas, npassageiros, qtdeixos, qtdpneus, qtdestepe, aro, calibragem, velocmax, gnv, gps, tagpedagio, hodometro, tipoposse, idlocador, hodometroinicial, obsveiculo, statusvel, datamovimentacao, matcond, oficina, dtentrega, dtdevolucao, tipovel, situacao, doccrlv, airbag, gpsemp, rack, ncontloc, dtdisponivelloc, dtdevolucaoloc, valaquisicao, blindagem, unidade, ccusto) VALUES ('$placa', '$marca', '$modelo', '$versao', '$categoria', '$anofabr', '$anomodelo', '$classvel', '$aplicacao', '$zerokm', '$renavam', '$chassi', '$nummotor', '$uf','$combustivel','$tanque','$motorizacao', '$cor','$nportas','$numpass','$qtdeixos','$qtdpneus','$qtdestepes','$aro','$calibragem', '$velocmax', '$gnv', '$gps', '$tagpedagio', '$hodometro', '$tipoposse', '$idlocador', '$hodometroinicial', '$observacao', '$statusvel', '$datamovimentacao3','$matcond','$oficina', '$dtentrcond3', '$dtdevcond3', '$tipovel','$situacao', '$doccrlv', '$airbag', '$gpsemp', '$rack', '$ncontrato', '$dtdisplocadora3','$dtdevlocadora3', '$valaquisicao', '$blindagem', '$unidade', '$ccusto');";  //break;
 				
-				//$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+				//$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 				//print $sql."<hr>";
 
 				
 				//echo "$hoje, $acao, '', $matr_autor, $tipo, ''"; print $sql;
 				} else {
 					$sql = "UPDATE bdfrota.tbveiculo SET marca='$marca', modelo = '$modelo', versao='$versao', categoria='$categoria', anofabr='$anofabr', anomodelo='$anomodelo', tipo = '$classvel', aplicacao='$aplicacao', zerokm='$zerokm', renavam='$renavam', chassi='$chassi', nummotor='$nummotor', uf='$uf', combustivel='$combustivel', tanque='$tanque', motorizacao='$motorizacao', cor='$cor', nportas='$nportas', npassageiros='$numpass', qtdeixos='$qtdeixos', qtdpneus='$qtdpneus', qtdestepe='$qtdestepes', aro='$aro', calibragem='$calibragem', velocmax='$velocmax', gnv='$gnv', gps='$gps', tagpedagio='$tagpedagio', hodometro='$hodometro', tipoposse='$tipoposse', idlocador='$idlocador', hodometroinicial='$hodometroinicial', obsveiculo='$observacao', statusvel='$statusvel', datamovimentacao='$datamovimentacao3', matcond='$matcond', oficina='$oficina', dtentrega='$dtentrcond3', dtdevolucao='$dtdevcond3', tipovel='$tipovel', situacao='$situacao', doccrlv='$doccrlv', airbag='$airbag', gpsemp='$gpsemp', rack='$rack', ncontloc='$ncontrato', dtdisponivelloc = '$dtdisplocadora3', dtdevolucaoloc='$dtdevlocadora3', valaquisicao='$valaquisicao', blindagem='$blindagem', unidade='$unidade', ccusto='$ccusto'  WHERE placa='$placa' ";
-					//$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+					//$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
 				}
 

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 $dia = $_POST['dia'];
 if ($dia == '') {
@@ -46,8 +46,8 @@ header("Content-type: text/html; charset=utf-8");
     </tr>";
     
                 $sql = "SELECT a.numordem, a.contato, a.telefone1, a.status, a.dataagendamento, a.periodo, a.ptref, a.obs, a.confplan, a.ramal, b.id_agente FROM bluecall.tbagendamento a, bluecall.agente b where a.id_agente = b.id_agente and a.data = '$dia'";
-                $resultado = mysql_query($sql) or die (mysql_error());
-                while($row = mysql_fetch_array($resultado)){
+                $resultado = app_query($sql) or die (app_db_error());
+                while($row = app_fetch_array($resultado)){
                   $dataa = $row[4];
                   $dataa = explode(" ", $dataa);
                   $dias = explode("-", $dataa[0]);

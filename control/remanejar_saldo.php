@@ -47,8 +47,8 @@ VALUES
 (?,?,?,?,?,?,?,?,?,?)
 ";
 $status = 1;
-$stmt = mysqli_prepare($conexao, $sql);
-mysqli_stmt_bind_param(
+$stmt = app_prepare($conexao, $sql);
+app_stmt_bind_param(
     $stmt,
     "sddsdddsis",
     $matricula_origem,
@@ -62,7 +62,7 @@ mysqli_stmt_bind_param(
     $status,
     $matricula_autor
 );
-mysqli_stmt_execute($stmt);
+app_stmt_execute($stmt);
 echo "
 <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
 <script>

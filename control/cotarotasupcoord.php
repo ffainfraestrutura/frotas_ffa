@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -25,13 +25,13 @@ if ($decisao == '1') {
 
 
     $sql = "SELECT idtbsaldo FROM bdfrota.tbsaldo where matricula = '$matriculaf' order by data desc";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $idtbsaldo = $row[0];      
 
-    $sql = "SELECT valor FROM bdfrota.tbsupervisor where matricula = '$matsup'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT valor FROM bdcorp.tbsupervisor where matricula = '$matsup'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldosup = $row[0];
 
     
@@ -45,20 +45,20 @@ if ($decisao == '1') {
 
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor, valoraplicado = valoraplicado + $valor, totalextra = totalextra + $valor where idtbsaldo = '$idtbsaldo'";
             //echo "$sql";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
 
-            $sql = "UPDATE bdfrota.tbsupervisor SET valor = valor - $valor where matricula = '$matsup'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "UPDATE bdcorp.tbsupervisor SET valor = valor - $valor where matricula = '$matsup'";
+            $resultado = app_query($sql) or die (app_db_error());
 
 $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
 
- $sql = "SELECT codempresa FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+ $sql = "SELECT codempresa FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
             $codempresa = $row[0];
 
 if ($codempresa == '2') {
@@ -202,13 +202,13 @@ $curl = curl_init();
 
             $sql = "INSERT INTO bdfrota.tbcotarota (matricula, data, kms, valor) VALUES ('$matriculaf', '$hoje', '$kms', '$valor')";
             //echo "<br> $sql <br>";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
 
             $sql = "UPDATE bdfrota.tbcotarotasup SET decisao = '$decisao' WHERE matricula = '$matriculaf' and data = '$data'";
             echo "<br> $sql <br>";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
 
                 //echo"<script language='javascript' type='text/javascript'>alert('Cota inserida');window.location=\"../../aceitacotarotasup.php\"</script>";
         } 
@@ -216,8 +216,8 @@ $curl = curl_init();
 } else {
     $sql = "UPDATE bdfrota.tbcotarotasup SET decisao = '$decisao' WHERE matricula = '$matriculaf' and data = '$data'";
             echo "<br> $sql <br>";
-            $resultado = mysql_query($sql) or die (mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error());
+            $row = app_fetch_array($resultado);
 
                  //echo"<script language='javascript' type='text/javascript'>alert('Cota não aceita');window.location=\"../../aceitacotarotasup.php\"</script>";
 }

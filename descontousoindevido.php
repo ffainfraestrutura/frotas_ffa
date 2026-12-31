@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-//if ($perfil == null){
+//if ($perfil === null){
 //echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 //} elseif ($perfil == '0'){
 //echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -96,9 +96,9 @@ $precos = [
                                     <?php
                                     $i = 0;
                                     $idselect;
-                                    $sql2 = "SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador and c.matricula = '$matricula';";
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                    while ($row2 = mysql_fetch_array($resultado2)) {
+                                    $sql2 = "SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador and c.matricula = '$matricula';";
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
+                                    while ($row2 = app_fetch_array($resultado2)) {
                                         $matsupf = $row2[0];
                                         $idcoord = $row2[1];
                                         $nomesup = $row2[2];
@@ -180,8 +180,8 @@ $precos = [
                                 <?php
                                 if ($diai != "") {
                                     $sql = "SELECT td.*, tc.tipocombustivel, tc.consumo_litro FROM bdfrota.tbdescontousoindevido td join bdfrota.tbveiculo tv on td.placa = tv.placa join bdfrota.tbconsumocombustivel tc on tv.tipovel = tc.idtbconsumocombustivel WHERE aval_coordenador is null and data_ocorrencia >= '2025-05-06' AND data_ocorrencia <= '2025-05-07'";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    $resultado = app_query($sql) or die(app_db_error());
+                                    while ($row = app_fetch_array($resultado)) {
                                         $consumoLitro = $row["consumo_litro"];
                                         $tipoCombustivel = $row["tipocombustivel"];
                                         if (strpos(strtolower($tipoCombustivel), "gasolina") !== false) {
@@ -190,9 +190,9 @@ $precos = [
                                             $custoKM = $precos['diesel'] / $consumoLitro;
                                         }
                                         $custoTotal = round(($row['kmtotal'] * $custoKM), 2, PHP_ROUND_HALF_UP);
-                                        $sql = "select nome from bdaniel.tbfuncionario where matricula = '" . $row['matricula'] . "'";
-                                        $funcionario = mysql_query($sql) or die(mysql_error());
-                                        $funcionario = mysql_fetch_assoc($funcionario);
+                                        $sql = "select nome from bdcorp.tbfuncionario where matricula = '" . $row['matricula'] . "'";
+                                        $funcionario = app_query($sql) or die(app_db_error());
+                                        $funcionario = app_fetch_assoc($funcionario);
                                         $situacao = $row['situacao'];
                                         echo "<tr>
                                                     <td>{$row['matricula']}</td>

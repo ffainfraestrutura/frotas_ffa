@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -110,10 +110,10 @@ function moeda(a, e, r, t) {
 
             <?php
 
-            $sql3 ="SELECT DISTINCT (a.matricula), b.nome FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbsupervisor c where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor  AND a.perfil = 0 and c.matricula = '$matricula' order by b.nome";
+            $sql3 ="SELECT DISTINCT (a.matricula), b.nome FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdcorp.tbsupervisor c where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor  AND a.perfil = 0 and c.matricula = '$matricula' order by b.nome";
             echo "$sql3";
-            $resultado3 = mysql_query($sql3) or die(mysql_error());
-            while($row3 = mysql_fetch_array($resultado3)){
+            $resultado3 = app_query($sql3) or die(app_db_error());
+            while($row3 = app_fetch_array($resultado3)){
                 $mattecf = $row3[0];
                 $nometec = $row3[1];
                 $matsup = $row3[2];

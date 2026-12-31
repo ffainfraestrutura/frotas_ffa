@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }*/
 $_SESSION['perfil'] = $perfil;
@@ -85,8 +85,8 @@ function moeda(a, e, r, t) {
    <?php
 
       $sql = "SELECT round(valor,2) as valor, dtalteracao FROM bdfrota.tbcotadiaria order by dtalteracao desc";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $cotadiaria = $row['valor'];
       $cotadiaria = str_replace(".", ",", $cotadiaria);
       $cotadiaria = "R$: ".$cotadiaria;

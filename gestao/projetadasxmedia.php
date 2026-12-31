@@ -8,7 +8,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
@@ -89,7 +89,7 @@ header("Content-type: text/html; charset=utf-8");
                             b.max_data
                             FROM
                               bdfrota.tbabastecimento a 
-                              join bdaniel.tbfuncionario tbf 
+                              join bdcorp.tbfuncionario tbf 
                               on a.matricula = tbf.matricula, 
                               (SELECT  max(data) as max_data,
                                date_sub(max(data), interval 21 day) as min_data 
@@ -99,8 +99,8 @@ header("Content-type: text/html; charset=utf-8");
                               join bdfrota.tbsaldo as saldo 
                               on tb_abastecimento.matricula = saldo.matricula 
                               where saldo.data = tb_abastecimento.max_data;";
-                        $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                        while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+                        $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                        while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                             ?>
                             <tr>
                                 <td>

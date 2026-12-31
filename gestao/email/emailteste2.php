@@ -1,14 +1,9 @@
 <?php
 //Load Composer's autoloader
-require '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
+app_load_phpmailer();
 
 // Inclui o arquivo class.phpmailer.php localizado na pasta phpmailer
-//require("./src/PHPMailer.php");
-//require("./src/SMTP.php");
-
-require("./src/class.phpmailer.php");
-require("./src/class.smtp.php");
-
 //Import PHPMailer classes into the global namespace
 //These must be at the top of your script, not inside a function
 use PHPMailer\PHPMailer\PHPMailer;
@@ -23,14 +18,14 @@ $htmlmailcorpo = "<!DOCTYPE html PUBLIC '-//W3C//DTD XHTML 1.0 Transitional//PT>
 </head>
 <body>
 
-<p> Novo ve�culo cadastrado para vistoria. </p>
+<p> Novo veÃ­culo cadastrado para vistoria. </p>
 <br>
 <br>
 <p> Email enviado automaticamente pelo Sistema FFA. </p>
 </body>
 </html>"; 
 
-// Cria uma inst�ncia; passar `true` permite exce��es
+// Cria uma instÃ¢ncia; passar `true` permite exceÃ§Ãµes
 $mail = new PHPMailer(true);
 
 
@@ -40,10 +35,10 @@ try {
     //Server settings
     //$mail->SMTPDebug = SMTP::DEBUG_SERVER;                      //Enable verbose debug output
     $mail->isSMTP();                                            //Send using SMTP
-    //$mail->Host = "smtp.ffainfraestrutura.com.br"; // Endere�o do servidor SMTP
+    //$mail->Host = "smtp.ffainfraestrutura.com.br"; // EndereÃ§o do servidor SMTP
     $mail->Host = "smtp.ffainfraestrutura.com.br";
-    $mail->SMTPAuth = true; // Usa autentica��o SMTP? (opcional)
-    $mail->Username = 'informatica@ffainfraestrutura.com.br'; // Usu�rio do servidor SMTP
+    $mail->SMTPAuth = true; // Usa autenticaÃ§Ã£o SMTP? (opcional)
+    $mail->Username = 'informatica@ffainfraestrutura.com.br'; // UsuÃ¡rio do servidor SMTP
     $mail->Password = 'Inf424218!'; // Senha do servidor SMTP Inf424218!
     //$mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
     $mail->Port       = 587;
@@ -67,7 +62,7 @@ try {
     //Content
     $mail->isHTML(true);                                  //Set email format to HTML
     $mail->CharSet = 'UTF-8'; // Charset da mensagem (opcional)
-    $mail->Subject = "Manuten��o veicular";
+    $mail->Subject = "ManutenÃ§Ã£o veicular";
     $mail->Body    = $htmlmailcorpo;
     $mail->AltBody = 'Erro no envio, entrar em contato com informatica@ffainfraestrutura.com.br';
 
@@ -75,8 +70,8 @@ try {
     //echo "<script>alert('E-mail enviado sucesso!!!');</script>";
     
 } catch (Exception $e) {
-    echo "N�o foi poss�vel enviar o e-mail.<br /><br />";
-    echo "<b>Informa��es do erro:</b> <br />" . $mail->ErrorInfo;
+    echo "NÃ£o foi possÃ­vel enviar o e-mail.<br /><br />";
+    echo "<b>InformaÃ§Ãµes do erro:</b> <br />" . $mail->ErrorInfo;
 }
 
 

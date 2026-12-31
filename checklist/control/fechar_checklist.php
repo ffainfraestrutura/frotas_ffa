@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 // Recebe os parâmetros
 $idtbvistoria = $_GET['idtbvistoria'] ?? '';
@@ -28,13 +28,13 @@ $sqlUpdate = "UPDATE bdfrota.tbvistoria
                   obs = CONCAT(COALESCE(obs, ''), ' [Fechado automaticamente em $dataFechamento para abertura de novo checklist]')
               WHERE idtbvistoria = ?";
 
-$stmt = mysqli_prepare($con, $sqlUpdate);
-mysqli_stmt_bind_param($stmt, 'i', $idtbvistoria);
-$resultado = mysqli_stmt_execute($stmt);
+$stmt = app_prepare($con, $sqlUpdate);
+app_stmt_bind_param($stmt, 'i', $idtbvistoria);
+$resultado = app_stmt_execute($stmt);
 
 if ($resultado) {
-    mysqli_stmt_close($stmt);
-    mysqli_close($con);
+    app_stmt_close($stmt);
+    app_db_close($con);
     
     // Sucesso ao fechar - Agora vamos criar um formulário POST para enviar os dados e continuar o fluxo
     ?>
@@ -63,13 +63,13 @@ if ($resultado) {
     exit();
 } else {
     // Erro ao fechar
-    $erro = mysqli_error($con);
+    $erro = app_db_error($con);
     echo "<script language='javascript' type='text/javascript'>
         alert('Erro ao fechar o checklist anterior: $erro\\n\\nPor favor, tente novamente ou contate o suporte.');
         window.location='../checklistinicio.php';
     </script>";
 }
 
-mysqli_stmt_close($stmt);
-mysqli_close($con);
+app_stmt_close($stmt);
+app_db_close($con);
 ?>

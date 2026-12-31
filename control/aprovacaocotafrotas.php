@@ -1,19 +1,20 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
-include("../conecta.php");
+require_once __DIR__ . '/../config/database.php';
+$pdo = app_db('FROTAS');
 include_once "../func/log.php";
 
 $matriculaf = $_POST['matriculasup'];
-$id = $_POST['id'];
-$idtbsaldo = $_POST['idtbsaldo'];
+$id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+if ($id === false || $id === null) { http_response_code(400); exit('Pedido inválido.'); }
 $decisao = $_POST['decisao'];
 $valor = $_POST["valor"];
 $valor = str_replace(",", ".", $valor);
@@ -22,7 +23,7 @@ $valor_ant = str_replace(",", ".", $valor_ant);
 $orcpedido = $_POST["orcpedido"];
 $orcpedido = str_replace(",", ".", $orcpedido);
 $tipocota = $_POST["tipocota"];
-$dataplantao = $_POST["dataplantao"];
+$dataplantao = date('Y-m-d H:i:s');
 
 
 if ($valor == '') {
@@ -32,10 +33,6 @@ if ($valor == '') {
 
 
 
-$sql = "SELECT valor FROM bdfrota.tbcoord where matricula = '$matnnnricula'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
-$saldosup = $row[0];
 
 
 
@@ -43,29 +40,25 @@ if ($decisao == 2) {
 
   if ($orcpedido == $valor) {
 
-    $sql = "UPDATE bdfrota.tbpedidoscoordcota SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao' where idtbpedidoscoordcota = $id";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $stmt = app_prepare_strict($pdo, 'UPDATE bdfrota.tbpedidoscoordcota SET flag = :flag, tipocota = :tipocota, dataplantao = :dataplantao WHERE idtbpedidoscoordcota = :id');
+    app_stmt_execute($stmt, [':flag' => (int) $decisao, ':tipocota' => (string) $tipocota, ':dataplantao' => (string) $dataplantao, ':id' => $id]);
 
-    $sql = "UPDATE bdfrota.tbcoord SET saldo = saldo + $valor, orcrecebido = orcrecebido + $valor where matricula = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $stmt = app_prepare_strict($pdo, 'UPDATE bdcorp.tbcoord SET saldo = saldo + :valor_saldo, orcrecebido = orcrecebido + :valor_recebido WHERE matricula = :matricula');
+    app_stmt_execute($stmt, [':valor_saldo' => (float) $valor, ':valor_recebido' => (float) $valor, ':matricula' => (string) $matriculaf]);
 
-    $sql = "SELECT idtborcamentomensal FROM bdfrota.tborcamentomensal order by data desc";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
-    $idorcmen = $row[0];
+    $stmt = app_query_strict($pdo, 'SELECT idtborcamentomensal FROM bdfrota.tborcamentomensal ORDER BY data DESC LIMIT 1');
+    $idorcmen = $stmt->fetchColumn();
 
-    $sql = "UPDATE bdfrota.tborcamentomensal SET cotafrota = cotafrota + $valor where idtborcamentomensal = '$idorcmen'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $stmt = app_prepare_strict($pdo, 'UPDATE bdfrota.tborcamentomensal SET cotafrota = cotafrota + :valor WHERE idtborcamentomensal = :id');
+    app_stmt_execute($stmt, [':valor' => (float) $valor, ':id' => $idorcmen]);
 
-    $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
-    $placa = $row[0];
+    $stmt = app_prepare_strict($pdo, 'SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador WHERE id_colaborador = :matricula');
+    app_stmt_execute($stmt, [':matricula' => (string) $matriculaf]);
+    $placa = $stmt->fetchColumn();
 
-    $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
-    $unidade = $row[0];
+    $stmt = app_prepare_strict($pdo, 'SELECT unidade FROM bdfrota.tbveiculo WHERE matcond = :matricula');
+    app_stmt_execute($stmt, [':matricula' => (string) $matriculaf]);
+    $unidade = $stmt->fetchColumn();
 
     if ($unidade != 'RJ' && $unidade != "") {
 
@@ -210,30 +203,26 @@ if ($decisao == 2) {
   } else {
 
 
-    $sql = "UPDATE bdfrota.tbpedidoscoordcota SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao' where idtbpedidoscoordcota = $id";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $stmt = app_prepare_strict($pdo, 'UPDATE bdfrota.tbpedidoscoordcota SET flag = :flag, tipocota = :tipocota, dataplantao = :dataplantao WHERE idtbpedidoscoordcota = :id');
+    app_stmt_execute($stmt, [':flag' => (int) $decisao, ':tipocota' => (string) $tipocota, ':dataplantao' => (string) $dataplantao, ':id' => $id]);
 
-    $sql = "UPDATE bdfrota.tbcoord SET saldo = saldo + $valor, orcrecebido = orcrecebido + $valor where matricula = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $stmt = app_prepare_strict($pdo, 'UPDATE bdcorp.tbcoord SET saldo = saldo + :valor_saldo, orcrecebido = orcrecebido + :valor_recebido WHERE matricula = :matricula');
+    app_stmt_execute($stmt, [':valor_saldo' => (float) $valor, ':valor_recebido' => (float) $valor, ':matricula' => (string) $matriculaf]);
 
-    $sql = "SELECT idtborcamentomensal FROM bdfrota.tborcamentomensal order by data desc";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
-    $idorcmen = $row[0];
+    $stmt = app_query_strict($pdo, 'SELECT idtborcamentomensal FROM bdfrota.tborcamentomensal ORDER BY data DESC LIMIT 1');
+    $idorcmen = $stmt->fetchColumn();
 
-    $sql = "UPDATE bdfrota.tborcamentomensal SET cotafrota = cotafrota + $valor where idtborcamentomensal = '$idorcmen'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $stmt = app_prepare_strict($pdo, 'UPDATE bdfrota.tborcamentomensal SET cotafrota = cotafrota + :valor WHERE idtborcamentomensal = :id');
+    app_stmt_execute($stmt, [':valor' => (float) $valor, ':id' => $idorcmen]);
 
-    $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
-    $placa = $row[0];
+    $stmt = app_prepare_strict($pdo, 'SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador WHERE id_colaborador = :matricula');
+    app_stmt_execute($stmt, [':matricula' => (string) $matriculaf]);
+    $placa = $stmt->fetchColumn();
 
 
-    $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
-    $unidade = $row[0];
+    $stmt = app_prepare_strict($pdo, 'SELECT unidade FROM bdfrota.tbveiculo WHERE matcond = :matricula');
+    app_stmt_execute($stmt, [':matricula' => (string) $matriculaf]);
+    $unidade = $stmt->fetchColumn();
 
     if ($unidade != 'RJ' && $unidade != "") {
 
@@ -371,8 +360,8 @@ if ($decisao == 2) {
   }
 
 } else {
-  $sql = "UPDATE bdfrota.tbpedidoscoordcota SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao' where idtbpedidoscoordcota = $id";
-  $resultado = mysql_query($sql) or die(mysql_error());
+  $stmt = app_prepare_strict($pdo, 'UPDATE bdfrota.tbpedidoscoordcota SET flag = :flag, tipocota = :tipocota, dataplantao = :dataplantao WHERE idtbpedidoscoordcota = :id');
+  app_stmt_execute($stmt, [':flag' => (int) $decisao, ':tipocota' => (string) $tipocota, ':dataplantao' => (string) $dataplantao, ':id' => $id]);
   $acao = 'Não aceitou cota extra';
   $flag = '2';
   $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, $valor_ant, $valor);

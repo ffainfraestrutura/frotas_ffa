@@ -1,7 +1,7 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -20,10 +20,10 @@ $datai = $_POST['datai'];
 $dataf = $_POST['dataf'];
 $matr_autor = $_POST['matr_autor'];
 
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -95,9 +95,9 @@ header("Content-type: text/html; charset=utf-8");
           
           <?php
             if($matr_autor != ""){
-              $sqla = "SELECT nome, cargo FROM bdaniel.tbfuncionario where matricula = '$matr_autor'";
-              $resultadoa = mysql_query($sqla) or die (mysql_error());
-              $rowa = mysql_fetch_array($resultadoa);
+              $sqla = "SELECT nome, cargo FROM bdcorp.tbfuncionario where matricula = '$matr_autor'";
+              $resultadoa = app_query($sqla) or die (app_db_error());
+              $rowa = app_fetch_array($resultadoa);
                 $nome_autor = $rowa[0];
                 $cargo_autor = $rowa[1];
 
@@ -132,9 +132,9 @@ header("Content-type: text/html; charset=utf-8");
                 <tbody>
                   <?php
                     $sql = "SELECT acao, data_e_hora, matricula, mat_autor, valor_novo FROM bdfrota.tblog where data_e_hora BETWEEN '$datai 00:00:00' AND '$dataf 23:59:59' AND mat_autor = '$matr_autor' AND acao LIKE '%remanejou%'";
-                    $resultado = mysql_query($sql) or die (mysql_error());
+                    $resultado = app_query($sql) or die (app_db_error());
               
-                    while($row = mysql_fetch_array($resultado)){
+                    while($row = app_fetch_array($resultado)){
                       $acao = $row['acao'];
                       $data_e_hora = $row['data_e_hora'];                            
                       $valor = $row['valor_novo'];

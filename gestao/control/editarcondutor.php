@@ -11,7 +11,7 @@ $hoje= date('Y-m-d H:i:s');
 
 $idtbcondutor = $_POST['idtbcondutor'];
 $matricula = $_POST['matricula'];
-$nome = utf8_decode($_POST['nome']);
+$nome = app_utf8_to_latin1($_POST['nome']);
 $matr_autor = $_POST['matr_autor'];
 
 $placaveic = $_POST['placa'];
@@ -27,20 +27,20 @@ $datadess = $_POST['datadess'];
 $ativo = $_POST['ativo'];
 
 $sql5="SELECT placaassoc FROM bdfrota.tbcondutor WHERE idtbcondutor='$idtbcondutor'; ";
-$resultado5= mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-$row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+$resultado5= app_query($conexao, $sql5) or die(app_db_error($conexao));
+$row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
 $placaassoc = $row5['placaassoc'];
 
 //print $matricula."<br>".$nome."<br>".$placacorreta."<br>".$hoje."<br>".$idtbcondutor."<br>".$nvdataassoc."<br>".$datadess."<br>".$ativo."<br> aqui".$placaassoc;
 
 $sql3 = "SELECT placa FROM bdfrota.tbveiculo WHERE placa ='$placacorreta'; ";
-$resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-$row3 = mysqli_num_rows($resultado3);
+$resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+$row3 = app_num_rows($resultado3);
 
 if($row3 == 0){
 	print "<script language='javascript' type='text/javascript'> alert ('Placa não existente no sistema.');window.location=\"../listagemcondutores.php\"	</script>";
 } else {
-	$row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+	$row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
 	$placabd = $row3[0];
 
 	if(empty($nvdataassoc)){
@@ -50,10 +50,10 @@ if($row3 == 0){
 
 			if($placaassoc == $placacorreta){
 				$sql1 = "UPDATE bdfrota.tbcondutor SET matricula = '$matricula', nome = '$nome', placaassoc = '$placacorreta', cartaoassoc = '$cartao', ativo = '1', dataassoc='$hoje' WHERE idtbcondutor = '$idtbcondutor' ; ";
-				$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+				$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 				$sql2 = "UPDATE bdfrota.tbveiculo SET matcond = '$matricula', dtentrega='$hoje', statusvel='1', status='1' WHERE placa = '$placacorreta' ; ";
-				$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+				$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
@@ -62,7 +62,7 @@ if($row3 == 0){
 			  //print "$hoje, $acao, $matricula, $matr_autor, $tipo, $placa";
 			} else {
 				$sql1 = "INSERT INTO bdfrota.tbcondutor (matricula, nome, placaassoc, cartaoassoc, ativo, dataassoc) VALUES ('$matricula', '$nome', '$placacorreta', '$cartao', '1', '$hoje'); ";
-				$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+				$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
 			  $tipo = 'cadastro';
@@ -75,14 +75,14 @@ if($row3 == 0){
 
 			if($placaassoc == $placacorreta){
 				$sql2 = "UPDATE bdfrota.tbcondutor SET matricula = '$matricula', nome = '$nome', placaassoc = '$placacorreta', datadissoc = '$datadess', cartaoassoc = '$cartao', ativo = '0' WHERE idtbcondutor = '$idtbcondutor' ; ";
-				$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+				$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
 			  $tipo = 'cadastro';
 			  $logresult = enviarlognovo($hoje, $acao, $matricula, $matr_autor, $tipo, $placacorreta);
 			} else {
 				$sql2 = "INSERT INTO bdfrota.tbcondutor (matricula, nome, placaassoc, datadissoc, cartaoassoc, ativo) VALUES ('$matricula', '$nome', '$placacorreta', '$datadess', '$cartao', '$ativo'); ";
-				$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+				$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
 			  $tipo = 'cadastro';
@@ -98,14 +98,14 @@ if($row3 == 0){
 
 			if($placaassoc == $placacorreta){
 				$sql3 = "UPDATE bdfrota.tbcondutor SET matricula = '$matricula', nome = '$nome', placaassoc = '$placacorreta', cartaoassoc = '$cartao', dataassoc = '$nvdataassoc', ativo = '1' WHERE idtbcondutor = '".$idtbcondutor."' ; ";
-				$resultado1 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
+				$resultado1 = app_query($conexao, $sql3) or die(app_db_error($conexao));
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
 			  $tipo = 'cadastro';
 			  $logresult = enviarlognovo($hoje, $acao, $matricula, $matr_autor, $tipo, $placacorreta);
 			} else {
 				$sql3 = "INSERT INTO bdfrota.tbcondutor (matricula, nome, placaassoc, cartaoassoc, dataassoc, ativo) VALUES ('$matricula', '$nome', '$placacorreta', '$cartao', '$nvdataassoc', '1'); ";
-				$resultado1 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
+				$resultado1 = app_query($conexao, $sql3) or die(app_db_error($conexao));
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
 			  $tipo = 'cadastro';
@@ -117,7 +117,7 @@ if($row3 == 0){
 			
 			if($placaassoc == $placacorreta){
 				$sql4 = "UPDATE bdfrota.tbcondutor SET matricula = '$matricula', nome = '$nome', placaassoc = '$placacorreta', datadissoc = '$datadess', cartaoassoc = '$cartao', dataassoc = '$nvdataassoc', ativo = 0 WHERE idtbcondutor = '$idtbcondutor' ; ";
-				$resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
+				$resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
 			  $tipo = 'cadastro';
@@ -125,7 +125,7 @@ if($row3 == 0){
 				//print $sql4;
 			} else{
 				$sql4 = "INSERT INTO bdfrota.tbcondutor (matricula, nome, placaassoc, datadissoc, cartaoassoc, dataassoc, ativo) VALUES ('$matricula', '$nome', '$placacorreta', '$datadess', '$cartao', '$nvdataassoc', '0'); ";
-				$resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
+				$resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
 				//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 			  $acao='Editou condutor';
 			  $tipo = 'cadastro';

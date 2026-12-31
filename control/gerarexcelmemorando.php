@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 include("../conecta.php");
@@ -9,10 +9,10 @@ $matsup = $_POST["matsupf"];
 $tiporelat = $_POST["tiporelat"];
 $mattec = $_POST["mattecf"];
 
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -48,31 +48,31 @@ header("Content-type: text/html; charset=utf-8");
                             <th>Assinado</th>
             </tr>";
 
- $sql = "SELECT matricula FROM bdfrota.tbusuario where perfil in ('0', '1', '2')";
+ $sql = "SELECT matricula FROM bdcorp.tbusuario where perfil in ('0', '1', '2')";
    
   
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
 
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
         
        $mattec = $row[0];
 
-       $sql2 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-       $resultado2 = mysql_query($sql2) or die (mysql_error());
-       $row2 = mysql_fetch_array($resultado2);
-        $nometec = utf8_encode($row2[0]);
-        $ccusto = utf8_encode($row2[1]);
+       $sql2 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+       $resultado2 = app_query($sql2) or die (app_db_error());
+       $row2 = app_fetch_array($resultado2);
+        $nometec = ($row2[0]);
+        $ccusto = ($row2[1]);
 
        $sql2 = "SELECT dataaceite, doc, idtbmemorando FROM bdfrota.tbmemorando where matricula = '$mattec'";
-       $resultado2 = mysql_query($sql2) or die (mysql_error());
-       if (mysql_num_rows($resultado2)<=0)
+       $resultado2 = app_query($sql2) or die (app_db_error());
+       if (app_num_rows($resultado2)<=0)
       {
         $assinado = 'Não';
         $dataaceite = '';
         $doc = '';
       } else {
-       $row2 = mysql_fetch_array($resultado2);
+       $row2 = app_fetch_array($resultado2);
        $assinado = 'Sim';
         $dataaceite = $row2[0];
         $doc = $row2[1];

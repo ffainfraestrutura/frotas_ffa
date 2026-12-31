@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -222,9 +222,9 @@ header("Content-type: text/html; charset=utf-8");
                                     <?php
                                     $i = 0;
 
-                                    $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
+                                    $resultado = app_query($sql) or die(app_db_error());
+                                    while ($row = app_fetch_array($resultado)) {
                                         $idcoord = $row[0];
                                         $nomecoord = $row[1];
 
@@ -261,10 +261,10 @@ header("Content-type: text/html; charset=utf-8");
                                     $i = 0;
                                     $idselect;
 
-                                    $sql2 = "SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador ORDER BY b.nome;";
+                                    $sql2 = "SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador ORDER BY b.nome;";
 
-                                    $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                    while ($row2 = mysql_fetch_array($resultado2)) {
+                                    $resultado2 = app_query($sql2) or die(app_db_error());
+                                    while ($row2 = app_fetch_array($resultado2)) {
                                         $matsupf = $row2[0];
                                         $idcoord = $row2[1];
                                         $nomesup = $row2[2];
@@ -342,9 +342,9 @@ header("Content-type: text/html; charset=utf-8");
                                     <?php 
                                     if (isset($_POST['coordenador']) && $_POST['coordenador'] != ' ' && $_POST['coordenador'] != '') {
                                         // Buscar nome do coordenador
-                                        $sql_coord_nome = "SELECT b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b WHERE a.matricula = b.matricula AND a.idtbcoordenador = '{$_POST['coordenador']}'";
-                                        $result_coord_nome = mysql_query($sql_coord_nome);
-                                        if ($row_coord_nome = mysql_fetch_array($result_coord_nome)) {
+                                        $sql_coord_nome = "SELECT b.nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b WHERE a.matricula = b.matricula AND a.idtbcoordenador = '{$_POST['coordenador']}'";
+                                        $result_coord_nome = app_query($sql_coord_nome);
+                                        if ($row_coord_nome = app_fetch_array($result_coord_nome)) {
                                             echo "<span class='badge bg-primary'>" . $_POST['coordenador'] . " - " . $row_coord_nome[0] . "</span>";
                                         } else {
                                             echo "<span class='badge bg-primary'>" . $_POST['coordenador'] . "</span>";
@@ -361,9 +361,9 @@ header("Content-type: text/html; charset=utf-8");
                                         echo "<span class='badge bg-secondary'>Todos</span>";
                                     } else {
                                         // Buscar nome do supervisor
-                                        $sql_sup_nome = "SELECT b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b WHERE a.matricula = b.matricula AND a.matricula = '$matsup'";
-                                        $result_sup_nome = mysql_query($sql_sup_nome);
-                                        if ($row_sup_nome = mysql_fetch_array($result_sup_nome)) {
+                                        $sql_sup_nome = "SELECT b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b WHERE a.matricula = b.matricula AND a.matricula = '$matsup'";
+                                        $result_sup_nome = app_query($sql_sup_nome);
+                                        if ($row_sup_nome = app_fetch_array($result_sup_nome)) {
                                             echo "<span class='badge bg-info'>$matsup - " . $row_sup_nome[0] . "</span>";
                                         } else {
                                             echo "<span class='badge bg-info'>$matsup</span>";
@@ -483,9 +483,9 @@ header("Content-type: text/html; charset=utf-8");
                                                 'extra' as tipo_cota
                                             FROM bdfrota.tbpedidostec p
                                             LEFT JOIN bdfrota.tbsaldo s ON p.matricula = s.matricula 
-                                            LEFT JOIN bdfrota.tbusuario u ON p.matricula = u.matricula
-                                            LEFT JOIN bdfrota.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
-                                            LEFT JOIN bdfrota.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
+                                            LEFT JOIN bdcorp.tbusuario u ON p.matricula = u.matricula
+                                            LEFT JOIN bdcorp.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
+                                            LEFT JOIN bdcorp.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
                                             WHERE p.flag = 0 AND p.escalonado = 0 
                                                 AND p.data BETWEEN '$diai 00:00:00' AND '$diaf 23:59:59'
                                                 $filtro_coordenador
@@ -506,8 +506,8 @@ header("Content-type: text/html; charset=utf-8");
                                                 ps.valor,
                                                 'extra' as tipo_cota
                                             FROM bdfrota.tbpedidossupcota ps
-                                            LEFT JOIN bdfrota.tbsupervisor sup ON ps.matricula = sup.matricula
-                                            LEFT JOIN bdfrota.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
+                                            LEFT JOIN bdcorp.tbsupervisor sup ON ps.matricula = sup.matricula
+                                            LEFT JOIN bdcorp.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
                                             WHERE ps.flag = 0 AND ps.data BETWEEN '$diai 00:00:00' AND '$diaf 23:59:59'
                                                 $filtro_coordenador
                                             
@@ -533,9 +533,9 @@ header("Content-type: text/html; charset=utf-8");
                                                 'extra' as tipo_cota
                                             FROM bdfrota.tbpedidostec p
                                             LEFT JOIN bdfrota.tbsaldo s ON p.matricula = s.matricula 
-                                            LEFT JOIN bdfrota.tbusuario u ON p.matricula = u.matricula
-                                            LEFT JOIN bdfrota.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
-                                            LEFT JOIN bdfrota.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
+                                            LEFT JOIN bdcorp.tbusuario u ON p.matricula = u.matricula
+                                            LEFT JOIN bdcorp.tbsupervisor sup ON u.idtbsupervisor = sup.idtbsupervisor
+                                            LEFT JOIN bdcorp.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
                                             WHERE p.flag = 0 AND p.escalonado = 0 
                                                 AND sup.matricula = '$matsup'
                                                 AND p.data BETWEEN '$diai 00:00:00' AND '$diaf 23:59:59'
@@ -557,8 +557,8 @@ header("Content-type: text/html; charset=utf-8");
                                                 ps.valor,
                                                 'extra' as tipo_cota
                                             FROM bdfrota.tbpedidossupcota ps
-                                            LEFT JOIN bdfrota.tbsupervisor sup ON ps.matricula = sup.matricula
-                                            LEFT JOIN bdfrota.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
+                                            LEFT JOIN bdcorp.tbsupervisor sup ON ps.matricula = sup.matricula
+                                            LEFT JOIN bdcorp.tbcoord coord ON sup.idtbcoordenador = coord.idtbcoordenador
                                             WHERE ps.flag = 0 AND ps.matricula = '$matsup'
                                                 AND ps.data BETWEEN '$diai 00:00:00' AND '$diaf 23:59:59'
                                                 $filtro_coordenador
@@ -568,10 +568,10 @@ header("Content-type: text/html; charset=utf-8");
                                         ";
                                     }                                //echo $sql;
                                 
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                $total_registros = mysql_num_rows($resultado);
+                                $resultado = app_query($sql) or die(app_db_error());
+                                $total_registros = app_num_rows($resultado);
 
-                                while ($row = mysql_fetch_array($resultado)) {
+                                while ($row = app_fetch_array($resultado)) {
                                         $origem = $row[0];        // TECNICO ou SUPERVISOR
                                         $mattec = $row[1];        // matricula
                                         $orcsemanal = $row[2];    // orcsemanal
@@ -595,39 +595,39 @@ header("Content-type: text/html; charset=utf-8");
                                         $datav = $data1->format('d/m/Y H:i:s');
 
                                         $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        $row2 = app_fetch_array($resultado2);
                                         $placa = $row2[0];
 
                                         $sql_kmproj = "SELECT kmorcsem, matricula FROM bdfrota.tbsaldo where matricula = '$mattec' order by idtbsaldo desc limit 1;";
-                                        $resultado_kmproj = mysql_query($sql_kmproj) or die(mysql_error());
-                                        $row_kmproj = mysql_fetch_array($resultado_kmproj);
+                                        $resultado_kmproj = app_query($sql_kmproj) or die(app_db_error());
+                                        $row_kmproj = app_fetch_array($resultado_kmproj);
                                         $kmproj = $row_kmproj[0];
 
-                                        $sql3 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-                                        $resultado3 = mysql_query($sql3) or die(mysql_error());
-                                        $row3 = mysql_fetch_array($resultado3);
+                                        $sql3 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+                                        $resultado3 = app_query($sql3) or die(app_db_error());
+                                        $row3 = app_fetch_array($resultado3);
                                         $nometec = $row3[0];
-                                        $ccusto = utf8_encode($row3[1]);
+                                        $ccusto = ($row3[1]);
 
                                         //remanejamento positivo
                                         $sql4 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$data 23:59:59' AND tipo=1;";
-                                        $resultado4 = mysql_query($sql4) or die(mysql_error());
-                                        $row4 = mysql_fetch_array($resultado4);
+                                        $resultado4 = app_query($sql4) or die(app_db_error());
+                                        $row4 = app_fetch_array($resultado4);
                                         $remanejpositivo = $row4[0];
 
                                         //remanejamento negativo
                                         $sql5 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$data 23:59:59' AND tipo=0;";
-                                        $resultado5 = mysql_query($sql5) or die(mysql_error());
-                                        $row5 = mysql_fetch_array($resultado5);
+                                        $resultado5 = app_query($sql5) or die(app_db_error());
+                                        $row5 = app_fetch_array($resultado5);
                                         $remanejnegativo = $row5[0];
 
                                         $sldremanej = $remanejpositivo - $remanejnegativo;
 
                                         //saldo fundo frota
                                         $sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4";
-                                        $resultado6 = mysql_query($sql6) or die(mysql_error());
-                                        $row6 = mysql_fetch_array($resultado6);
+                                        $resultado6 = app_query($sql6) or die(app_db_error());
+                                        $row6 = app_fetch_array($resultado6);
                                         $ffrota = $row6[0];
                                         $ffrota = str_replace(".", ",", $ffrota);                        print "
                         <tr style='font-size:12px;'>

@@ -1,5 +1,6 @@
 <?php
-require('./fpdf.php');
+require_once dirname(__DIR__, 2) . '/config/dependencies.php';
+app_load_fpdf();
 
 class PDF_Rotate extends FPDF
 {

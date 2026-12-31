@@ -1,21 +1,23 @@
 <?php 
 date_default_timezone_set('America/Sao_Paulo');
-header('Content-type: text/html; charset=ISO-8859-1');
 header("Content-type: text/html; charset=utf-8");
 
-include_once"../../func/log3.php";
+require_once __DIR__ . '/../../config/session.php';
+if (empty($_SESSION['matricula']) || !isset($_SESSION['perfil']) || $_SESSION['perfil'] === '') {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: ../../index.php');
+    exit;
+}
 
-include("../../conecta03.php");
+include_once __DIR__ . '/../../func/log3.php';
+include __DIR__ . '/../../conecta03.php';
 
-$nome1 = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
+$nome1 = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-
-$_SESSION['perfil'] = $perfil;
-$_SESSION['matricula'] = $matricula1;
-$_SESSION['nome'] = $nome1;
-$_SESSION['usuario'] = $usuariof;
+$matr_autor = $matricula1;
 
 $placa = $_POST['placa'];
 $matricula = $_POST['matricula'];
@@ -30,20 +32,22 @@ $hojecerto = str_replace(":", "", $hoje1);
 
 //DEFINIÇÕES GERAIS
 // Nome do diretório para salvar
-$dir1 = '/docs/ass/';
-$dir1 = '/docs_old/ass/';
+$dir1 = '/docs/checklist/';
 
 
 // Pasta onde o arquivo vai ser salvo
-$_UP['pasta'] = '../docs/ass/';
-$_UP['pasta'] = '../docs_old/ass/';
+$_UP['pasta'] = __DIR__ . '/../../docs/checklist/';
+if (!is_dir($_UP['pasta']) || !is_writable($_UP['pasta'])) {
+    http_response_code(500);
+    exit('A pasta docs/checklist precisa existir e permitir escrita pelo PHP.');
+}
 
  
 // Tamanho máximo do arquivo (em Bytes)
 $_UP['tamanho'] = 1024 * 1024 * 32; // 32Mb
  
 // Array com as extensões permitidas
-$_UP['extensoes'] = array('jpg', 'jpeg', 'gif', 'pdf');
+$_UP['extensoes'] = array('jpg', 'jpeg', 'png', 'gif', 'pdf');
  
 // Renomeia o arquivo? (Se true, o arquivo será salvo como .jpg e um nome único)
 $_UP['renomeia'] = false;
@@ -54,6 +58,11 @@ $_UP['erros'][1] = 'O arquivo no upload é maior do que o limite do PHP';
 $_UP['erros'][2] = 'O arquivo ultrapassa o limite de tamanho especifiado no HTML';
 $_UP['erros'][3] = 'O upload do arquivo foi feito parcialmente';
 $_UP['erros'][4] = 'Não foi feito o upload do arquivo';
+
+if (($_FILES['frontal']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+    http_response_code(400);
+    exit('Envie uma foto ou arquivo valido para assinar o relatorio.');
+}
 
 if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
  
@@ -66,9 +75,9 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
     // Caso script chegue a esse ponto, não houve erro com o upload e o PHP pode continuar
  
     // Faz a verificação da extensão do arquivo
-    $extensao = strtolower(end(explode('.', $_FILES['frontal']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['frontal']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
-        echo "Por favor, envie arquivos com as seguintes extensões: jpg, pdf ou gif";
+        echo "Por favor, envie arquivos com as seguintes extensões: jpg, jpeg, png, pdf ou gif";
     } // Faz a verificação do tamanho do arquivo
     else if ($_UP['tamanho'] < $_FILES['frontal']['size']) {
         echo "O arquivo enviado é muito grande, envie arquivos de até 32Mb.";
@@ -79,7 +88,6 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
             $nome_final = time().'.jpg';
         } else {  // Mantém o nome original do arquivo
             $nomeaux = explode(".", $_FILES['frontal']['name']);
-            $nomearq = str_replace(" ", "-", $nome );
             $nome_final = $matricula."-".$hojecerto."-assinatura.".$extensao;
             $foto = $dir1.$nome_final;
         }
@@ -96,7 +104,7 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
             
         }        
         else if (stripos($extensao,'gif')!== false){
-            $imagemTmp=imagecreatefromgif($nome_final);
+            $imagemTmp=imagecreatefromgif($path);
         }
         else{
            //return 0; 
@@ -104,7 +112,9 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
         
         //Depois verifica se é possível mover o arquivo para a pasta escolhida
         //if (move_uploaded_file($_FILES['frontal']['tmp_name'], $_UP['pasta'].$nome_final)) {
-        if(imagejpeg($imagemTmp, $pathfinal, $qualidade)){
+        if (in_array($extensao, ['jpg', 'jpeg', 'gif'], true)
+            ? imagejpeg($imagemTmp, $pathfinal, $qualidade)
+            : move_uploaded_file($path, $pathfinal)) {
         
             //echo "Upload efetuado com sucesso!";
             //echo $nome_final;
@@ -112,7 +122,7 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
             //control de assinado(para marcar assinar)
             $sql = "UPDATE bdfrota.tbvistoria SET assinadovist=1, dirassvist = '$foto' WHERE idtbvistoria= '$idtbvistoria';";
             
-            $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+            $resultado = app_query($con, $sql) or die(app_db_error($con));
 
             //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
             $log = new Log($con);
@@ -138,13 +148,13 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
 
 //control de assinado(para marcar assinar)
 /*$sql = "UPDATE bdfrota.tbvistoria SET assinado=1, dir = '$foto' WHERE datavistoria='$datavistoria' AND placa='$placa';";
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+$resultado = app_query($con, $sql) or die(app_db_error($con));
 
 
 print "<script language='javascript' type='text/javascript'> 
 window.alert('Relatório assinado com sucesso.');
 window.location=\"../visualizarrelatorio.php?matricula=$matricula&placa=$placa&datavistoria=$datavistoria\";	</script>";
 
-mysqli_close($con);*/
+app_db_close($con);*/
 
 ?>

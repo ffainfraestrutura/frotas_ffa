@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $matricula = $_GET['matricula'] ?? ''; // Obtém a matrícula via GET
 ?>
 

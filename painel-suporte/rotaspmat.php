@@ -1,71 +1,336 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
+$nomeUsuario = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = trim((string)($_SESSION['matricula'] ?? ''));
+$perfil = $_SESSION['perfil'] ?? null;
 
-// Validação de sessão - redireciona se não estiver logado
-if ($perfil == null) {
-  echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-  exit();
+if ($perfil === null || (string)$perfil === '') {
+  echo "<script>alert('Você deve logar para ter acesso'); window.location='index.php';</script>";
+  exit;
 }
 
-// Validação de perfil - permite acesso APENAS para perfis 4 e 5
-if (!in_array($perfil, ['3', '4', '5', 4, 5])) {
-  echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão para acessar esta página');window.location=\"index.php\"</script>";
-  exit();
+if (!in_array((string)$perfil, ['3', '4', '5'], true)) {
+  echo "<script>alert('Você não tem permissão para acessar esta página'); window.location='index.php';</script>";
+  exit;
 }
 
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
-$_SESSION['nome'] = $nome;
+$_SESSION['nome'] = $nomeUsuario;
 $_SESSION['usuario'] = $usuariof;
 
 include "../conecta.php";
 include_once "../func/log.php";
+header("Content-type: text/html; charset=utf-8");
 
-// Capturar parâmetros GET ou POST
-$mattecGet = isset($_GET["mattec"]) ? $_GET["mattec"] : "";
-$diaiGet = isset($_GET["diai"]) ? $_GET["diai"] : "";
-$diaiPost = $_POST["diai"] ?? '';
-$mattecPost = $_POST["mattec"] ?? '';
+function normalizarTextoDeslocamentoOs($valor)
+{
+  if ($valor === null) {
+    return '';
+  }
 
-// Definir variáveis finais baseado em GET ou POST
-if (!empty($mattecGet) && !empty($diaiGet)) {
-  $mattec = $mattecGet;
-  $dataSelecionada = $diaiGet;
-} else {
-  $mattec = $mattecPost;
-  $dataSelecionada = $diaiPost;
+  $texto = function_exists('')
+    ? ((string)$valor)
+    : (string)$valor;
+
+  if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
+    if (!mb_detect_encoding($texto, 'UTF-8', true)) {
+      $texto = mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1,Windows-1252,UTF-8');
+    }
+  }
+
+  return $texto;
 }
 
-$dataac = $dataSelecionada;
+function escapeSqlDeslocamentoOs($conn, $valor)
+{
+  $str = (string)$valor;
+  if (function_exists('app_escape_string')) {
+    return app_escape_string($conn, $str);
+  }
+  return addslashes($str);
+}
 
-if (!empty($dataac)) {
-  $data_referencia = new DateTime($dataac);
-  if ($data_referencia->format('N') == 1) {
-    $usegunda = $data_referencia->format('Y-m-d');
+function validarDataDeslocamentoOs($dataStr)
+{
+  if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataStr)) {
+    return '';
+  }
+  $dt = DateTime::createFromFormat('Y-m-d', $dataStr);
+  if (!$dt || $dt->format('Y-m-d') !== $dataStr) {
+    return '';
+  }
+  return $dt->format('Y-m-d');
+}
+
+$mattecGet = isset($_GET['mattec']) ? trim((string)$_GET['mattec']) : '';
+$diaiGet = isset($_GET['diai']) ? trim((string)$_GET['diai']) : '';
+$mattecPost = isset($_POST['mattec']) ? trim((string)$_POST['mattec']) : '';
+$diaiPost = isset($_POST['diai']) ? trim((string)$_POST['diai']) : '';
+
+$filtrosFixos = ($mattecGet !== '' && $diaiGet !== '');
+if ($filtrosFixos) {
+  $mattec = $mattecGet;
+  $dataSelecionada = validarDataDeslocamentoOs($diaiGet);
+} else {
+  $mattec = $mattecPost;
+  $dataSelecionada = validarDataDeslocamentoOs($diaiPost);
+}
+
+$usegunda = '';
+if ($dataSelecionada !== '') {
+  $dataReferencia = new DateTime($dataSelecionada);
+  if ($dataReferencia->format('N') === '1') {
+    $usegunda = $dataReferencia->format('Y-m-d');
   } else {
-    $data_referencia->modify('last monday');
-    $usegunda = $data_referencia->format('Y-m-d');
+    $dataReferencia->modify('last monday');
+    $usegunda = $dataReferencia->format('Y-m-d');
   }
 }
 
-$nomesDiasDaSemana = array(
+$nomesDiasDaSemana = [
   1 => 'Segunda-feira',
   2 => 'Terça-feira',
   3 => 'Quarta-feira',
   4 => 'Quinta-feira',
   5 => 'Sexta-feira',
   6 => 'Sábado',
-  7 => 'Domingo'
-);
+  7 => 'Domingo',
+];
 
-header("Content-type: text/html; charset=utf-8");
+$semanasOpcoes = [];
+$hojeTime = time();
+$diaDaSemana = (int)date('w', $hojeTime);
+$segundaAtual = ($diaDaSemana === 1) ? $hojeTime : strtotime('last Monday', $hojeTime);
+for ($contador = 0; $contador < 4; $contador++) {
+  $dataval = date('Y-m-d', $segundaAtual);
+  $semanasOpcoes[] = [
+    'value' => $dataval,
+    'label' => date('d/m/Y', strtotime($dataval)),
+  ];
+  $segundaAtual = strtotime('-7 days', $segundaAtual);
+}
+
+$funcionariosOpcoes = [];
+$sqlFuncionarios = "SELECT matricula, nome
+                    FROM bdcorp.tbusuario
+                    WHERE matricula IS NOT NULL
+                      AND matricula != ''
+                      AND nome IS NOT NULL
+                      AND nome != ''
+                      AND nome NOT REGEXP '[0-9]'
+                      AND nome NOT REGEXP '^adm'
+                      AND LOWER(nome) NOT LIKE '%administrador%'
+                      AND LOWER(nome) NOT LIKE '%admin%'
+                      AND matricula NOT IN ('000000', '111111', '222222', '333333', '444444', '555555', '666666', '777777', '888888', '999999')
+                      AND matricula NOT REGEXP '^(.)\\1{5}$'
+                    GROUP BY matricula, nome
+                    ORDER BY nome";
+$resFuncionarios = app_query($sqlFuncionarios) or die(app_db_error());
+while ($rowF = app_fetch_array($resFuncionarios)) {
+  if (!is_array($rowF)) {
+    continue;
+  }
+  $matOpt = trim((string)($rowF['matricula'] ?? ($rowF[0] ?? '')));
+  $nomeOpt = trim(normalizarTextoDeslocamentoOs($rowF['nome'] ?? ($rowF[1] ?? '')));
+  if ($matOpt !== '') {
+    $funcionariosOpcoes[] = [
+      'matricula' => $matOpt,
+      'nome'      => $nomeOpt !== '' ? $nomeOpt : $matOpt,
+    ];
+  }
+}
+
+$nomeFuncFiltro = '';
+$ccustoFunc = '';
+if ($mattec !== '') {
+  $mattecEsc = escapeSqlDeslocamentoOs($conn ?? null, $mattec);
+  $sqlFuncInfo = "SELECT u.nome AS nome_u, f.nome AS nome_f, f.ccusto
+                    FROM bdcorp.tbusuario u
+                    LEFT JOIN bdcorp.tbfuncionario f ON u.matricula = f.matricula
+                    WHERE u.matricula = '$mattecEsc'
+                    LIMIT 1";
+  $resFuncInfo = app_query($sqlFuncInfo);
+  if ($resFuncInfo) {
+    $rowInfo = app_fetch_array($resFuncInfo);
+    if (is_array($rowInfo)) {
+      $nomeF = trim(normalizarTextoDeslocamentoOs($rowInfo['nome_f'] ?? ''));
+      $nomeU = trim(normalizarTextoDeslocamentoOs($rowInfo['nome_u'] ?? ''));
+      $nomeFuncFiltro = $nomeF !== '' ? $nomeF : $nomeU;
+      $ccustoFunc = strtoupper(trim(normalizarTextoDeslocamentoOs($rowInfo['ccusto'] ?? '')));
+    }
+  }
+}
+
+$tabelaRota = 'bdfrota.tbosrota';
+$colunaIdRota = 'idtbosrota';
+if ($ccustoFunc !== '') {
+  if (strpos($ccustoFunc, 'CLARO') !== false) {
+    $tabelaRota = 'bdfrota.tbosrotalatlong';
+    $colunaIdRota = 'idtbosrotalatlong';
+  } elseif (strpos($ccustoFunc, 'RESERVA') !== false || strpos($ccustoFunc, 'VIVO') !== false) {
+    $tabelaRota = 'bdfrota.tbosrotavivo';
+    $colunaIdRota = 'idtbosrotavivo';
+  }
+}
+
+$diasSemanaDados = [];
+$totaisDiarios = [];
+$totalSemanal = 0.0;
+$mediaDiaria = 0.0;
+
+if ($mattec !== '' && $usegunda !== '') {
+  $mattecEsc = escapeSqlDeslocamentoOs($conn ?? null, $mattec);
+  $dataInicial = new DateTime($usegunda);
+  $dataFinal = new DateTime($usegunda);
+  $dataFinal->modify('next sunday');
+
+  while ($dataInicial <= $dataFinal) {
+    $dataDia = $dataInicial->format('Y-m-d');
+    $dataDiaEsc = escapeSqlDeslocamentoOs($conn ?? null, $dataDia);
+    $diaSemanaNumero = (int)$dataInicial->format('N');
+    $nomeDiaSemana = $nomesDiasDaSemana[$diaSemanaNumero] ?? '';
+
+    $rotasDia = [];
+    $sqlRotas = "SELECT DISTINCT
+                    endereco,
+                    bairro,
+                    cidade,
+                    data,
+                    eta,
+                    numero_de_ordem,
+                    ROUND(kmrota, 1) AS kmrota_arred,
+                    motivo,
+                    foratoa,
+                    latitude,
+                    longitude,
+                    $colunaIdRota AS id_registro
+                 FROM $tabelaRota
+                 WHERE matricula = '$mattecEsc'
+                   AND data = '$dataDiaEsc'
+                 ORDER BY data, eta";
+    $resRotas = app_query($sqlRotas) or die(app_db_error());
+    while ($rowR = app_fetch_array($resRotas)) {
+      if (!is_array($rowR)) {
+        continue;
+      }
+
+      $dataRaw = trim((string)($rowR['data'] ?? ($rowR[3] ?? $dataDia)));
+      $partesData = explode(' ', $dataRaw);
+      $datat = $partesData[0] !== '' ? $partesData[0] : $dataDia;
+
+      $endereco = trim(normalizarTextoDeslocamentoOs($rowR['endereco'] ?? ($rowR[0] ?? '')));
+      $bairro = trim(normalizarTextoDeslocamentoOs($rowR['bairro'] ?? ($rowR[1] ?? '')));
+      $cidade = trim(normalizarTextoDeslocamentoOs($rowR['cidade'] ?? ($rowR[2] ?? '')));
+      $endcomp = trim(preg_replace('/\s+/', ' ', "$endereco $bairro $cidade"));
+
+      $eta = trim((string)($rowR['eta'] ?? ($rowR[4] ?? '')));
+      $osVal = trim(normalizarTextoDeslocamentoOs($rowR['numero_de_ordem'] ?? ($rowR[5] ?? '')));
+      if ($osVal === '') {
+        $osVal = trim(normalizarTextoDeslocamentoOs($rowR['motivo'] ?? ($rowR[7] ?? '')));
+      }
+
+      $kmRaw = $rowR['kmrota_arred'] ?? ($rowR[6] ?? 0);
+      $kmrota = is_numeric($kmRaw) ? (float)$kmRaw : 0.0;
+
+      $foratoa = (string)($rowR['foratoa'] ?? ($rowR[8] ?? '0'));
+      if ($foratoa === '1') {
+        $origem = 'MANUAL';
+      } elseif (strtoupper($osVal) === 'CASA') {
+        $origem = 'ANIEL';
+      } else {
+        $origem = 'TOA';
+      }
+
+      $latitude = trim((string)($rowR['latitude'] ?? ($rowR[9] ?? '')));
+      $longitude = trim((string)($rowR['longitude'] ?? ($rowR[10] ?? '')));
+      $idtbos = trim((string)($rowR['id_registro'] ?? ($rowR[11] ?? '')));
+
+      $rotasDia[] = [
+        'id'        => $idtbos,
+        'datat'     => $datat,
+        'endcomp'   => $endcomp,
+        'eta'       => $eta,
+        'os'        => $osVal,
+        'latitude'  => $latitude,
+        'longitude' => $longitude,
+        'origem'    => $origem,
+        'kmrota'    => $kmrota,
+      ];
+    }
+
+    $kmsrodados = 0.0;
+    $sqlKmDia = "SELECT ROUND(kmsrodados, 1) AS km_dia
+                     FROM bdfrota.tbkmrodadosdia
+                     WHERE matricula = '$mattecEsc'
+                       AND dia = '$dataDiaEsc'
+                     LIMIT 1";
+    $resKmDia = app_query($sqlKmDia) or die(app_db_error());
+    $rowKmDia = app_fetch_array($resKmDia);
+    if (is_array($rowKmDia)) {
+      $valKmDia = $rowKmDia['km_dia'] ?? ($rowKmDia[0] ?? 0);
+      $kmsrodados = is_numeric($valKmDia) ? (float)$valKmDia : 0.0;
+    }
+
+    $temAlmoco = ($kmsrodados > 0);
+
+    $ajusteManual = null;
+    $sqlKmEdit = "SELECT kmsedit, posneg, matop, motivo
+                      FROM bdfrota.tbkmdiarioedit
+                      WHERE matricula = '$mattecEsc'
+                        AND dataedit = '$dataDiaEsc'
+                      LIMIT 1";
+    $resKmEdit = app_query($sqlKmEdit) or die(app_db_error());
+    if (app_num_rows($resKmEdit) >= 1) {
+      $rowEdit = app_fetch_array($resKmEdit);
+      if (is_array($rowEdit)) {
+        $kmsedit = is_numeric($rowEdit['kmsedit'] ?? ($rowEdit[0] ?? 0)) ? (float)($rowEdit['kmsedit'] ?? $rowEdit[0]) : 0.0;
+        $posneg = (string)($rowEdit['posneg'] ?? ($rowEdit[1] ?? '0'));
+        if ($posneg === '1') {
+          $sinal = '-';
+          $kmsrodados -= $kmsedit;
+        } else {
+          $sinal = '+';
+          $kmsrodados += $kmsedit;
+        }
+        $ajusteManual = [
+          'matop'   => trim((string)($rowEdit['matop'] ?? ($rowEdit[2] ?? ''))),
+          'motivo'  => trim(normalizarTextoDeslocamentoOs($rowEdit['motivo'] ?? ($rowEdit[3] ?? ''))),
+          'sinal'   => $sinal,
+          'kmsedit' => $kmsedit,
+        ];
+      }
+    }
+
+    $totaisDiarios[] = [
+      'dia_semana'    => $nomeDiaSemana,
+      'dia_formatado' => $dataInicial->format('d/m'),
+      'total'         => $kmsrodados,
+    ];
+
+    $diasSemanaDados[] = [
+      'dataDia'       => $dataDia,
+      'dataDiaBr'     => $dataInicial->format('d/m/Y'),
+      'nomeDiaSemana' => $nomeDiaSemana,
+      'tabela'        => $tabelaRota,
+      'rotas'         => $rotasDia,
+      'temAlmoco'     => $temAlmoco,
+      'ajusteManual'  => $ajusteManual,
+      'totalDia'      => $kmsrodados,
+    ];
+
+    $dataInicial->add(new DateInterval('P1D'));
+  }
+
+  foreach ($totaisDiarios as $td) {
+    $totalSemanal += $td['total'];
+  }
+  $mediaDiaria = count($totaisDiarios) > 0 ? ($totalSemanal / 6.0) : 0.0;
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -74,404 +339,417 @@ header("Content-type: text/html; charset=utf-8");
   <meta charset="utf-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-  <title>Relatório Deslocamento OS - Portal FFA </title>
+  <title>Relatório Deslocamento OS | Portal FFA</title>
   <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
   <link href="src/css/styles.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
+
   <style>
-    /* Garantir altura consistente entre selects normais e select2 */
+    html,
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row>[class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
+
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
+
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.92rem;
+    }
+
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .select2-container {
+      width: 100% !important;
+    }
+
     .select2-container .select2-selection--single {
-      height: 38px !important;
+      height: 44px !important;
       display: flex;
       align-items: center;
+      border: 1px solid #ced4da;
+      border-radius: 0.375rem;
     }
 
     .select2-container--default .select2-selection--single .select2-selection__rendered {
-      line-height: 38px !important;
+      line-height: 44px !important;
+      padding-left: 12px;
     }
 
     .select2-container--default .select2-selection--single .select2-selection__arrow {
-      height: 36px !important;
+      height: 42px !important;
+    }
+
+    .table-rotas {
+      font-size: 0.84rem;
+    }
+
+    .table-rotas th,
+    .table-rotas td {
+      vertical-align: middle;
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+
+      .mobile-touch-btn {
+        width: 100%;
+      }
     }
   </style>
 </head>
 
-<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
-  <?php include "menu.php";
-  include "popupgercol.php"; ?>
+<body class="sb-nav-fixed vsc-initialized">
+  <?php
+  include "../menu.php";
+  include "../popupgercol.php";
+  ?>
 
   <div id="layoutSidenav_content">
-    <main>
-      <div class="container-fluid px-4">
-        <h1 class="h1 mt-2">Relatório Deslocamento OS</h1>
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
 
-        <div class="d-flex justify-content-end mb-3 gap-2">
-          <button type="button" class="btn btn-success" id="btnExportarExcel" title="Exportar para Excel">
-            <i class="fa-solid fa-file-excel"></i>
-            Exportar Excel
-          </button>
-          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalHistorico">
-            <i class="fa-solid fa-history"></i>
-            Histórico de Modificações
-          </button>
-        </div>
-
-        <div id="collapseExample4">
-          <form action="./rotaspmat.php" method="post">
-            <div class="row">
-              <div class="col-md-4">
-                <label>
-                  <h5>Semana:</h5>
-                </label>
-                <select class="form-select mb-3" name="diai" id="diai" style="height: 38px;" <?php echo (!empty($mattecGet) && !empty($diaiGet)) ? 'disabled' : ''; ?>>
-                  <option value="">Selecione a semana</option>
-                  <?php
-                  $hoje_time = time();
-                  $dia_da_semana = date('w', $hoje_time);
-                  $segunda_atual = ($dia_da_semana == 1) ? $hoje_time : strtotime('last Monday', $hoje_time);
-                  for ($contador = 0; $contador < 4; $contador++) {
-                    $dataval = date('Y-m-d', $segunda_atual);
-                    $dataFormatada = date('d/m/Y', strtotime($dataval));
-                    // Verificar qual data está selecionada (POST ou GET)
-                    $selected = ($dataSelecionada && $dataSelecionada === $dataval) ? ' selected' : '';
-                    print "<option value='$dataval'$selected>$dataFormatada</option>";
-                    $segunda_atual = strtotime('-7 days', $segunda_atual);
-                  }
-                  ?>
-                </select>
-              </div>
-              <div class="col-md-4">
-                <label>
-                  <h5>Funcionário:</h5>
-                </label>
-                <select class="select2 form-select mb-3" name="mattec" id="mattec" style="width: 100%; height: 38px;"
-                  <?php echo (!empty($mattecGet) && !empty($diaiGet)) ? 'disabled' : ''; ?>>
-                  <option value="">Selecione um funcionário</option>
-                  <?php
-                  $sql = "SELECT matricula, nome 
-                          FROM bdfrota.tbusuario 
-                          WHERE matricula IS NOT NULL 
-                          AND matricula != '' 
-                          AND nome IS NOT NULL 
-                          AND nome != ''
-                          AND nome NOT REGEXP '[0-9]'
-                          AND nome NOT REGEXP '^adm'
-                          AND LOWER(nome) NOT LIKE '%administrador%'
-                          AND LOWER(nome) NOT LIKE '%admin%'
-                          AND matricula NOT IN ('000000', '111111', '222222', '333333', '444444', '555555', '666666', '777777', '888888', '999999')
-                          AND matricula NOT REGEXP '^(.)\\1{5}$'
-                          GROUP BY matricula, nome
-                          ORDER BY nome";
-                  $resultado = mysql_query($sql) or die(mysql_error());
-                  while ($row = mysql_fetch_array($resultado)) {
-                    $mat = $row[0];
-                    $nomeFunc = $row[1];
-                    // Verificar se foi enviado por POST ou GET
-                    $matriculaAtual = !empty($mattec) ? $mattec : $mattecGet;
-                    $selected = ($matriculaAtual && $matriculaAtual === $mat) ? ' selected' : '';
-                    print "<option value='$mat'$selected>$nomeFunc ($mat)</option>";
-                  }
-                  ?>
-                </select>
-              </div>
-              <div class="col-md-4">
-                <label style="width:100%;color:white;">
-                  <h5>.</h5>
-                </label>
-                <?php if (!empty($mattecGet) && !empty($diaiGet)): ?>
-                  <button type="button" class="btn btn-secondary" disabled>Filtros Fixos</button>
-                <?php else: ?>
-                  <input type="submit" class="btn btn-success" value="Filtrar">
-                <?php endif; ?>
-              </div>
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-route me-2"></i>Relatório Deslocamento OS
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Detalhamento semanal de rotas, KM rodados, ajustes e histórico por técnico
+              </p>
             </div>
-          </form>
-
-          <?php
-          // Mostrar aviso de filtro aplicado
-          if ($mattec <> '' && $dataSelecionada <> '') {
-            // Buscar nome do funcionário
-            $sql = "SELECT nome FROM bdfrota.tbusuario WHERE matricula = '$mattec'";
-            $resultado = mysql_query($sql);
-            $row = mysql_fetch_array($resultado);
-            $nomeFuncFiltro = $row[0];
-            $dataFormatadaFiltro = date('d/m/Y', strtotime($dataSelecionada));
-
-            echo "<div class='alert alert-info alert-dismissible fade show mt-3' role='alert'>
-              <i class='fa-solid fa-filter me-2'></i>
-              <strong>Filtro Aplicado:</strong> 
-              Funcionário: <strong>$nomeFuncFiltro ($mattec)</strong> | 
-              Semana: <strong>$dataFormatadaFiltro</strong>
-              <button type='button' class='btn-close' data-bs-dismiss='alert' aria-label='Close'></button>
-            </div>";
-          }
-          ?>
-        </div>
-
-        <?php
-        if ($mattec <> '') {
-          $dataInicial = new DateTime($usegunda);
-          $dataInicial->modify('next sunday');
-          $pdomingo = $dataInicial->format('Y-m-d');
-          $dataFinal = new DateTime($pdomingo);
-          $dataInicial = new DateTime($usegunda);
-
-          // Array para armazenar os totais de cada dia
-          $totaisDiarios = array();
-
-          while ($dataInicial <= $dataFinal) {
-            $dataDia = $dataInicial->format('Y-m-d');
-            $timestamp = strtotime($dataDia);
-            $diaSemanaNumero = date('N', $timestamp);
-            $nomeDiaSemana = $nomesDiasDaSemana[$diaSemanaNumero];
-
-            // Buscar informações do funcionário para determinar a tabela
-            $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
-            $nome = $row[0];
-            $ccusto = strtoupper($row[1]);
-
-            // Determinar qual tabela usar baseado no centro de custo
-            if (strpos($ccusto, 'IHS') !== false) {
-              $tabela = "bdfrota.tbosrota";
-              $id = 'idtbosrota';
-            } elseif (strpos($ccusto, 'CLARO') !== false) {
-              $tabela = "bdfrota.tbosrotalatlong";
-              $id = 'idtbosrotalatlong';
-            } elseif (strpos($ccusto, 'LIGGA') !== false) {
-              $tabela = "bdfrota.tbosrota";
-              $id = 'idtbosrota';
-            } elseif (strpos($ccusto, 'TIM') !== false) {
-              $tabela = "bdfrota.tbosrota";
-              $id = 'idtbosrota';
-            } elseif (strpos($ccusto, 'RESERVA') !== false) {
-              $tabela = "bdfrota.tbosrotavivo";
-              $id = 'idtbosrotavivo';
-            } elseif (strpos($ccusto, 'VIVO') !== false) {
-              $tabela = "bdfrota.tbosrotavivo";
-              $id = 'idtbosrotavivo';
-            } else {
-              $tabela = "bdfrota.tbosrota";
-              $id = 'idtbosrota';
-            }
-
-            echo "<div class='card mt-4 mb-4'>
-            <div class='card-header d-flex justify-content-between align-items-center'>
-              <span>$dataDia - $nomeDiaSemana</span>
-              <button type='button' class='btn btn-sm btn-success btn-add-rota' data-tabela='$tabela' data-mattec='$mattec' data-dia='$dataDia'>
-                <i class='fas fa-plus'></i> Adicionar Rota
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button type="button" class="btn btn-success mobile-touch-btn px-3" id="btnExportarExcel" title="Exportar para Excel">
+                <i class="fa-solid fa-file-excel"></i>
+                <span>Exportar Excel</span>
+              </button>
+              <button type="button" class="btn btn-primary mobile-touch-btn px-3" data-bs-toggle="modal" data-bs-target="#modalHistorico">
+                <i class="fa-solid fa-history"></i>
+                <span>Histórico de Modificações</span>
               </button>
             </div>
-            <div class='card-body'>
-              <table class='table table-bordered table-sm'>
-                <thead>
-                  <tr>
-                    <th>Matrícula</th>
-                    <th>Nome</th>
-                    <th>Endereço</th>
-                    <th>Dia</th>
-                    <th>Hora</th>
-                    <th>OS</th>
-                    <th>Latitude</th>
-                    <th>Longitude</th>
-                    <th>Origem</th>
-                    <th>KM</th>
-                    <th>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>";
+          </div>
 
-            $sql = "SELECT endereco, bairro, cidade, data, eta, numero_de_ordem, ROUND(kmrota,1), motivo, foratoa, latitude, longitude, $id FROM $tabela where matricula = '$mattec' and data = '$dataDia' group by eta order by data, eta";
-            $resultado = mysql_query($sql) or die(mysql_error());
-
-            while ($row = mysql_fetch_array($resultado)) {
-              $data = $row[3];
-              $datac = explode(" ", $data);
-              $datat = $datac[0];
-              $endereco = $row[0];
-              $bairro = $row[1];
-              $cidade = $row[2];
-              $eta = $row[4];
-              $os = $row[5];
-              if ($os == '')
-                $os = $row[7];
-              $kmrota = $row[6];
-              if ($kmrota == '')
-                $kmrota = 0;
-              $foratoa = $row[8];
-              if ($foratoa == 1) {
-                $origem = 'MANUAL';
-              } elseif ($os == 'CASA') {
-                $origem = 'ANIEL';
-              } else {
-                $origem = 'TOA';
-              }
-              $latitude = $row[9];
-              $longitude = $row[10];
-              $idtbos = $row[11];
-
-              $endcomp = "$endereco $bairro $cidade";
-              if (!mb_detect_encoding($endcomp, 'UTF-8', true)) {
-                $endcomp = utf8_encode("$endereco $bairro $cidade");
-              }
-
-              echo "<tr class='rota-row' data-id='$idtbos' data-tabela='$tabela'>
-                <td>$mattec</td>
-                <td>$nome</td>
-                <td class='campo-editavel' data-field='endereco' data-value='$endcomp'>$endcomp</td>
-                <td class='text-nowrap'>$datat</td>
-                <td class='campo-editavel' data-field='eta' data-value='$eta'>$eta</td>
-                <td class='text-nowrap campo-editavel' data-field='os' data-value='$os'>$os</td>
-                <td class='campo-editavel' data-field='latitude' data-value='$latitude'>$latitude</td>
-                <td class='campo-editavel' data-field='longitude' data-value='$longitude'>$longitude</td>
-                <td>$origem</td>
-                <td class='campo-editavel' data-field='kmrota' data-value='$kmrota'>$kmrota</td>
-                <td class='text-nowrap'>
-                  <button class='btn btn-sm btn-warning btn-edit-rota' data-id='$idtbos' title='Editar'>
-                    <i class='fas fa-edit'></i>
-                  </button>
-                  <button class='btn btn-sm btn-success btn-save-rota d-none' data-id='$idtbos' title='Salvar'>
-                    <i class='fas fa-save'></i>
-                  </button>
-                  <button class='btn btn-sm btn-secondary btn-cancel-edit d-none' data-id='$idtbos' title='Cancelar'>
-                    <i class='fas fa-times'></i>
-                  </button>
-                  <button class='btn btn-sm btn-danger btn-delete-rota' data-id='$idtbos' data-tabela='$tabela' title='Excluir'>
-                    <i class='fas fa-trash'></i>
-                  </button>
-                </td>
-               </tr>";
-            }
-
-            $sql = "SELECT ROUND(kmsrodados,1) FROM bdfrota.tbkmrodadosdia where matricula = '$mattec' and dia = '$dataDia'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
-            $kmsrodados = $row[0];
-
-            if ($kmsrodados > 0) {
-              echo "<tr>
-                <td>$mattec</td>
-                <td>$nome</td>
-                <td>-</td>
-                <td class='text-nowrap'>$datat</td>
-                <td>-</td>
-                <td>ALMOÇO</td>
-                <td>-</td>
-                <td>-</td>
-                <td>ALMOÇO</td>
-                <td>5.0</td>
-                <td>-</td>
-               </tr>";
-            }
-
-            $sql = "SELECT kmsedit, posneg, matop, motivo FROM bdfrota.tbkmdiarioedit where matricula = '$mattec' and dataedit = '$dataDia'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            if (mysql_num_rows($resultado) >= 1) {
-              $row = mysql_fetch_array($resultado);
-              $kmsedit = $row[0];
-              $posneg = $row[1];
-              if ($posneg == 1) {
-                $sinal = '-';
-                $kmsrodados = $kmsrodados - $kmsedit;
-              } else {
-                $kmsrodados = $kmsrodados + $kmsedit;
-                $sinal = '+';
-              }
-              $matup = $row[2];
-              $motivo = $row[3];
-              echo "<tr>
-                <td colspan='1'><b>Mat. Operador</b></td>
-                <td colspan='8'><b>Motivo</b></td>
-                <td colspan='1'><b>KMs</b></td>
-                <td>-</td>
-               </tr>
-               <tr>
-                <td colspan='1'>$matup</td>
-                <td colspan='8'>$motivo</td>
-                <td colspan='1'>$sinal $kmsedit</td>
-                <td>-</td>
-               </tr>";
-            }
-
-            // Armazenar o total do dia no array
-            $totaisDiarios[] = floatval($kmsrodados);
-
-            echo "<tr>
-              <td colspan='9'></td>
-              <td><b>Total</b></td>
-              <td><b>$kmsrodados</b></td>
-            </tr>
-            </tbody>
-            </table>
+          <!-- Card Filtros -->
+          <div class="card card-custom mb-3 mb-md-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 fw-semibold text-dark">
+              <i class="fas fa-filter me-2 text-primary"></i>Filtros de Consulta
             </div>
-          </div>";
-            $dataInicial->add(new DateInterval('P1D'));
-          }
+            <div class="card-body p-3 p-md-4">
+              <form action="./rotaspmat.php" method="post" class="row g-3 align-items-end">
+                <div class="col-12 col-md-4">
+                  <label for="diai" class="form-label">Semana</label>
+                  <select class="form-select mobile-touch-input" name="diai" id="diai" <?= $filtrosFixos ? 'disabled' : '' ?>>
+                    <option value="">Selecione a semana</option>
+                    <?php foreach ($semanasOpcoes as $sem): ?>
+                      <?php $selSem = ($dataSelecionada !== '' && $dataSelecionada === $sem['value']) ? 'selected' : ''; ?>
+                      <option value="<?= htmlspecialchars($sem['value'], ENT_QUOTES, 'UTF-8') ?>" <?= $selSem ?>>
+                        <?= htmlspecialchars($sem['label'], ENT_QUOTES, 'UTF-8') ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
 
-          // Calcular total semanal e média
-          $totalSemanal = array_sum($totaisDiarios);
-          $mediaDiaria = count($totaisDiarios) > 0 ? $totalSemanal / 6 : 0;
-          $totalSemanalFormatado = number_format($totalSemanal, 1, ',', '.');
-          $mediaDiariaFormatada = number_format($mediaDiaria, 1, ',', '.');
+                <div class="col-12 col-md-5">
+                  <label for="mattec" class="form-label">Funcionário</label>
+                  <select class="select2 form-select mobile-touch-input" name="mattec" id="mattec" <?= $filtrosFixos ? 'disabled' : '' ?>>
+                    <option value="">Selecione um funcionário</option>
+                    <?php foreach ($funcionariosOpcoes as $func): ?>
+                      <?php $selFunc = ($mattec !== '' && $mattec === $func['matricula']) ? 'selected' : ''; ?>
+                      <option value="<?= htmlspecialchars($func['matricula'], ENT_QUOTES, 'UTF-8') ?>" <?= $selFunc ?>>
+                        <?= htmlspecialchars($func['nome'] . ' (' . $func['matricula'] . ')', ENT_QUOTES, 'UTF-8') ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
 
-          // Exibir tabela de resumo
-          echo "<div class='card mt-4 mb-4'>
-            <div class='card-header bg-primary text-white'>
-              <h5 class='mb-0'><i class='fas fa-chart-line me-2'></i>Resumo da Semana</h5>
+                <div class="col-12 col-md-3 d-flex">
+                  <?php if ($filtrosFixos): ?>
+                    <button type="button" class="btn btn-secondary mobile-touch-btn flex-fill" disabled>
+                      <i class="fas fa-lock"></i>
+                      <span>Filtros Fixos</span>
+                    </button>
+                  <?php else: ?>
+                    <button type="submit" class="btn btn-success mobile-touch-btn flex-fill">
+                      <i class="fas fa-search"></i>
+                      <span>Filtrar</span>
+                    </button>
+                  <?php endif; ?>
+                </div>
+              </form>
+
+              <?php if ($mattec !== '' && $dataSelecionada !== ''): ?>
+                <div class="alert alert-info alert-dismissible fade show mt-3 mb-0" role="alert">
+                  <i class="fa-solid fa-filter me-2"></i>
+                  <strong>Filtro Aplicado:</strong>
+                  Funcionário: <strong><?= htmlspecialchars(($nomeFuncFiltro !== '' ? $nomeFuncFiltro : $mattec) . " ($mattec)", ENT_QUOTES, 'UTF-8') ?></strong> |
+                  Semana: <strong><?= htmlspecialchars(date('d/m/Y', strtotime($dataSelecionada)), ENT_QUOTES, 'UTF-8') ?></strong>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+              <?php endif; ?>
             </div>
-            <div class='card-body'>
-              <table class='table table-bordered table-striped'>
-                <thead class='table-dark'>
-                  <tr>
-                    <th class='text-center'>Dia</th>";
+          </div>
 
-          // Cabeçalhos dos dias
-          $dataResumo = new DateTime($usegunda);
-          for ($i = 0; $i < 7; $i++) {
-            $diaSemana = $nomesDiasDaSemana[$dataResumo->format('N')];
-            $diaFormatado = $dataResumo->format('d/m');
-            echo "<th class='text-center'>$diaSemana<br><small>($diaFormatado)</small></th>";
-            $dataResumo->add(new DateInterval('P1D'));
-          }
+          <!-- Cards Diários -->
+          <?php if ($mattec !== '' && $usegunda !== ''): ?>
+            <?php foreach ($diasSemanaDados as $diaBloco): ?>
+              <div class="card card-custom mb-3 mb-md-4">
+                <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2">
+                  <span class="fw-semibold text-dark">
+                    <i class="fas fa-calendar-day me-2 text-primary"></i>
+                    <?= htmlspecialchars($diaBloco['dataDiaBr'] . ' - ' . $diaBloco['nomeDiaSemana'], ENT_QUOTES, 'UTF-8') ?>
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn-success btn-sm mobile-touch-btn px-3 btn-add-rota"
+                    data-tabela="<?= htmlspecialchars($diaBloco['tabela'], ENT_QUOTES, 'UTF-8') ?>"
+                    data-mattec="<?= htmlspecialchars($mattec, ENT_QUOTES, 'UTF-8') ?>"
+                    data-dia="<?= htmlspecialchars($diaBloco['dataDia'], ENT_QUOTES, 'UTF-8') ?>">
+                    <i class="fas fa-plus"></i>
+                    <span>Adicionar Rota</span>
+                  </button>
+                </div>
 
-          echo "<th class='text-center bg-info text-white'>Total Semanal</th>
-                    <th class='text-center bg-success text-white'>Média Diária*</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class='text-center align-middle'><strong>KM Rodados</strong></td>";
+                <div class="card-body p-3 p-md-4">
+                  <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm table-rotas align-middle mb-0 tabela-exportavel" data-dia="<?= htmlspecialchars($diaBloco['dataDia'], ENT_QUOTES, 'UTF-8') ?>">
+                      <thead class="table-light">
+                        <tr>
+                          <th class="text-nowrap">Matrícula</th>
+                          <th class="text-nowrap">Nome</th>
+                          <th class="text-nowrap">Endereço</th>
+                          <th class="text-nowrap">Dia</th>
+                          <th class="text-nowrap">Hora</th>
+                          <th class="text-nowrap">OS</th>
+                          <th class="text-nowrap">Latitude</th>
+                          <th class="text-nowrap">Longitude</th>
+                          <th class="text-nowrap">Origem</th>
+                          <th class="text-nowrap text-end">KM</th>
+                          <th class="text-nowrap text-center">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <?php foreach ($diaBloco['rotas'] as $rota): ?>
+                          <tr
+                            class="rota-row"
+                            data-id="<?= htmlspecialchars($rota['id'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-tabela="<?= htmlspecialchars($diaBloco['tabela'], ENT_QUOTES, 'UTF-8') ?>">
+                            <td class="text-nowrap"><?= htmlspecialchars($mattec, ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="text-nowrap"><?= htmlspecialchars($nomeFuncFiltro, ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="campo-editavel" data-field="endereco" data-value="<?= htmlspecialchars($rota['endcomp'], ENT_QUOTES, 'UTF-8') ?>">
+                              <?= htmlspecialchars($rota['endcomp'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td class="text-nowrap"><?= htmlspecialchars($rota['datat'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="text-nowrap campo-editavel" data-field="eta" data-value="<?= htmlspecialchars($rota['eta'], ENT_QUOTES, 'UTF-8') ?>">
+                              <?= htmlspecialchars($rota['eta'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td class="text-nowrap campo-editavel" data-field="os" data-value="<?= htmlspecialchars($rota['os'], ENT_QUOTES, 'UTF-8') ?>">
+                              <?= htmlspecialchars($rota['os'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td class="text-nowrap campo-editavel" data-field="latitude" data-value="<?= htmlspecialchars($rota['latitude'], ENT_QUOTES, 'UTF-8') ?>">
+                              <?= htmlspecialchars($rota['latitude'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td class="text-nowrap campo-editavel" data-field="longitude" data-value="<?= htmlspecialchars($rota['longitude'], ENT_QUOTES, 'UTF-8') ?>">
+                              <?= htmlspecialchars($rota['longitude'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td class="text-nowrap"><?= htmlspecialchars($rota['origem'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="text-nowrap text-end campo-editavel" data-field="kmrota" data-value="<?= htmlspecialchars((string)$rota['kmrota'], ENT_QUOTES, 'UTF-8') ?>">
+                              <?= htmlspecialchars(number_format($rota['kmrota'], 1, '.', ''), ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td class="text-nowrap text-center">
+                              <button type="button" class="btn btn-sm btn-warning btn-edit-rota" data-id="<?= htmlspecialchars($rota['id'], ENT_QUOTES, 'UTF-8') ?>" title="Editar">
+                                <i class="fas fa-edit"></i>
+                              </button>
+                              <button type="button" class="btn btn-sm btn-success btn-save-rota d-none" data-id="<?= htmlspecialchars($rota['id'], ENT_QUOTES, 'UTF-8') ?>" title="Salvar">
+                                <i class="fas fa-save"></i>
+                              </button>
+                              <button type="button" class="btn btn-sm btn-secondary btn-cancel-edit d-none" data-id="<?= htmlspecialchars($rota['id'], ENT_QUOTES, 'UTF-8') ?>" title="Cancelar">
+                                <i class="fas fa-times"></i>
+                              </button>
+                              <button
+                                type="button"
+                                class="btn btn-sm btn-danger btn-delete-rota"
+                                data-id="<?= htmlspecialchars($rota['id'], ENT_QUOTES, 'UTF-8') ?>"
+                                data-tabela="<?= htmlspecialchars($diaBloco['tabela'], ENT_QUOTES, 'UTF-8') ?>"
+                                title="Excluir">
+                                <i class="fas fa-trash"></i>
+                              </button>
+                            </td>
+                          </tr>
+                        <?php endforeach; ?>
 
-          // Valores de cada dia
-          foreach ($totaisDiarios as $total) {
-            $totalFormatado = number_format($total, 1, ',', '.');
-            echo "<td class='text-center align-middle'><strong>$totalFormatado</strong></td>";
-          }
+                        <?php if ($diaBloco['temAlmoco']): ?>
+                          <tr class="table-light">
+                            <td class="text-nowrap"><?= htmlspecialchars($mattec, ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="text-nowrap"><?= htmlspecialchars($nomeFuncFiltro, ENT_QUOTES, 'UTF-8') ?></td>
+                            <td>-</td>
+                            <td class="text-nowrap"><?= htmlspecialchars($diaBloco['dataDia'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td>-</td>
+                            <td>ALMOÇO</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>ALMOÇO</td>
+                            <td class="text-end">5.0</td>
+                            <td class="text-center">-</td>
+                          </tr>
+                        <?php endif; ?>
 
-          echo "<td class='text-center align-middle bg-info bg-opacity-25'><strong style='font-size: 1.1em;'>$totalSemanalFormatado km</strong></td>
-                    <td class='text-center align-middle bg-success bg-opacity-25'><strong style='font-size: 1.1em;'>$mediaDiariaFormatada km</strong></td>
-                  </tr>
-                </tbody>
-              </table>
-              <div class='alert alert-info mt-3 mb-0'>
-                <i class='fas fa-info-circle me-2'></i>
-                <small><strong>* Média Diária:</strong> Calculada dividindo o total semanal por 6 (1 dia de descanso).</small>
+                        <?php if ($diaBloco['ajusteManual'] !== null): ?>
+                          <tr class="table-warning">
+                            <td><strong>Mat. Operador</strong></td>
+                            <td colspan="8"><strong>Motivo Ajuste</strong></td>
+                            <td class="text-end"><strong>KMs</strong></td>
+                            <td class="text-center">-</td>
+                          </tr>
+                          <tr>
+                            <td><?= htmlspecialchars($diaBloco['ajusteManual']['matop'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td colspan="8"><?= htmlspecialchars($diaBloco['ajusteManual']['motivo'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="text-end">
+                              <?= htmlspecialchars($diaBloco['ajusteManual']['sinal'] . ' ' . number_format($diaBloco['ajusteManual']['kmsedit'], 1, '.', ''), ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td class="text-center">-</td>
+                          </tr>
+                        <?php endif; ?>
+
+                        <tr class="table-secondary">
+                          <td colspan="9" class="text-end"><strong>Total do Dia</strong></td>
+                          <td class="text-end"><strong><?= htmlspecialchars(number_format($diaBloco['totalDia'], 1, '.', ''), ENT_QUOTES, 'UTF-8') ?></strong></td>
+                          <td class="text-center">-</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            <?php endforeach; ?>
+
+            <!-- Resumo da Semana -->
+            <div class="card card-custom mb-4">
+              <div class="card-header bg-primary text-white py-3 px-3 px-md-4">
+                <h5 class="mb-0 fw-semibold">
+                  <i class="fas fa-chart-line me-2"></i>Resumo da Semana
+                </h5>
+              </div>
+              <div class="card-body p-3 p-md-4">
+                <div class="table-responsive">
+                  <table class="table table-bordered table-striped align-middle mb-0" id="tabelaResumoSemana">
+                    <thead class="table-dark">
+                      <tr>
+                        <th class="text-center">Dia</th>
+                        <?php foreach ($totaisDiarios as $td): ?>
+                          <th class="text-center text-nowrap">
+                            <?= htmlspecialchars($td['dia_semana'], ENT_QUOTES, 'UTF-8') ?><br />
+                            <small>(<?= htmlspecialchars($td['dia_formatado'], ENT_QUOTES, 'UTF-8') ?>)</small>
+                          </th>
+                        <?php endforeach; ?>
+                        <th class="text-center bg-info text-white text-nowrap">Total Semanal</th>
+                        <th class="text-center bg-success text-white text-nowrap">Média Diária*</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="text-center"><strong>KM Rodados</strong></td>
+                        <?php foreach ($totaisDiarios as $td): ?>
+                          <td class="text-center text-nowrap">
+                            <strong><?= htmlspecialchars(number_format($td['total'], 1, ',', '.'), ENT_QUOTES, 'UTF-8') ?></strong>
+                          </td>
+                        <?php endforeach; ?>
+                        <td class="text-center bg-info bg-opacity-25 text-nowrap">
+                          <strong style="font-size: 1.05em;"><?= htmlspecialchars(number_format($totalSemanal, 1, ',', '.'), ENT_QUOTES, 'UTF-8') ?> km</strong>
+                        </td>
+                        <td class="text-center bg-success bg-opacity-25 text-nowrap">
+                          <strong style="font-size: 1.05em;"><?= htmlspecialchars(number_format($mediaDiaria, 1, ',', '.'), ENT_QUOTES, 'UTF-8') ?> km</strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="alert alert-info mt-3 mb-0">
+                  <i class="fas fa-info-circle me-2"></i>
+                  <small><strong>* Média Diária:</strong> Calculada dividindo o total semanal por 6 (1 dia de descanso).</small>
+                </div>
               </div>
             </div>
-          </div>";
-        }
-        ?>
+          <?php else: ?>
+            <div class="card card-custom mb-4">
+              <div class="card-body p-4 text-center text-muted">
+                <i class="fas fa-route fa-2x mb-2 d-block text-primary"></i>
+                Selecione a <strong>Semana</strong> e o <strong>Funcionário</strong> acima e clique em <strong>Filtrar</strong> para visualizar os deslocamentos.
+              </div>
+            </div>
+          <?php endif; ?>
 
+        </div>
       </div>
     </main>
 
-    <footer class="py-4 bg-light mt-auto">
-      <div class="container-fluid px-4">
-        <div class="d-flex align-items-center justify-content-between small">
-          <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
         </div>
       </div>
     </footer>
@@ -479,69 +757,68 @@ header("Content-type: text/html; charset=utf-8");
 
   <!-- Modal de Histórico de Modificações -->
   <div class="modal fade" id="modalHistorico" tabindex="-1" aria-labelledby="modalHistoricoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="modalHistoricoLabel">
-            <i class="fa-solid fa-history"></i> Histórico de Modificações de Rotas
+            <i class="fa-solid fa-history me-2"></i>Histórico de Modificações de Rotas
           </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
         <div class="modal-body">
-          <!-- Filtros -->
-          <div class="row mb-3">
-            <div class="col-md-3">
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-sm-6 col-md-3">
               <label for="filtroMatricula" class="form-label">Matrícula Autor:</label>
-              <input type="text" class="form-control" id="filtroMatricula" placeholder="Digite a matrícula">
+              <input type="text" class="form-control mobile-touch-input" id="filtroMatricula" placeholder="Digite a matrícula" />
             </div>
-            <div class="col-md-3">
+            <div class="col-12 col-sm-6 col-md-3">
               <label for="filtroTabela" class="form-label">Tabela:</label>
-              <select class="form-select" id="filtroTabela">
+              <select class="form-select mobile-touch-input" id="filtroTabela">
                 <option value="">Todas</option>
                 <option value="bdfrota.tbosrota">tbosrota</option>
                 <option value="bdfrota.tbosrotalatlong">tbosrotalatlong</option>
+                <option value="bdfrota.tbosrotavivo">tbosrotavivo</option>
               </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-12 col-sm-4 col-md-2">
               <label for="filtroAcao" class="form-label">Ação:</label>
-              <select class="form-select" id="filtroAcao">
+              <select class="form-select mobile-touch-input" id="filtroAcao">
                 <option value="">Todas</option>
                 <option value="INSERT">Inserção</option>
                 <option value="UPDATE">Atualização</option>
                 <option value="DELETE">Exclusão</option>
               </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-12 col-sm-4 col-md-2">
               <label for="filtroDataInicio" class="form-label">Data Início:</label>
-              <input type="date" class="form-control" id="filtroDataInicio">
+              <input type="date" class="form-control mobile-touch-input" id="filtroDataInicio" />
             </div>
-            <div class="col-md-2">
+            <div class="col-12 col-sm-4 col-md-2">
               <label for="filtroDataFim" class="form-label">Data Fim:</label>
-              <input type="date" class="form-control" id="filtroDataFim">
-            </div>
-          </div>
-          <div class="row mb-3">
-            <div class="col-md-12 text-end">
-              <button type="button" class="btn btn-primary" onclick="buscarHistorico()">
-                <i class="fa-solid fa-search"></i> Buscar
-              </button>
-              <button type="button" class="btn btn-secondary" onclick="limparFiltros()">
-                <i class="fa-solid fa-eraser"></i> Limpar
-              </button>
+              <input type="date" class="form-control mobile-touch-input" id="filtroDataFim" />
             </div>
           </div>
 
-          <!-- Loading -->
-          <div id="loadingHistorico" class="text-center" style="display: none;">
+          <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 mb-3">
+            <button type="button" class="btn btn-primary mobile-touch-btn px-3" onclick="buscarHistorico()">
+              <i class="fa-solid fa-search"></i>
+              <span>Buscar</span>
+            </button>
+            <button type="button" class="btn btn-secondary mobile-touch-btn px-3" onclick="limparFiltros()">
+              <i class="fa-solid fa-eraser"></i>
+              <span>Limpar</span>
+            </button>
+          </div>
+
+          <div id="loadingHistorico" class="text-center my-3" style="display: none;">
             <div class="spinner-border text-primary" role="status">
               <span class="visually-hidden">Carregando...</span>
             </div>
           </div>
 
-          <!-- Tabela de resultados -->
-          <div id="resultadosHistorico" style="max-height: 500px; overflow-y: auto;">
-            <table class="table table-striped table-bordered table-hover table-sm" id="tabelaHistorico">
-              <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
+          <div class="table-responsive" id="resultadosHistorico" style="max-height: 460px;">
+            <table class="table table-striped table-bordered table-hover table-sm align-middle mb-0" id="tabelaHistorico">
+              <thead class="table-dark">
                 <tr>
                   <th>ID</th>
                   <th>Data/Hora</th>
@@ -557,8 +834,8 @@ header("Content-type: text/html; charset=utf-8");
               </thead>
               <tbody id="corpoTabelaHistorico">
                 <tr>
-                  <td colspan="10" class="text-center text-muted">
-                    <i class="fa-solid fa-info-circle"></i> Utilize os filtros acima para buscar o histórico
+                  <td colspan="10" class="text-center text-muted py-3">
+                    <i class="fa-solid fa-info-circle me-1"></i> Utilize os filtros acima para buscar o histórico
                   </td>
                 </tr>
               </tbody>
@@ -566,77 +843,76 @@ header("Content-type: text/html; charset=utf-8");
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          <button type="button" class="btn btn-secondary mobile-touch-btn px-4" data-bs-dismiss="modal">Fechar</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Modal de Adicionar Rota -->
-  <div class="modal fade" id="modalAdicionarRota" tabindex="-1" aria-labelledby="modalAdicionarRotaLabel"
-    aria-hidden="true">
+  <div class="modal fade" id="modalAdicionarRota" tabindex="-1" aria-labelledby="modalAdicionarRotaLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="modalAdicionarRotaLabel">
-            <i class="fa-solid fa-plus-circle"></i> Adicionar Nova Rota
+            <i class="fa-solid fa-plus-circle me-2"></i>Adicionar Nova Rota
           </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
         <form id="formAdicionarRota">
           <div class="modal-body">
-            <input type="hidden" id="addMatricula" name="matricula">
-            <input type="hidden" id="addData" name="data">
-            <input type="hidden" id="addTabela" name="tabela">
+            <input type="hidden" id="addMatricula" name="matricula" />
+            <input type="hidden" id="addData" name="data" />
+            <input type="hidden" id="addTabela" name="tabela" />
 
-            <div class="row mb-3">
-              <div class="col-md-12">
-                <label for="addEndereco" class="form-label">Endereço Completo: <span
-                    class="text-danger">*</span></label>
-                <input type="text" class="form-control" id="addEndereco" name="endereco"
-                  placeholder="Rua, Número - Bairro, Cidade-UF" required>
-                <small class="text-muted">Exemplo: Rua das Flores, 123 - Centro, Belo Horizonte-MG</small>
-              </div>
+            <div class="mb-3">
+              <label for="addEndereco" class="form-label">Endereço Completo: <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control mobile-touch-input"
+                id="addEndereco"
+                name="endereco"
+                placeholder="Rua, Número - Bairro, Cidade-UF"
+                required />
+              <small class="text-muted">Exemplo: Rua das Flores, 123 - Centro, Belo Horizonte-MG</small>
             </div>
 
-            <div class="row mb-3">
-              <div class="col-md-6">
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
                 <label for="addEta" class="form-label">Hora (ETA): <span class="text-danger">*</span></label>
-                <input type="time" class="form-control" id="addEta" name="eta" required>
+                <input type="time" class="form-control mobile-touch-input" id="addEta" name="eta" required />
               </div>
-              <div class="col-md-6">
+              <div class="col-12 col-md-6">
                 <label for="addOS" class="form-label">Número da OS: <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" id="addOS" name="os" placeholder="Digite o número da OS"
-                  required>
+                <input type="text" class="form-control mobile-touch-input" id="addOS" name="os" placeholder="Digite o número da OS" required />
               </div>
             </div>
 
-            <div class="row mb-3">
-              <div class="col-md-4">
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-4">
                 <label for="addLatitude" class="form-label">Latitude:</label>
-                <input type="text" class="form-control" id="addLatitude" name="latitude" placeholder="-19.9167"
-                  step="any">
+                <input type="text" class="form-control mobile-touch-input" id="addLatitude" name="latitude" placeholder="-19.9167" />
               </div>
-              <div class="col-md-4">
+              <div class="col-12 col-md-4">
                 <label for="addLongitude" class="form-label">Longitude:</label>
-                <input type="text" class="form-control" id="addLongitude" name="longitude" placeholder="-43.9345"
-                  step="any">
+                <input type="text" class="form-control mobile-touch-input" id="addLongitude" name="longitude" placeholder="-43.9345" />
               </div>
-              <div class="col-md-4">
+              <div class="col-12 col-md-4">
                 <label for="addKm" class="form-label">KM:</label>
-                <input type="number" class="form-control" id="addKm" name="kmrota" placeholder="0" step="0.1" value="0">
+                <input type="number" class="form-control mobile-touch-input" id="addKm" name="kmrota" placeholder="0" step="0.1" value="0" />
               </div>
             </div>
 
-            <div class="alert alert-info">
-              <i class="fa-solid fa-info-circle"></i> <strong>Informação:</strong> A rota será marcada como origem
-              MANUAL e foratoa = 1.
+            <div class="alert alert-info mb-0">
+              <i class="fa-solid fa-info-circle me-1"></i>
+              <strong>Informação:</strong> A rota será marcada como origem MANUAL e foratoa = 1.
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-success">
-              <i class="fa-solid fa-save"></i> Salvar Rota
+            <button type="button" class="btn btn-secondary mobile-touch-btn px-3" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success mobile-touch-btn px-4">
+              <i class="fa-solid fa-save"></i>
+              <span>Salvar Rota</span>
             </button>
           </div>
         </form>
@@ -647,403 +923,364 @@ header("Content-type: text/html; charset=utf-8");
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="src/js/scripts.js"></script>
 
-  <script>
-    $(document).ready(function () {
-      // Inicializar Select2 com busca por matrícula ou nome
-      $('.select2').select2({
-        templateResult: function (data, container) {
-          if (data.element) {
-            $(container).addClass($(data.element).attr("class"));
-          }
-          return data.text;
-        },
-        matcher: function (params, data) {
-          // Se a pesquisa estiver vazia, exibe todos os itens
-          if ($.trim(params.term) === '') {
-            return data;
-          }
+  <<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="src/js/scripts.js"></script>
 
-          // Pesquisar no `id` (matrícula) ou no `text` (nome)
-          if (
-            (data.id && data.id.toString().toLowerCase().includes(params.term.toLowerCase())) ||
-            (data.text && data.text.toLowerCase().includes(params.term.toLowerCase()))
-          ) {
-            return data;
-          }
-
-          // Se não houver correspondência, retorna null
-          return null;
-        }
-      });
-    });
-
-    (function () {
-      // Editar - torna os campos editáveis
-      $(document).on('click', '.btn-edit-rota', function () {
-        var $row = $(this).closest('tr');
-        var id = $(this).data('id');
-
-        // Salvar valores originais para poder cancelar
-        $row.data('original-values', {});
-
-        // Transformar cada campo editável em input
-        $row.find('.campo-editavel').each(function () {
-          var $td = $(this);
-          var field = $td.data('field');
-          var value = $td.data('value');
-
-          // Salvar valor original
-          $row.data('original-values')[field] = value;
-
-          var inputType = 'text';
-          var inputClass = 'form-control form-control-sm';
-          var extraAttrs = '';
-
-          // Definir tipo de input baseado no campo
-          if (field === 'eta') {
-            inputType = 'time';
-          } else if (field === 'latitude' || field === 'longitude' || field === 'kmrota') {
-            inputType = 'number';
-            extraAttrs = 'step="any"';
-          } else if (field === 'endereco') {
-            extraAttrs = 'style="min-width: 250px;"';
-          }
-
-          // Criar o input
-          var $input = $('<input>', {
-            type: inputType,
-            class: inputClass,
-            value: value,
-            'data-field': field
-          });
-
-          if (extraAttrs) {
-            if (extraAttrs.includes('step')) {
-              $input.attr('step', 'any');
-            }
-            if (extraAttrs.includes('style')) {
-              $input.attr('style', 'min-width: 250px;');
-            }
-          }
-
-          // Substituir conteúdo do TD pelo input
-          $td.html($input);
-        });
-
-        // Mostrar botões de salvar e cancelar, esconder botão de editar
-        $row.find('.btn-edit-rota').addClass('d-none');
-        $row.find('.btn-save-rota').removeClass('d-none');
-        $row.find('.btn-cancel-edit').removeClass('d-none');
-        $row.find('.btn-delete-rota').addClass('d-none');
-      });
-
-      // Cancelar edição
-      $(document).on('click', '.btn-cancel-edit', function () {
-        var $row = $(this).closest('tr');
-        var originalValues = $row.data('original-values');
-
-        // Restaurar valores originais
-        $row.find('.campo-editavel').each(function () {
-          var $td = $(this);
-          var field = $td.data('field');
-          var originalValue = originalValues[field];
-
-          // Restaurar o texto original
-          $td.html(originalValue);
-        });
-
-        // Restaurar botões
-        $row.find('.btn-edit-rota').removeClass('d-none');
-        $row.find('.btn-save-rota').addClass('d-none');
-        $row.find('.btn-cancel-edit').addClass('d-none');
-        $row.find('.btn-delete-rota').removeClass('d-none');
-      });
-
-      // Salvar edição
-      $(document).on('click', '.btn-save-rota', function () {
-        var $row = $(this).closest('tr');
-        var id = $row.data('id');
-        var tabela = $row.data('tabela');
-
-        // Coletar valores dos inputs
-        var dados = {
-          id: id,
-          tabela: tabela
-        };
-
-        $row.find('.campo-editavel input').each(function () {
-          var $input = $(this);
-          var field = $input.data('field');
-          dados[field] = $input.val();
-        });
-
-        // Validação básica
-        if (!dados.endereco || !dados.eta || !dados.os) {
-          alert('Por favor, preencha todos os campos obrigatórios (Endereço, Hora e OS)');
-          return;
-        }
-
-        // Enviar dados via AJAX
-        $.post('salvar_rota.php', dados, function (resp) {
-          if (resp && resp.success) {
-            alert('Rota atualizada com sucesso!');
-            location.reload();
-          } else {
-            alert('Erro: ' + (resp && resp.message ? resp.message : 'erro desconhecido'));
-          }
-        }, 'json').fail(function (xhr) {
-          alert('Falha na requisição: ' + xhr.statusText);
-          console.error('Erro:', xhr.responseText);
-        });
-      });
-
-      // Excluir
-      $(document).on('click', '.btn-delete-rota', function () {
-        if (!confirm('Confirma exclusão desta rota?')) return;
-        var id = $(this).data('id');
-        var tabela = $(this).data('tabela');
-        $.post('excluir_rota.php', { id: id, tabela: tabela }, function (resp) {
-          if (resp && resp.success) {
-            alert('Rota excluída com sucesso!');
-            location.reload();
-          } else {
-            alert('Erro: ' + (resp && resp.message ? resp.message : 'erro desconhecido'));
-          }
-        }, 'json').fail(function (xhr) {
-          alert('Falha: ' + xhr.statusText);
-        });
-      });
-
-      // Adicionar rota
-      $(document).on('click', '.btn-add-rota', function () {
-        var mattec = $(this).data('mattec');
-        var dia = $(this).data('dia');
-        var tabela = $(this).data('tabela');
-
-        // Preenche os campos hidden do modal
-        $('#addMatricula').val(mattec);
-        $('#addData').val(dia);
-        $('#addTabela').val(tabela);
-
-        // Limpa os campos do formulário
-        $('#formAdicionarRota')[0].reset();
-        $('#addMatricula').val(mattec);
-        $('#addData').val(dia);
-        $('#addTabela').val(tabela);
-
-        // Abre o modal
-        var modal = new bootstrap.Modal(document.getElementById('modalAdicionarRota'));
-        modal.show();
-      });
-
-      // Submeter formulário de adicionar rota
-      $('#formAdicionarRota').on('submit', function (e) {
-        e.preventDefault();
-
-        var formData = $(this).serialize();
-
-        $.post('adicionar_rota.php', formData, function (resp) {
-          if (resp && resp.success) {
-            alert('Rota adicionada com sucesso!');
-            $('#modalAdicionarRota').modal('hide');
-            location.reload();
-          } else {
-            alert('Erro: ' + (resp && resp.message ? resp.message : 'erro desconhecido'));
-          }
-        }, 'json').fail(function (xhr) {
-          console.error('Erro na requisição:', xhr.responseText);
-          alert('Falha na requisição: ' + xhr.statusText);
-        });
-      });
-    })();
-
-    // Função para buscar histórico
-    function buscarHistorico() {
-      const matricula = document.getElementById('filtroMatricula').value;
-      const tabela = document.getElementById('filtroTabela').value;
-      const acao = document.getElementById('filtroAcao').value;
-      const dataInicio = document.getElementById('filtroDataInicio').value;
-      const dataFim = document.getElementById('filtroDataFim').value;
-
-      // Mostra loading
-      document.getElementById('loadingHistorico').style.display = 'block';
-      document.getElementById('corpoTabelaHistorico').innerHTML = '<tr><td colspan="10" class="text-center">Carregando...</td></tr>';
-
-      // Faz a requisição AJAX
-      $.ajax({
-        url: 'buscar_historico_rotas.php',
-        type: 'POST',
-        dataType: 'json',
-        data: {
-          matricula: matricula,
-          tabela: tabela,
-          acao: acao,
-          data_inicio: dataInicio,
-          data_fim: dataFim
-        },
-        success: function (dados) {
-          document.getElementById('loadingHistorico').style.display = 'none';
-
-          console.log('Dados recebidos:', dados);
-          console.log('Tipo de dados:', typeof dados);
-          console.log('É array?', Array.isArray(dados));
-
-          if (dados.erro) {
-            console.error('Erro do servidor:', dados.erro);
-            if (dados.trace) {
-              console.error('Trace:', dados.trace);
-            }
-            document.getElementById('corpoTabelaHistorico').innerHTML =
-              '<tr><td colspan="10" class="text-center text-danger"><i class="fa-solid fa-exclamation-triangle"></i> ' +
-              dados.erro + '<br><small>Verifique o console (F12) para mais detalhes</small></td></tr>';
-            return;
-          }
-
-          if (!Array.isArray(dados) || dados.length === 0) {
-            document.getElementById('corpoTabelaHistorico').innerHTML =
-              '<tr><td colspan="10" class="text-center text-muted"><i class="fa-solid fa-inbox"></i> Nenhum registro encontrado</td></tr>';
-            return;
-          }
-
-          let html = '';
-          dados.forEach(function (item) {
-            let acaoBadge = '';
-            if (item.acao == 'INSERT') {
-              acaoBadge = '<span class="badge bg-success">Inserção</span>';
-            } else if (item.acao == 'UPDATE') {
-              acaoBadge = '<span class="badge bg-warning text-dark">Atualização</span>';
-            } else if (item.acao == 'DELETE') {
-              acaoBadge = '<span class="badge bg-danger">Exclusão</span>';
-            } else {
-              acaoBadge = '<span class="badge bg-secondary">' + item.acao + '</span>';
-            }
-
-            const tabelaNome = item.tabela ? item.tabela.split('.').pop() : 'N/A';
-
-            html += '<tr>';
-            html += '<td>' + (item.id || '') + '</td>';
-            html += '<td style="white-space: nowrap;">' + (item.data_hora_formatada || '') + '</td>';
-            html += '<td>' + acaoBadge + '</td>';
-            html += '<td><small>' + (tabelaNome || 'N/A') + '</small></td>';
-            html += '<td>' + (item.registro_id || 'N/A') + '</td>';
-            html += '<td>' + (item.matricula_autor || 'N/A') + '</td>';
-            html += '<td>' + (item.nome_autor || 'N/A') + '</td>';
-            html += '<td><small style="max-width: 200px; display: block; overflow: hidden; text-overflow: ellipsis;">' + (item.dados_anteriores || '-') + '</small></td>';
-            html += '<td><small style="max-width: 200px; display: block; overflow: hidden; text-overflow: ellipsis;">' + (item.dados_novos || '-') + '</small></td>';
-            html += '<td><small>' + (item.observacoes || '-') + '</small></td>';
-            html += '</tr>';
-          });
-
-          console.log('HTML gerado, total de linhas:', dados.length);
-          document.getElementById('corpoTabelaHistorico').innerHTML = html;
-        },
-        error: function (xhr, status, error) {
-          document.getElementById('loadingHistorico').style.display = 'none';
-          console.error('===== ERRO NA REQUISIÇÃO AJAX =====');
-          console.error('Status HTTP:', xhr.status);
-          console.error('Status Text:', status);
-          console.error('Error:', error);
-          console.error('Response Text:', xhr.responseText);
-          console.error('===================================');
-
-          let mensagemErro = 'Erro ao buscar dados.';
-
-          // Tenta extrair mais informações do erro
-          if (xhr.responseText) {
-            try {
-              const respJson = JSON.parse(xhr.responseText);
-              if (respJson.erro) {
-                mensagemErro = respJson.erro;
+    <script>
+      $(document).ready(function() {
+        if ($.fn.select2) {
+          $('.select2').select2({
+            templateResult: function(data, container) {
+              if (data.element) {
+                $(container).addClass($(data.element).attr('class'));
               }
-            } catch (e) {
-              // Se não for JSON, mostra as primeiras linhas do texto
-              mensagemErro += '<br><small>' + xhr.responseText.substring(0, 500) + '</small>';
+              return data.text;
+            },
+            matcher: function(params, data) {
+              if ($.trim(params.term) === '') {
+                return data;
+              }
+              if (
+                (data.id && data.id.toString().toLowerCase().includes(params.term.toLowerCase())) ||
+                (data.text && data.text.toLowerCase().includes(params.term.toLowerCase()))
+              ) {
+                return data;
+              }
+              return null;
             }
-          }
-
-          document.getElementById('corpoTabelaHistorico').innerHTML =
-            '<tr><td colspan="10" class="text-center text-danger">' +
-            '<i class="fa-solid fa-exclamation-triangle"></i> ' + mensagemErro +
-            '<br><br><strong>Detalhes técnicos:</strong>' +
-            '<br>Status: ' + xhr.status + ' ' + status +
-            '<br>Erro: ' + error +
-            '<br><br><em>Abra o Console (F12) para ver detalhes completos</em>' +
-            '</td></tr>';
+          });
         }
       });
-    }
 
-    // Função para limpar filtros
-    function limparFiltros() {
-      document.getElementById('filtroMatricula').value = '';
-      document.getElementById('filtroTabela').value = '';
-      document.getElementById('filtroAcao').value = '';
-      document.getElementById('filtroDataInicio').value = '';
-      document.getElementById('filtroDataFim').value = '';
-      document.getElementById('corpoTabelaHistorico').innerHTML =
-        '<tr><td colspan="10" class="text-center text-muted"><i class="fa-solid fa-info-circle"></i> Utilize os filtros acima para buscar o histórico</td></tr>';
-    }
+      (function() {
+        // Editar - torna os campos editáveis
+        $(document).on('click', '.btn-edit-rota', function() {
+          const $row = $(this).closest('tr');
+          const originalValues = {};
 
-    // Buscar automaticamente ao abrir o modal (último mês)
-    document.getElementById('modalHistorico').addEventListener('shown.bs.modal', function () {
-      const hoje = new Date();
-      const umMesAtras = new Date(hoje.getTime() - (30 * 24 * 60 * 60 * 1000));
+          $row.find('.campo-editavel').each(function() {
+            const $td = $(this);
+            const field = $td.data('field');
+            const value = $td.data('value');
+            originalValues[field] = value;
 
-      document.getElementById('filtroDataInicio').value = umMesAtras.toISOString().split('T')[0];
-      document.getElementById('filtroDataFim').value = hoje.toISOString().split('T')[0];
+            const $input = $('<input>', {
+              type: 'text',
+              class: 'form-control form-control-sm',
+              value: value,
+              'data-field': field
+            });
 
-      buscarHistorico();
-    });
+            if (field === 'eta') {
+              $input.attr('type', 'time');
+            } else if (field === 'latitude' || field === 'longitude' || field === 'kmrota') {
+              $input.attr('type', 'number').attr('step', 'any');
+            } else if (field === 'endereco') {
+              $input.css('min-width', '250px');
+            }
 
-    // Função para exportar dados para Excel - Todos os técnicos de um período
-    document.getElementById('btnExportarExcel')?.addEventListener('click', function () {
-      // Pegar o período selecionado
-      const periodoSelecionado = document.getElementById('diai')?.value;
+            $td.html($input);
+          });
 
-      if (!periodoSelecionado || periodoSelecionado === '') {
-        alert('Por favor, selecione uma semana antes de exportar.\n\nUse o filtro "Semana" para escolher o período desejado.');
-        return;
+          $row.data('original-values', originalValues);
+          $row.find('.btn-edit-rota').addClass('d-none');
+          $row.find('.btn-save-rota').removeClass('d-none');
+          $row.find('.btn-cancel-edit').removeClass('d-none');
+          $row.find('.btn-delete-rota').addClass('d-none');
+        });
+
+        // Cancelar edição
+        $(document).on('click', '.btn-cancel-edit', function() {
+          const $row = $(this).closest('tr');
+          const originalValues = $row.data('original-values') || {};
+
+          $row.find('.campo-editavel').each(function() {
+            const $td = $(this);
+            const field = $td.data('field');
+            const originalValue = originalValues[field] !== undefined ? originalValues[field] : '';
+            $td.text(originalValue);
+          });
+
+          $row.find('.btn-edit-rota').removeClass('d-none');
+          $row.find('.btn-save-rota').addClass('d-none');
+          $row.find('.btn-cancel-edit').addClass('d-none');
+          $row.find('.btn-delete-rota').removeClass('d-none');
+        });
+
+        // Salvar edição
+        $(document).on('click', '.btn-save-rota', function() {
+          const $row = $(this).closest('tr');
+          const id = $row.data('id');
+          const tabela = $row.data('tabela');
+          const dados = {
+            id: id,
+            tabela: tabela
+          };
+
+          $row.find('.campo-editavel input').each(function() {
+            const $input = $(this);
+            const field = $input.data('field');
+            dados[field] = $input.val();
+          });
+
+          if (!dados.endereco || !dados.eta || !dados.os) {
+            alert('Por favor, preencha todos os campos obrigatórios (Endereço, Hora e OS)');
+            return;
+          }
+
+          $.post('salvar_rota.php', dados, function(resp) {
+            if (resp && resp.success) {
+              alert('Rota atualizada com sucesso!');
+              location.reload();
+            } else {
+              alert('Erro: ' + (resp && resp.message ? resp.message : 'erro desconhecido'));
+            }
+          }, 'json').fail(function(xhr) {
+            alert('Falha na requisição: ' + xhr.statusText);
+            console.error('Erro:', xhr.responseText);
+          });
+        });
+
+        // Excluir rota
+        $(document).on('click', '.btn-delete-rota', function() {
+          if (!confirm('Confirma exclusão desta rota?')) return;
+          const id = $(this).data('id');
+          const tabela = $(this).data('tabela');
+
+          $.post('excluir_rota.php', {
+            id: id,
+            tabela: tabela
+          }, function(resp) {
+            if (resp && resp.success) {
+              alert('Rota excluída com sucesso!');
+              location.reload();
+            } else {
+              alert('Erro: ' + (resp && resp.message ? resp.message : 'erro desconhecido'));
+            }
+          }, 'json').fail(function(xhr) {
+            alert('Falha: ' + xhr.statusText);
+          });
+        });
+
+        // Abrir modal de adicionar rota
+        $(document).on('click', '.btn-add-rota', function() {
+          const mattec = $(this).data('mattec');
+          const dia = $(this).data('dia');
+          const tabela = $(this).data('tabela');
+
+          $('#formAdicionarRota')[0].reset();
+          $('#addMatricula').val(mattec);
+          $('#addData').val(dia);
+          $('#addTabela').val(tabela);
+
+          const modalEl = document.getElementById('modalAdicionarRota');
+          if (modalEl) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+          }
+        });
+
+        // Submeter formulário de adicionar rota
+        $('#formAdicionarRota').on('submit', function(e) {
+          e.preventDefault();
+          const formData = $(this).serialize();
+
+          $.post('adicionar_rota.php', formData, function(resp) {
+            if (resp && resp.success) {
+              alert('Rota adicionada com sucesso!');
+              const modalEl = document.getElementById('modalAdicionarRota');
+              if (modalEl) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+              }
+              location.reload();
+            } else {
+              alert('Erro: ' + (resp && resp.message ? resp.message : 'erro desconhecido'));
+            }
+          }, 'json').fail(function(xhr) {
+            console.error('Erro na requisição:', xhr.responseText);
+            alert('Falha na requisição: ' + xhr.statusText);
+          });
+        });
+      })();
+
+      function escaparHtmlHistorico(valor) {
+        if (valor === null || valor === undefined) return '';
+        return String(valor)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
-      // Formatar data para exibição
-      const dataObj = new Date(periodoSelecionado + 'T00:00:00');
-      const dataFormatada = dataObj.toLocaleDateString('pt-BR');
+      function buscarHistorico() {
+        const matricula = document.getElementById('filtroMatricula').value;
+        const tabela = document.getElementById('filtroTabela').value;
+        const acao = document.getElementById('filtroAcao').value;
+        const dataInicio = document.getElementById('filtroDataInicio').value;
+        const dataFim = document.getElementById('filtroDataFim').value;
 
-      // Confirmar exportação
-      const confirmar = confirm(
-        'Exportar relatório completo para Excel?\n\n' +
-        'Período: Semana de ' + dataFormatada + '\n' +
-        'Dados: TODOS os técnicos ativos\n\n' +
-        'Conteúdo:\n' +
-        'Rotas completas de cada técnico\n' +
-        'Endereços, horários e OS\n' +
-        'KM rodados por dia\n' +
-        'Total semanal e média diária\n' +
-        'Edições de KM (se houver)\n\n' +
-        'Deseja continuar?'
-      );
+        document.getElementById('loadingHistorico').style.display = 'block';
+        document.getElementById('corpoTabelaHistorico').innerHTML = '<tr><td colspan="10" class="text-center">Carregando...</td></tr>';
 
-      if (confirmar) {
-        // Mostrar mensagem de processamento
-        const btnExportar = document.getElementById('btnExportarExcel');
-        const textoOriginal = btnExportar.innerHTML;
-        btnExportar.disabled = true;
-        btnExportar.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gerando Excel...';
+        $.ajax({
+          url: 'buscar_historico_rotas.php',
+          type: 'POST',
+          dataType: 'json',
+          data: {
+            matricula: matricula,
+            tabela: tabela,
+            acao: acao,
+            data_inicio: dataInicio,
+            data_fim: dataFim
+          },
+          success: function(dados) {
+            document.getElementById('loadingHistorico').style.display = 'none';
 
-        // Redirecionar para o script de exportação
-        window.location.href = 'exportar_rotas_todos_excel.php?periodo=' + periodoSelecionado;
+            if (dados && dados.erro) {
+              console.error('Erro do servidor:', dados.erro);
+              if (dados.trace) {
+                console.error('Trace:', dados.trace);
+              }
+              document.getElementById('corpoTabelaHistorico').innerHTML =
+                '<tr><td colspan="10" class="text-center text-danger"><i class="fa-solid fa-exclamation-triangle"></i> ' +
+                escaparHtmlHistorico(dados.erro) + '<br><small>Verifique o console (F12) para mais detalhes</small></td></tr>';
+              return;
+            }
 
-        // Restaurar botão após 3 segundos
-        setTimeout(function () {
-          btnExportar.disabled = false;
-          btnExportar.innerHTML = textoOriginal;
-        }, 3000);
+            if (!Array.isArray(dados) || dados.length === 0) {
+              document.getElementById('corpoTabelaHistorico').innerHTML =
+                '<tr><td colspan="10" class="text-center text-muted"><i class="fa-solid fa-inbox"></i> Nenhum registro encontrado</td></tr>';
+              return;
+            }
+
+            let html = '';
+            dados.forEach(function(item) {
+              let acaoBadge = '';
+              if (item.acao === 'INSERT') {
+                acaoBadge = '<span class="badge bg-success">Inserção</span>';
+              } else if (item.acao === 'UPDATE') {
+                acaoBadge = '<span class="badge bg-warning text-dark">Atualização</span>';
+              } else if (item.acao === 'DELETE') {
+                acaoBadge = '<span class="badge bg-danger">Exclusão</span>';
+              } else {
+                acaoBadge = '<span class="badge bg-secondary">' + escaparHtmlHistorico(item.acao || '') + '</span>';
+              }
+
+              const tabelaNome = item.tabela ? item.tabela.split('.').pop() : 'N/A';
+
+              html += '<tr>';
+              html += '<td>' + escaparHtmlHistorico(item.id || '') + '</td>';
+              html += '<td style="white-space: nowrap;">' + escaparHtmlHistorico(item.data_hora_formatada || '') + '</td>';
+              html += '<td>' + acaoBadge + '</td>';
+              html += '<td><small>' + escaparHtmlHistorico(tabelaNome || 'N/A') + '</small></td>';
+              html += '<td>' + escaparHtmlHistorico(item.registro_id || 'N/A') + '</td>';
+              html += '<td>' + escaparHtmlHistorico(item.matricula_autor || 'N/A') + '</td>';
+              html += '<td>' + escaparHtmlHistorico(item.nome_autor || 'N/A') + '</td>';
+              html += '<td><small style="max-width: 200px; display: block; overflow: hidden; text-overflow: ellipsis;">' + escaparHtmlHistorico(item.dados_anteriores || '-') + '</small></td>';
+              html += '<td><small style="max-width: 200px; display: block; overflow: hidden; text-overflow: ellipsis;">' + escaparHtmlHistorico(item.dados_novos || '-') + '</small></td>';
+              html += '<td><small>' + escaparHtmlHistorico(item.observacoes || '-') + '</small></td>';
+              html += '</tr>';
+            });
+
+            document.getElementById('corpoTabelaHistorico').innerHTML = html;
+          },
+          error: function(xhr, status, error) {
+            document.getElementById('loadingHistorico').style.display = 'none';
+            console.error('===== ERRO NA REQUISIÇÃO AJAX =====');
+            console.error('Status HTTP:', xhr.status);
+            console.error('Status Text:', status);
+            console.error('Error:', error);
+            console.error('Response Text:', xhr.responseText);
+            console.error('===================================');
+
+            let mensagemErro = 'Erro ao buscar dados.';
+            if (xhr.responseText) {
+              try {
+                const respJson = JSON.parse(xhr.responseText);
+                if (respJson.erro) {
+                  mensagemErro = escaparHtmlHistorico(respJson.erro);
+                }
+              } catch (e) {
+                mensagemErro += '<br><small>' + escaparHtmlHistorico(xhr.responseText.substring(0, 500)) + '</small>';
+              }
+            }
+
+            document.getElementById('corpoTabelaHistorico').innerHTML =
+              '<tr><td colspan="10" class="text-center text-danger">' +
+              '<i class="fa-solid fa-exclamation-triangle"></i> ' + mensagemErro +
+              '<br><br><strong>Detalhes técnicos:</strong>' +
+              '<br>Status: ' + xhr.status + ' ' + escaparHtmlHistorico(status) +
+              '<br>Erro: ' + escaparHtmlHistorico(error) +
+              '<br><br><em>Abra o Console (F12) para ver detalhes completos</em>' +
+              '</td></tr>';
+          }
+        });
       }
-    });
-  </script>
 
+      function limparFiltros() {
+        document.getElementById('filtroMatricula').value = '';
+        document.getElementById('filtroTabela').value = '';
+        document.getElementById('filtroAcao').value = '';
+        document.getElementById('filtroDataInicio').value = '';
+        document.getElementById('filtroDataFim').value = '';
+        document.getElementById('corpoTabelaHistorico').innerHTML =
+          '<tr><td colspan="10" class="text-center text-muted"><i class="fa-solid fa-info-circle"></i> Utilize os filtros acima para buscar o histórico</td></tr>';
+      }
+
+      const modalHistoricoEl = document.getElementById('modalHistorico');
+      if (modalHistoricoEl) {
+        modalHistoricoEl.addEventListener('shown.bs.modal', function() {
+          const hoje = new Date();
+          const umMesAtras = new Date(hoje.getTime() - (30 * 24 * 60 * 60 * 1000));
+
+          document.getElementById('filtroDataInicio').value = umMesAtras.toISOString().split('T')[0];
+          document.getElementById('filtroDataFim').value = hoje.toISOString().split('T')[0];
+
+          buscarHistorico();
+        });
+      }
+
+      const btnExportarExcel = document.getElementById('btnExportarExcel');
+      if (btnExportarExcel) {
+        btnExportarExcel.addEventListener('click', function() {
+          const periodoEl = document.getElementById('diai');
+          const periodoSelecionado = periodoEl ? periodoEl.value : '';
+
+          if (!periodoSelecionado) {
+            alert('Por favor, selecione uma semana antes de exportar.\n\nUse o filtro "Semana" para escolher o período desejado.');
+            return;
+          }
+
+          const dataObj = new Date(periodoSelecionado + 'T00:00:00');
+          const dataFormatada = dataObj.toLocaleDateString('pt-BR');
+
+          const confirmar = confirm(
+            'Exportar relatório completo para Excel?\n\n' +
+            'Período: Semana de ' + dataFormatada + '\n' +
+            'Dados: TODOS os técnicos ativos\n\n' +
+            'Deseja continuar?'
+          );
+
+          if (confirmar) {
+            const textoOriginal = btnExportarExcel.innerHTML;
+            btnExportarExcel.disabled = true;
+            btnExportarExcel.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gerando Excel...';
+
+            window.location.href = 'exportar_rotas_todos_excel.php?periodo=' + encodeURIComponent(periodoSelecionado);
+
+            setTimeout(function() {
+              btnExportarExcel.disabled = false;
+              btnExportarExcel.innerHTML = textoOriginal;
+            }, 3000);
+          }
+        });
+      }
+    </script>
 </body>
 
 </html>

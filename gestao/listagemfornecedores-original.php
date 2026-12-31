@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '5'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -84,12 +84,12 @@ header("Content-type: text/html; charset=utf-8");
         
               $sql = "SELECT fantasia, telefone, telefone2, contato FROM bdfrota.tbfornecedor WHERE status=1;";
 
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-              while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
-                $nomefantasia = utf8_encode($row['fantasia']);
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+              while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
+                $nomefantasia = ($row['fantasia']);
                 $telefone = $row['telefone'];
                 $telefone2 = $row['telefone2'];
-                $contato = utf8_encode($row['contato']);
+                $contato = ($row['contato']);
 
                 print "<tr><td> $nomefantasia </td>
                            <td> $telefone </td>
@@ -101,7 +101,7 @@ header("Content-type: text/html; charset=utf-8");
                            </td>
                         </tr>";
 
-              mysqli_close($conexao);
+              app_db_close($conexao);
               }
               ?>
 

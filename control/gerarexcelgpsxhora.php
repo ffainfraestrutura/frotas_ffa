@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 
 
@@ -59,15 +59,15 @@ HAVING soma_kmtotal > 5";
 
 } else {
      
-    $sqls = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matsup'";
-    $resultados = mysql_query($sqls) or die (mysql_error());
-    $rows = mysql_fetch_array($resultados);
+    $sqls = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matsup'";
+    $resultados = app_query($sqls) or die (app_db_error());
+    $rows = app_fetch_array($resultados);
     $idtbsupervisor = $rows[0];
 
     $sql = "SELECT subconsulta.matricula, subconsulta.placa, SUM(kmtotal) as soma_kmtotal
 FROM (
   SELECT a.matricula, a.placa, DATE(a.data) as dia, ROUND(MAX(a.kmtotal) - MIN(a.kmtotal), 2) as kmtotal
-  FROM bdfrota.tbrelatoriogpsmovind a, bdfrota.tbusuario b
+  FROM bdfrota.tbrelatoriogpsmovind a, bdcorp.tbusuario b
   WHERE a.matricula = b.matricula
     AND b.idtbsupervisor = '$idtbsupervisor'
     AND a.data > '$diai 20:00:00'
@@ -79,8 +79,8 @@ HAVING soma_kmtotal > 5";
 
 }
 
-$resultado = mysql_query($sql) or die (mysql_error());
-      while ($row = mysql_fetch_array($resultado)){
+$resultado = app_query($sql) or die (app_db_error());
+      while ($row = app_fetch_array($resultado)){
 
         $matriculaf = $row[0];
         $placa = $row[1];
@@ -92,22 +92,22 @@ $resultado = mysql_query($sql) or die (mysql_error());
   FROM bdfrota.tbrelatoriogpsmovind
   WHERE data > '$diai 20:00:00' AND data < '$diad 05:00:00' and matricula = '$matriculaf'
   GROUP BY matricula, dia";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
         $dia = "";
-        while ($row2 = mysql_fetch_array($resultado2)) {
+        while ($row2 = app_fetch_array($resultado2)) {
             $dia .= $row2[0]." - ";
         }
 
-        $sql2 = "SELECT nome, codempresa, ccusto  FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome, codempresa, ccusto  FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nome = $row2[0];
         if ($row2[1] == '2') {
             $filial = 'SP';
         } else {
             $filial = 'RJ';
         }
-        $ccusto = utf8_encode($row2[2]);
+        $ccusto = ($row2[2]);
 if (stripos($ccusto, "REDE EXTERNA") !== false) {
 
 } else {

@@ -1,6 +1,7 @@
 <?php
 // Inclui o arquivo class.phpmailer.php localizado na pasta phpmailer
-require("phpmailer/class.phpmailer.php");
+require_once dirname(__DIR__, 2) . '/config/dependencies.php';
+app_load_phpmailer_legacy();
 include_once '../model/class.conection.php';
 require_once '../model/bean/ocorrencia.php';
 
@@ -20,11 +21,11 @@ public function EnviarEmail(Ocorrencia $objOcorrencia) {
 $objConn = new Conexao();
     $conexao = $objConn->abreConexao();
 
-                $result = mysql_query($sql) or die (mysql_error());
+                $result = app_query($sql) or die (app_db_error());
 
      $objConn->fechaConexao($conexao);
 
-                $dados = mysql_fetch_array($result);
+                $dados = app_fetch_array($result);
         	$email_cliente = addslashes($dados['Internet']);
                 $nome_cliente = addslashes($dados['Codinome']);                
                 
@@ -38,9 +39,9 @@ $objConn = new Conexao();
                 $sql = "select email, vendedor from vendedor where vendedor = '".$objOcorrencia->getVendedor()."'";
 		 //echo $sql;
                 $conexao = $objConn->abreConexao();
-                $result = mysql_query($sql) or die (mysql_error());
+                $result = app_query($sql) or die (app_db_error());
                 $objConn->fechaConexao($conexao);
-                $dados = mysql_fetch_array($result);
+                $dados = app_fetch_array($result);
                 $email_vendedor = addslashes($dados['email']);
                 $nome_vendedor  = addslashes($dados['vendedor']);
                 
@@ -55,9 +56,9 @@ $objConn = new Conexao();
                 //******************************************************               
                 $sql = "select max(idtbocorrencia) as id from tbocorrencia";
                 $conexao = $objConn->abreConexao();
-                $result = mysql_query($sql) or die (mysql_error());
+                $result = app_query($sql) or die (app_db_error());
                 $objConn->fechaConexao($conexao);
-                $dados = mysql_fetch_array($result);
+                $dados = app_fetch_array($result);
                 $idtbocorrencia = $dados['id'];
 
                 $css = '<style type="text/css">
@@ -72,11 +73,11 @@ $objConn = new Conexao();
 
                 $mail = new PHPMailer();
 
-                $mail->IsSMTP(); // Define que a mensagem será SMTP
+                $mail->IsSMTP(); // Define que a mensagem serÃ¡ SMTP
                 $mail->Port = 587;
-                $mail->Host = "smtp.ffainfraestrutura.com.br"; // Endereço do servidor SMTP
-                $mail->SMTPAuth = true; // Usa autenticação SMTP? (opcional)
-                $mail->Username = 'informatica@ffainfraestrutura.com.br'; // Usuário do servidor SMTP
+                $mail->Host = "smtp.ffainfraestrutura.com.br"; // EndereÃ§o do servidor SMTP
+                $mail->SMTPAuth = true; // Usa autenticaÃ§Ã£o SMTP? (opcional)
+                $mail->Username = 'informatica@ffainfraestrutura.com.br'; // UsuÃ¡rio do servidor SMTP
                 $mail->Password = 'Inf424218!'; // Senha do servidor SMTP
 
                 $mail->From = "informatica@ffainfraestrutura.com.br"; // Seu e-mail
@@ -84,9 +85,9 @@ $objConn = new Conexao();
 
                 $mail->AddAddress($email_cliente, $nome_cliente);
                 //$mail->AddAddress($email_vendedor,  $nome_vendedor);
-                $mail->IsHTML(true); // Define que o e-mail será enviado como HTML
+                $mail->IsHTML(true); // Define que o e-mail serÃ¡ enviado como HTML
                 //$mail->CharSet = 'iso-8859-1'; // Charset da mensagem (opcional)
-                $assunto = "FFA CHAMADO ABERTO N° ".$idtbocorrencia.' !'; 
+                $assunto = "FFA CHAMADO ABERTO NÂ° ".$idtbocorrencia.' !'; 
                 $mail->Subject  = $assunto; // Assunto da mensagem
 
 $msg = "<style type='text/css'>
@@ -101,7 +102,7 @@ strong {
     <tr>
       <td width='194' bgcolor='#99CCFF'><img src='http://www.bluephone.com.br/CHAMADOS2/blue_call/public/img/logo.png' width='50' height='50' alt='LOGO' /></td>
       <td width='391' bgcolor='#99CCFF'> <p class='TEXT'>&nbsp; </p>
-        <p align='center' class='TEXT'><strong>CHAMADO $msg_status N° $idtbocorrencia. !</strong></p>
+        <p align='center' class='TEXT'><strong>CHAMADO $msg_status NÂ° $idtbocorrencia. !</strong></p>
       <p>&nbsp;</p></td>
     </tr> 
         <tr>
@@ -125,7 +126,7 @@ strong {
       <td>&nbsp;</td>
     </tr>
     <tr>
-      <td bgcolor='#0099FF'><font face='Arial' color='#000066'><strong>Solução:</strong></font></td>
+      <td bgcolor='#0099FF'><font face='Arial' color='#000066'><strong>SoluÃ§Ã£o:</strong></font></td>
       <td><font face='Arial' color='#000066'>$solucao</font></td>
     </tr>
     <tr>
@@ -145,7 +146,7 @@ strong {
                 $mail->Body = $msg;
 
 
-                $mail->AltBody = 'Este é o corpo da mensagem de teste, em Texto Plano! \r\n <img src="http://blog.thiagobelem.net/wp-includes/images/smilies/icon_smile.gif" alt=":)" class="wp-smiley"> ';
+                $mail->AltBody = 'Este Ã© o corpo da mensagem de teste, em Texto Plano! \r\n <img src="http://blog.thiagobelem.net/wp-includes/images/smilies/icon_smile.gif" alt=":)" class="wp-smiley"> ';
 
                 // Define os anexos (opcional)
                 // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -154,7 +155,7 @@ strong {
                 // Envia o e-mail
                 $enviado = $mail->Send();
 
-                // Limpa os destinatários e os anexos
+                // Limpa os destinatÃ¡rios e os anexos
                 $mail->ClearAllRecipients();
                 $mail->ClearAttachments();
 
@@ -164,10 +165,10 @@ strong {
                 } 
                 else 
                 {
-                echo "<script>alert('Não foi possível enviar o e-mail');</script>";
+                echo "<script>alert('NÃ£o foi possÃ­vel enviar o e-mail');</script>";
 		return false;
-                echo "Não foi possível enviar o e-mail.<br /><br />";
-                echo "<b>Informações do erro:</b> <br />" . $mail->ErrorInfo;
+                echo "NÃ£o foi possÃ­vel enviar o e-mail.<br /><br />";
+                echo "<b>InformaÃ§Ãµes do erro:</b> <br />" . $mail->ErrorInfo;
                 }
 
      } catch (Exception $e) {
@@ -176,7 +177,7 @@ strong {
 		{ 
 		echo $e->getMessage(); 
 		} 
-		echo "<script>alert('Ocorreram erros durante a execução. Erro: ".$e->getCode()."');</script>";
+		echo "<script>alert('Ocorreram erros durante a execuÃ§Ã£o. Erro: ".$e->getCode()."');</script>";
 		exit; 
 		}
         }
@@ -193,11 +194,11 @@ strong {
 $objConn = new Conexao();
     $conexao = $objConn->abreConexao();
 
-                $result = mysql_query($sql) or die (mysql_error());
+                $result = app_query($sql) or die (app_db_error());
 
      $objConn->fechaConexao($conexao);
 
-                $dados = mysql_fetch_array($result);
+                $dados = app_fetch_array($result);
         	$email_cliente = $dados['Internet'];
                 $nome_cliente = $dados['Codinome'];                
                 
@@ -211,9 +212,9 @@ $objConn = new Conexao();
                 $sql = "select email, vendedor from vendedor where vendedor = '".$objOcorrencia->getVendedor()."'";
 		 //echo $sql;
                 $conexao = $objConn->abreConexao();
-                $result = mysql_query($sql) or die (mysql_error());
+                $result = app_query($sql) or die (app_db_error());
                 $objConn->fechaConexao($conexao);
-                $dados = mysql_fetch_array($result);
+                $dados = app_fetch_array($result);
                 $email_vendedor = $dados['email'];
                 $nome_vendedor  = $dados['vendedor'];
                 
@@ -239,11 +240,11 @@ $objConn = new Conexao();
 
                 $mail = new PHPMailer();
 
-                $mail->IsSMTP(); // Define que a mensagem será SMTP
+                $mail->IsSMTP(); // Define que a mensagem serÃ¡ SMTP
                 $mail->Port = 465;
-                $mail->Host = "smtps.uhserver.com"; // Endereço do servidor SMTP
-                $mail->SMTPAuth = true; // Usa autenticação SMTP? (opcional)
-                $mail->Username = 'informatica@ffainfraestrutura.com.br'; // Usuário do servidor SMTP
+                $mail->Host = "smtps.uhserver.com"; // EndereÃ§o do servidor SMTP
+                $mail->SMTPAuth = true; // Usa autenticaÃ§Ã£o SMTP? (opcional)
+                $mail->Username = 'informatica@ffainfraestrutura.com.br'; // UsuÃ¡rio do servidor SMTP
                 $mail->Password = 'Inf424218!'; // Senha do servidor SMTP
 
                 $mail->From = "informatica@ffainfraestrutura.com.br"; // Seu e-mail
@@ -251,7 +252,7 @@ $objConn = new Conexao();
 
                 $mail->AddAddress($email_cliente, $nome_cliente);
                 //$mail->AddAddress($email_vendedor,  $nome_vendedor);
-                $mail->IsHTML(true); // Define que o e-mail será enviado como HTML
+                $mail->IsHTML(true); // Define que o e-mail serÃ¡ enviado como HTML
                 //$mail->CharSet = 'iso-8859-1'; // Charset da mensagem (opcional)
                 $status = $objOcorrencia->getStatus();
                 if ($status == 0)
@@ -288,7 +289,7 @@ $objConn = new Conexao();
                                                                          
                 
                 
-                $assunto = "FFA CHAMADO ".$msg_status." N° ".$idtbocorrencia.' !'; 
+                $assunto = "FFA CHAMADO ".$msg_status." NÂ° ".$idtbocorrencia.' !'; 
                 $mail->Subject  = $assunto; // Assunto da mensagem
 
 $msg = "<style type='text/css'>
@@ -303,7 +304,7 @@ strong {
     <tr>
       <td width='194' bgcolor='#99CCFF'><img src='http://www.bluephone.com.br/CHAMADOS/blue_call/public/img/logo.png' width='194' height='33' alt='LOGO' /></td>
       <td width='391' bgcolor='#99CCFF'> <p class='TEXT'>&nbsp; </p>
-        <p align='center' class='TEXT'><strong>CHAMADO $msg_status N° $idtbocorrencia. !</strong></p>
+        <p align='center' class='TEXT'><strong>CHAMADO $msg_status NÂ° $idtbocorrencia. !</strong></p>
       <p>&nbsp;</p></td>
     </tr>
         <tr>
@@ -327,7 +328,7 @@ strong {
       <td>&nbsp;</td>
     </tr>
     <tr>
-      <td bgcolor='#0099FF'><font face='Arial' color='#000066'><strong>Solução:</strong></font></td>
+      <td bgcolor='#0099FF'><font face='Arial' color='#000066'><strong>SoluÃ§Ã£o:</strong></font></td>
       <td><font face='Arial' color='#000066'>$solucao</font></td>
     </tr>
     <tr>
@@ -342,7 +343,7 @@ strong {
 </div>";
 
                 $mail->Body = $msg;
-                $mail->AltBody = 'Este é o corpo da mensagem de teste, em Texto Plano! \r\n <img src="http://blog.thiagobelem.net/wp-includes/images/smilies/icon_smile.gif" alt=":)" class="wp-smiley"> ';
+                $mail->AltBody = 'Este Ã© o corpo da mensagem de teste, em Texto Plano! \r\n <img src="http://blog.thiagobelem.net/wp-includes/images/smilies/icon_smile.gif" alt=":)" class="wp-smiley"> ';
 
                 // Define os anexos (opcional)
                 // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
@@ -351,7 +352,7 @@ strong {
                 // Envia o e-mail
                 $enviado = $mail->Send();
 
-                // Limpa os destinatários e os anexos
+                // Limpa os destinatÃ¡rios e os anexos
                 $mail->ClearAllRecipients();
                 $mail->ClearAttachments();
 
@@ -361,10 +362,10 @@ strong {
                 } 
                 else 
                 {
-                echo "<script>alert('Não foi possível enviar o e-mail');</script>";
+                echo "<script>alert('NÃ£o foi possÃ­vel enviar o e-mail');</script>";
 		return false;
-                echo "Não foi possível enviar o e-mail.<br /><br />";
-                echo "<b>Informações do erro:</b> <br />" . $mail->ErrorInfo;
+                echo "NÃ£o foi possÃ­vel enviar o e-mail.<br /><br />";
+                echo "<b>InformaÃ§Ãµes do erro:</b> <br />" . $mail->ErrorInfo;
                 }
 
      } catch (Exception $e) {
@@ -373,7 +374,7 @@ strong {
 		{ 
 		echo $e->getMessage(); 
 		} 
-		echo "<script>alert('Ocorreram erros durante a execução. Erro: ".$e->getCode()."');</script>";
+		echo "<script>alert('Ocorreram erros durante a execuÃ§Ã£o. Erro: ".$e->getCode()."');</script>";
 		exit; 
 		}
         }

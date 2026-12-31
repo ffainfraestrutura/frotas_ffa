@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 include("../conecta.php");
@@ -59,7 +59,7 @@ if ($empresafi <> 'td') {
     $empresasql = "and b.ccusto like '%$empresafi%'";
 } 
 if ($coordenadorfi <> 'td' and $coordenadorfi <> '') {
-    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
+    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
 } 
 if ($matsupfi <> 'td' and $matsupfi <> '') {
     $supervisorsql = "and a.idtbsupervisor = '$matsupfi'";
@@ -70,10 +70,10 @@ if ($mattecfi <> 'td' and $mattecfi <> '') {
 
 
 
-       $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.motivo, c.obs, TIME(c.hora) as hora, DATE(c.data) as data, c.endereco, c.aceite, c.dthoraaceite, a.idtbsupervisor FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbtoaqui c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi' and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql order by c.hora";
+       $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.motivo, c.obs, TIME(c.hora) as hora, DATE(c.data) as data, c.endereco, c.aceite, c.dthoraaceite, a.idtbsupervisor FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdfrota.tbtoaqui c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi' and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql order by c.hora";
       
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
@@ -93,9 +93,9 @@ if ($mattecfi <> 'td' and $mattecfi <> '') {
                         }
                         $dthaceite = $row[10];
                         $idtbsupervisorf = $row[11];
-                        $sqlsup = "SELECT b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where b.matricula = a.matricula and a.idtbsupervisor = '$idtbsupervisorf'";
-                        $resultadosup = mysql_query($sqlsup) or die (mysql_error());
-                        $rowsup = mysql_fetch_array($resultadosup);
+                        $sqlsup = "SELECT b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where b.matricula = a.matricula and a.idtbsupervisor = '$idtbsupervisorf'";
+                        $resultadosup = app_query($sqlsup) or die (app_db_error());
+                        $rowsup = app_fetch_array($resultadosup);
                         $nomesuptec = $rowsup[0];
 
 

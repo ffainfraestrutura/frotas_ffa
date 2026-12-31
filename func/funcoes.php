@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../config/bootstrap.php';
 function getColaboradores()
 {
     require_once __DIR__ . '/../conecta2.php';
@@ -18,16 +19,16 @@ function getColaboradores()
                 ger.nome AS gerente_nome,
                 'SUPERVISOR' AS hierarquia,
                 v.placa
-            FROM bdfrota.tbsupervisor s
-            JOIN bdfrota.tbcoord c
+            FROM bdcorp.tbsupervisor s
+            JOIN bdcorp.tbcoord c
                 ON s.idtbcoordenador = c.idtbcoordenador
-            JOIN bdaniel.tbfuncionario coord
+            JOIN bdcorp.tbfuncionario coord
                 ON c.matricula = coord.matricula
-            JOIN bdfrota.tbgerente g
+            JOIN bdcorp.tbgerente g
                 ON c.idtbgerente = g.idtbgerente
-            JOIN bdaniel.tbfuncionario ger
+            JOIN bdcorp.tbfuncionario ger
                 ON g.matricula = ger.matricula
-            JOIN bdaniel.tbfuncionario f
+            JOIN bdcorp.tbfuncionario f
                 ON s.matricula = f.matricula
             JOIN bdfrota.tbveiculo v
                 ON v.matcond = f.matricula
@@ -47,31 +48,29 @@ function getColaboradores()
                 ger.nome AS gerente_nome,
                 'OPERACIONAL' AS hierarquia,
                 v.placa
-            FROM bdfrota.tbusuario u
-            JOIN bdfrota.tbsupervisor s
+            FROM bdcorp.tbusuario u
+            JOIN bdcorp.tbsupervisor s
                 ON u.idtbsupervisor = s.idtbsupervisor
-            JOIN bdfrota.tbcoord c
+            JOIN bdcorp.tbcoord c
                 ON s.idtbcoordenador = c.idtbcoordenador
-            JOIN bdaniel.tbfuncionario coord
+            JOIN bdcorp.tbfuncionario coord
                 ON c.matricula = coord.matricula
-            JOIN bdfrota.tbgerente g
+            JOIN bdcorp.tbgerente g
                 ON c.idtbgerente = g.idtbgerente
-            JOIN bdaniel.tbfuncionario ger
+            JOIN bdcorp.tbfuncionario ger
                 ON g.matricula = ger.matricula
-            JOIN bdaniel.tbfuncionario f
+            JOIN bdcorp.tbfuncionario f
                 ON u.matricula = f.matricula
             JOIN bdfrota.tbveiculo v
                 ON v.matcond = f.matricula
-            LEFT JOIN bdaniel.tbfuncionario l
+            LEFT JOIN bdcorp.tbfuncionario l
                 ON s.matricula = l.matricula
             WHERE f.status = 'Ativo';
         ";
-    $stmt = $conexao->prepare($sql);
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-    return $result->fetch_all(MYSQLI_ASSOC);
+    $pdo = app_db('FROTAS');
+    $stmt = app_prepare_strict($pdo, $sql);
+    app_stmt_execute($stmt);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function getPontosColaboradores($startDate, $endDate)
@@ -122,7 +121,7 @@ function getPontosColaboradores($startDate, $endDate)
 
     $headers = [
         "Content-Type: application/json",
-        "access-token: \$2a\$12\$6s1DfJ0Snk9JfZWDJvZDFuoohhNSFW0XD.2b5SCeu00L5Rxk8m/b."
+        "access-token: " . app_env('PONTOMAIS_ACCESS_TOKEN', '')
     ];
 
     $ch = curl_init();
@@ -242,9 +241,9 @@ function infoFuncionario($matricula)
 {
     include "../conecta2.php";
 
-    $sql = "SELECT * FROM bdaniel.tbfuncionario WHERE matricula='$matricula';";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    $row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+    $sql = "SELECT * FROM bdcorp.tbfuncionario WHERE matricula='$matricula';";
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_BOTH);
 
     return $row;
 }
@@ -254,8 +253,8 @@ function infoStatusVeiculo($id_status)
     include "../conecta2.php";
 
     $sql = "SELECT * FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$id_status'; ";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    $row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_BOTH);
 
     return $row;
 }
@@ -265,8 +264,8 @@ function infoAplicacaoVeiculo($id_aplicacao)
     include "../conecta2.php";
 
     $sql = "SELECT aplicacao FROM bdfrota.tbaplicacaoveic WHERE idtbaplicacaoveic = '$id_aplicacao'; ";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    $row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_BOTH);
 
     return $row;
 }
@@ -276,8 +275,8 @@ function infoModeloVeiculo($id_modelo)
     include "../conecta2.php";
 
     $sql = "SELECT * FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic = '$id_modelo';";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    $row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_BOTH);
 
     return $row;
 }
@@ -287,8 +286,8 @@ function infoFornecedor($id_fornecedor)
     include "../conecta2.php";
 
     $sql = "SELECT * FROM bdfrota.tbfornecedor WHERE idtbfornecedor = '$id_fornecedor'; ";
-    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-    $row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+    $row = app_fetch_array($resultado, PDO::FETCH_BOTH);
 
     return $row;
 }

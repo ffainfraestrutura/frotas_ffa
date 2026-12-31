@@ -3,7 +3,7 @@
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 ini_set('display_errors', 0);
 
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 // Limpa qualquer output anterior
 ob_start();
@@ -43,12 +43,12 @@ if ($tabelaSemBanco == 'tbosrotalatlong') {
 }
 
 // Escapar ID para prevenir SQL injection
-$id = mysql_real_escape_string($id);
+$id = app_escape_string($id);
 
 // Buscar informações do registro antes de excluir (para log)
 $sqlBusca = "SELECT matricula, numero_de_ordem, data FROM bdfrota.$tabelaSemBanco WHERE $campoId = '$id'";
-$resultadoBusca = mysql_query($sqlBusca);
-$dadosRegistro = mysql_fetch_array($resultadoBusca);
+$resultadoBusca = app_query($sqlBusca);
+$dadosRegistro = app_fetch_array($resultadoBusca);
 
 if (!$dadosRegistro) {
     echo json_encode(['success' => false, 'message' => 'Registro não encontrado']);
@@ -64,10 +64,10 @@ $sql = "DELETE FROM bdfrota.$tabelaSemBanco WHERE $campoId = '$id'";
 error_log('[excluir_rota] SQL delete: ' . $sql);
 
 // Executar a query
-$resultado = mysql_query($sql);
+$resultado = app_query($sql);
 
 if (!$resultado) {
-    error_log('[excluir_rota] Erro ao executar DELETE: ' . mysql_error() . ' -- SQL: ' . $sql);
+    error_log('[excluir_rota] Erro ao executar DELETE: ' . app_db_error() . ' -- SQL: ' . $sql);
 }
 
 // Verificar resultado da exclusão
@@ -87,7 +87,7 @@ if ($resultado) {
     $nomeOp = $_SESSION['nome'];
     $sqlLog = "INSERT INTO bdfrota.tblog (matricula, nome, acao, data) 
                VALUES ('$matriculaOp', '$nomeOp', 'Excluiu rota ID: $id (Mat: $matriculaRota, OS: $osRota, Data: $dataRota) da tabela $tabelaSemBanco', NOW())";
-    mysql_query($sqlLog);
+    app_query($sqlLog);
     
     echo json_encode([
         'success' => true, 
@@ -97,9 +97,9 @@ if ($resultado) {
 } else {
     echo json_encode([
         'success' => false, 
-        'message' => 'Erro ao excluir: ' . mysql_error()
+        'message' => 'Erro ao excluir: ' . app_db_error()
     ]);
 }
 
-mysql_close();
+app_db_close();
 ?>

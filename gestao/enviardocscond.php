@@ -7,14 +7,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo= $_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -87,7 +87,7 @@ $matr_autor = $_POST['matr_autor'];
       <div class="container-fluid px-4" style="width: 100%;"> 
         <h1 class="h1 pt-2 pb-2 ms-3"> Enviar Documentos </h1>
 
-        <!-- div do formulario https://ffa.painel-telecom.com:4545/frotas/gestao-->
+        <!-- div do formulario https://ffa.frotas.painel-telecom.com/gestao-->
         <div style="width: 80%;">
           <form method="post" action="./control/enviardocscond.php" enctype="multipart/form-data" style="width: 90%;" class="pb-5 mb-5 m-auto">
 
@@ -96,16 +96,16 @@ $matr_autor = $_POST['matr_autor'];
 
               <!-- div nome -->
               <?php 
-              $sql = "SELECT nome, matricula FROM bdaniel.tbfuncionario WHERE matricula = '$matcondutor';";
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-              $row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
-                $nome = utf8_encode($row['nome']);
+              $sql = "SELECT nome, matricula FROM bdcorp.tbfuncionario WHERE matricula = '$matcondutor';";
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+              $row = app_fetch_array($resultado, PDO::FETCH_BOTH);
+                $nome = ($row['nome']);
                 $matricula = $row['matricula'];
 
               $sql1="SELECT * FROM bdfrota.tbcnh WHERE matricula = '$matcondutor';";
-              $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-              $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-                $numcnh = utf8_encode($row1['numcnh']);
+              $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+              $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
+                $numcnh = ($row1['numcnh']);
                 $validade = $row1['validade'];
                 $uf = $row1['uf'];
                 $categoria = $row1['categoria'];
@@ -239,7 +239,7 @@ $matr_autor = $_POST['matr_autor'];
               <?php if(!empty($politicauso)){/* print"
               <div class='ms-3 col-sm-3'>
                 
-                <a href='https://ffa.painel-telecom.com:4545/frotas/gestao$politicauso' class='btn btn-secondary' target='_blank' download>Último Documento</a>
+                <a href='https://ffa.frotas.painel-telecom.com/gestao$politicauso' class='btn btn-secondary' target='_blank' download>Último Documento</a>
               </div>";*/}
               ?>
             </div>
@@ -273,7 +273,7 @@ $matr_autor = $_POST['matr_autor'];
 
               <?php if(!empty($termocombust)){ /*print"
               <div class='ms-3 col-sm-3'>                
-                <a href='https://ffa.painel-telecom.com:4545/frotas/gestao$termocombust' class='btn btn-secondary' target='_blank' download>Último Documento</a>
+                <a href='https://ffa.frotas.painel-telecom.com/gestao$termocombust' class='btn btn-secondary' target='_blank' download>Último Documento</a>
               </div>";*/}
               ?>
             </div>

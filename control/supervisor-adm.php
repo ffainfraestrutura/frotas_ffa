@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -21,11 +21,11 @@ $valor_ant = $_POST["valor_ant"];
 $valor_ant = str_replace(",", ".", $valor_ant);
 
     $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao where idtbpedidostec = $id";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
     if ($decisao == 2) {
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $resultado = app_query($sql) or die (app_db_error());
             $acao = 'Aceitou cota extra';
             $flag = '2';
             $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, $valor_ant, $valor);

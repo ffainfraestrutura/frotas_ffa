@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 /*$nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
@@ -13,7 +13,7 @@ $matricula1 = $_GET['matricula'];
 $perfil = $_GET['perfil'];
 $tipo= $_GET['tipo'];
 
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } /*elseif ($perfil<>'1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";}*/
@@ -104,9 +104,9 @@ header("Content-type: text/html; charset=utf-8");
 
             $sql1 = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria='$idtbvistoria';";
 
-            $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+            $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
-            $row1 = mysqli_fetch_array($resultado1, MYSQLI_ASSOC);
+            $row1 = app_fetch_array($resultado1, PDO::FETCH_ASSOC);
               $idtbvistoria = $row1['idtbvistoria'];
               $placa = $row1['placa'];
               $modelo = $row1['modelo'];
@@ -127,8 +127,8 @@ header("Content-type: text/html; charset=utf-8");
 
 
               $sql5 = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria = '$idtbvistoria';";              
-              $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-              $row5 = mysqli_fetch_array($resultado5, MYSQLI_ASSOC);
+              $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+              $row5 = app_fetch_array($resultado5, PDO::FETCH_ASSOC);
                 $extra1 = $row5['extra1'];
                 $extra2 = $row5['extra2'];
                 $extra3 = $row5['extra3'];

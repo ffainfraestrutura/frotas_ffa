@@ -1,14 +1,14 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
 $ccusto = $_SESSION['ccusto'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -26,10 +26,10 @@ include_once"./func/log.php";
 include_once"./func/consultacartao.php";
 
 header("Content-type: text/html; charset=utf-8");
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -129,21 +129,21 @@ function moeda(a, e, r, t) {
         
         <h1 class="h1 pt-2 pb-2"> Aprovação de Cota <?php
             
-            $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
+            $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
 
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    $row = mysql_fetch_array($resultado);
+                    $resultado = app_query($sql) or die (app_db_error());
+                    $row = app_fetch_array($resultado);
                     $idtbsupervisor = $row[0];
 
             if ($idtbsupervisor == '') {
                 echo"<script language='javascript' type='text/javascript'>alert('Seu Login Expirou! Você deve logar novamente para ter acesso');window.location=\"index.php\"</script>";
             }
 
-            $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula in (SELECT matricula FROM bdfrota.tbusuario where idtbsupervisor = '$idtbsupervisor') and dataac >= '$data 00:00:00'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula in (SELECT matricula FROM bdcorp.tbusuario where idtbsupervisor = '$idtbsupervisor') and dataac >= '$data 00:00:00'";
+            $resultado = app_query($sql) or die (app_db_error());
 
-            $row = mysql_fetch_array($resultado);
-            if (mysql_num_rows($resultado)>=1)
+            $row = app_fetch_array($resultado);
+            if (app_num_rows($resultado)>=1)
             {
                 print"<a href='./cotasdescontosup.php' style='text-decoration: none;'>
                 <img src='./src/images/email.svg' alt='Ícone de e-mail' class='mb-2 ms-2' style='height: 2em; vertical-align: middle;'>
@@ -196,18 +196,18 @@ function moeda(a, e, r, t) {
 
                     <?php                   
                       
-                    $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
+                    $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
 
                         $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, ROUND(orcsemanal,2), ROUND(kmproj,0), ROUND(kmosatual,0), ROUND(valoraplicado - orcsemanal,2) as totalextra, slddscnt, ROUND(kmorcsem,0), ROUND(valoraplicado,2) FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
+                        $resultado2 = app_query($sql2) or die (app_db_error());
 
-                        $row2 = mysql_fetch_array($resultado2);
+                        $row2 = app_fetch_array($resultado2);
                         $saldotec = $row2[0];
                         $saldotec = str_replace(".", ",", $saldotec);
                         $idtbsaldo = $row2[1];
@@ -227,19 +227,19 @@ function moeda(a, e, r, t) {
                         $valoraplicado = str_replace(".", ",", $valoraplicado);
 
                         $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         
                         $placa = $row2[0];
 
                         if ($placa <> '') {
                             //and data >= '$hoje 00:00:00' and data <= '$hoje 23:59:59'
                             $sql2 = "SELECT justificativa, ROUND(valor,2) as valor, idtbpedidostec, data, dir, kmhodometro FROM bdfrota.tbpedidostec where matricula = '$matriculatec' and flag = 0 and escalonado = 0 and data >= '$hoje 00:00:00' and data <= '$hoje 23:59:59' and desctec is null and frota <> 1";
-                            $resultado2 = mysql_query($sql2) or die (mysql_error());
+                            $resultado2 = app_query($sql2) or die (app_db_error());
 
-                            if (mysql_num_rows($resultado2) > 0) {
+                            if (app_num_rows($resultado2) > 0) {
 
-                                $row2 = mysql_fetch_array($resultado2);
+                                $row2 = app_fetch_array($resultado2);
                                 $justificativa = $row2[0];
                                 $novoorccomp = $row2[1];
                                 $valorpedido =$novoorccomp;
@@ -336,16 +336,16 @@ function moeda(a, e, r, t) {
 
                                 $sqlind = "SELECT matricula, ROUND(max(kmtotal) - min(kmtotal),2) AS diferenca_kms FROM bdfrota.tbrelatoriogpsfalta where matricula = '$matriculatec' and data >= '$useg 00:00:00' and data <= '$hoje 23:59:59' HAVING diferenca_kms > 5.0";
 
-                                $resultadoind = mysql_query($sqlind) or die (mysql_error());
-                                if (mysql_num_rows($resultadoind)>=1){
+                                $resultadoind = app_query($sqlind) or die (app_db_error());
+                                if (app_num_rows($resultadoind)>=1){
                                     $foraescala = 'Sim';
                                 } else {
                                     $foraescala = 'Não';   
                                 }
 
                                 $sqlind = "SELECT matricula, ROUND(max(kmtotal) - min(kmtotal),2) AS diferenca_kms FROM bdfrota.tbrelatoriogpsmovind where matricula = '$matriculatec' and data >= '$useg 00:00:00' and data <= '$hoje 23:59:59' HAVING diferenca_kms > 3.0";
-                                $resultadoind = mysql_query($sqlind) or die (mysql_error());
-                                if (mysql_num_rows($resultadoind)>=1){
+                                $resultadoind = app_query($sqlind) or die (app_db_error());
+                                if (app_num_rows($resultadoind)>=1){
                                     $forahorario = 'Sim';
                                 } else {
                                     $forahorario = 'Não';   
@@ -365,28 +365,28 @@ function moeda(a, e, r, t) {
 
                                 //remanejamento positivo
                                 $sql4 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculatec' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1;";                          
-                                $resultado4 = mysql_query($sql4) or die (mysql_error());
-                                $row4 = mysql_fetch_array($resultado4);
+                                $resultado4 = app_query($sql4) or die (app_db_error());
+                                $row4 = app_fetch_array($resultado4);
                                 $remanejpositivo = $row4[0];
                                 
                                 //remanejamento negativo
                                 $sql5 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculatec' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=0;";                          
-                                $resultado5 = mysql_query($sql5) or die (mysql_error());
-                                $row5 = mysql_fetch_array($resultado5);
+                                $resultado5 = app_query($sql5) or die (app_db_error());
+                                $row5 = app_fetch_array($resultado5);
                                 $remanejnegativo = $row5[0];
                                 
                                 $saldoremanej = $remanejpositivo-$remanejnegativo;
 
                                 $sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculatec' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4; ";                          
-                                $resultado6 = mysql_query($sql6) or die (mysql_error());
-                                $row6 = mysql_fetch_array($resultado6);
+                                $resultado6 = app_query($sql6) or die (app_db_error());
+                                $row6 = app_fetch_array($resultado6);
                                 $ffrota = $row6[0];
                                 $ffrota = str_replace(".", ",", $ffrota);
 
 
                                 $sql6 = "SELECT SUM(valor) FROM bdfrota.tbcotaextraac where  matricula='$matriculatec' AND DATE(data) = '$data";                          
-                                $resultado6 = mysql_query($sql6) or die (mysql_error());
-                                $row6 = mysql_fetch_array($resultado6);
+                                $resultado6 = app_query($sql6) or die (app_db_error());
+                                $row6 = app_fetch_array($resultado6);
                                 $valcotasdia = $row6[0];
                             
                             
@@ -503,8 +503,8 @@ function moeda(a, e, r, t) {
 
                             } elseif ($status == 'Indevido') {
                                 $sql6 = "SELECT sum(valorinserido) FROM bdfrota.tbcotaextraac where dataaceite >= '$segunda' and matricula = '$matricula' and cota_validade = 1";                          
-                                $resultado6 = mysql_query($sql6) or die (mysql_error());
-                                $row6 = mysql_fetch_array($resultado6);
+                                $resultado6 = app_query($sql6) or die (app_db_error());
+                                $row6 = app_fetch_array($resultado6);
                                 $totctxi = $row6[0];
                                 $valtotalind = $valorpedido + $totctxi;
                                 if ($valtotalind > 150) {

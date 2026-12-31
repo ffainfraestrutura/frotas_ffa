@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -72,14 +72,14 @@ header("Content-type: text/html; charset=utf-8");
                     <select class="form-select form-select-sm" name="coordenador" id="selectcoordenador">
                         <option value=" "> Escolha um supervisor </option>
                 <?php
-                  $sql1 = "SELECT idtbcoordenador FROM bdfrota.tbcoord where matricula = '$matricula'";
-                    $resultado1 = mysql_query($sql1) or die (mysql_error());
-                    $row1 = mysql_fetch_array($resultado1);
+                  $sql1 = "SELECT idtbcoordenador FROM bdcorp.tbcoord where matricula = '$matricula'";
+                    $resultado1 = app_query($sql1) or die (app_db_error());
+                    $row1 = app_fetch_array($resultado1);
                     $idtbcoord = $row1[0];
 
-                  $sql = "SELECT b.nome, a.matricula from bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula=b.matricula and a.idtbcoordenador = '$idtbcoord'";
-                  $resultado = mysql_query($sql) or die (mysql_error());
-                  while($row = mysql_fetch_array($resultado)){ //para cada linha do banco de dados é criado um array chamado row de duas posições
+                  $sql = "SELECT b.nome, a.matricula from bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula=b.matricula and a.idtbcoordenador = '$idtbcoord'";
+                  $resultado = app_query($sql) or die (app_db_error());
+                  while($row = app_fetch_array($resultado)){ //para cada linha do banco de dados é criado um array chamado row de duas posições
                     $nome = $row[0];
                     $matriculasup = $row[1]; //essa linha é o value do option
                     print"<option value='$matriculasup'>$nome</option>";
@@ -112,32 +112,32 @@ header("Content-type: text/html; charset=utf-8");
                     <tbody>
 
                     <?php
-                    $sql = "SELECT * FROM bdfrota.tbsupervisor where matricula = '$matriculasuper'";
+                    $sql = "SELECT * FROM bdcorp.tbsupervisor where matricula = '$matriculasuper'";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    $row = mysql_fetch_array($resultado);
+                    $resultado = app_query($sql) or die (app_db_error());
+                    $row = app_fetch_array($resultado);
                     $idtbsupervisor = $row[0];                     
 
                       
-                    $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupervisor' and a.perfil = 0 and a.idtbsupervisor <> ''";
+                    $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = '$idtbsupervisor' and a.perfil = 0 and a.idtbsupervisor <> ''";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
 
                         $sql2 = "SELECT (valoraplicado - orcsemanal) as totalextra, idtbsaldo, kmproj, kmosatual  FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $totalextra = $row2[0];
                         $idtbsaldo = $row2[1];
                         $kmproj = $row2[2];
                         $kmosatual = $row2[3];
 
                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $placa = $row2[0];
                         
 

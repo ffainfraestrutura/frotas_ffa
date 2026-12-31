@@ -4,7 +4,7 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
 $hoje = date('Y-m-d H:i:s');
 
@@ -55,8 +55,8 @@ if ($tipoacao == 0) {
     } else {
 
         $sql = "SELECT valoraplicado, kmproj, valrem FROM bdfrota.tbsaldo WHERE idtbsaldo = '$idtbsaldo'";
-        $resultado = mysql_query($sql) or die(mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $resultado = app_query($sql) or die(app_db_error());
+        $row = app_fetch_array($resultado);
         $valoraplicado = $row[0];
         $kmproj = $row[1];
         $kmproj = round($kmproj, 2);
@@ -71,9 +71,9 @@ if ($tipoacao == 0) {
             $novokmproj = round($novokmproj, 2);
         }
 
-        $sql = "SELECT saldorem, totorccomp FROM bdfrota.tbsupervisor WHERE idtbsupervisor='$idtbsupervisor';";
-        $resultado = mysql_query($sql) or die(mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $sql = "SELECT saldorem, totorccomp FROM bdcorp.tbsupervisor WHERE idtbsupervisor='$idtbsupervisor';";
+        $resultado = app_query($sql) or die(app_db_error());
+        $row = app_fetch_array($resultado);
         $valorsuperv = $row[0];
         $totorccomp = $row[1];
 
@@ -83,13 +83,13 @@ if ($tipoacao == 0) {
         //print "$novosaldosup, $valorsuperv, $valor, $totorccomp, $novototorccomp";
 
         $sql = "UPDATE bdfrota.tbsaldo SET valoraplicado = $novovaloraplic, kmproj = $novokmproj, valrem = $novovalrem where idtbsaldo = '$idtbsaldo'";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $resultado = app_query($sql) or die(app_db_error());
 
-        $sql = "UPDATE bdfrota.tbsupervisor SET saldorem = $novosaldosup, totorccomp = $novototorccomp where idtbsupervisor='$idtbsupervisor'";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $sql = "UPDATE bdcorp.tbsupervisor SET saldorem = $novosaldosup, totorccomp = $novototorccomp where idtbsupervisor='$idtbsupervisor'";
+        $resultado = app_query($sql) or die(app_db_error());
 
         $sql2 = "INSERT INTO bdfrota.tbremanejamento(data_e_hora, matricula, matr_autor, valor, perfil_autor, tipo, valor_anterior) VALUES ('$hoje', '$matriculatec', '$matricula', '$valor', 1,0, '$saldoatual');";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
+        $resultado2 = app_query($sql2) or die(app_db_error());
 
         if ($codemptec == '2') {
 

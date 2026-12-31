@@ -76,8 +76,8 @@ $data_final = $_POST['data_finalf'];
                 WHERE  a.placa <> 'ABC1234' AND a.placa<>'ABC1245' AND a.idtbmulta NOT IN('6557', '6495', '6507', '6510', '6560', '6524', '6500', '6498', '6491', '6493', '6523', '6517', '6551', '6553', '6547', '6529', '6536', '6503', '6559', '6549', '6513', '6535', '6555', '6539', '6531', '6527', '3832', '3831', '3836', '3837', '3833', '3835', '3834', '3830', '6461', '6466', '6469', '6455', '6459', '6463', '6453', '6457', '6464', '7269','7271','7273','7275', '6505') AND b.dtcons BETWEEN '$data_inicial 00:00:00' AND '$data_final 23:59:59' AND etapa = '$etapaf';";
         }
 
-        $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-        while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+        $resultado = app_query($con, $sql) or die(app_db_error($con));
+        while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
             $idtbmulta = $row['idtbmulta'];
             $etapa1 = $row['etapa'];
             $datalimitecond = $row['datalimitecond'];
@@ -118,22 +118,22 @@ $data_final = $_POST['data_finalf'];
 
             $datalimiteloc = $row['datalimiteloc'];
 
-            $sql3 = "SELECT ccusto, cpf FROM bdaniel.tbfuncionario WHERE matricula='$matriculacond';";
-            $resultado3 = mysqli_query($con, $sql3) or die(mysqli_error($con));
-            $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+            $sql3 = "SELECT ccusto, cpf FROM bdcorp.tbfuncionario WHERE matricula='$matriculacond';";
+            $resultado3 = app_query($con, $sql3) or die(app_db_error($con));
+            $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
             $ccustocond = $row3['ccusto'];
             $cpfcond = $row3['cpf'];
 
             if ($idlocador == "") {
                 $sql4 = "SELECT idlocador FROM bdfrota.tbveiculo WHERE placa ='$placa';";
-                $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-                $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+                $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+                $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
                 $idlocador = $row4['idlocador'];
             }
 
             $sql4 = "SELECT fantasia, razaosocial FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador' ";
-            $resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-            $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+            $resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+            $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
             $fantasia = $row4['fantasia'];
             $razaosocial = $row4['razaosocial'];
 
@@ -165,9 +165,9 @@ $data_final = $_POST['data_finalf'];
 
             $datalimitecond_view = DateTime::createFromFormat('Y-m-d H:i:s', $datalimitecond)->format('d/m/Y');
 
-            $sql5 = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$parecerpor';";
-            $resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-            $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+            $sql5 = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$parecerpor';";
+            $resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+            $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
             $nomeparecer = $row5['nome'];
 
 

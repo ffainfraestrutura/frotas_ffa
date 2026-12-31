@@ -1,11 +1,8 @@
 <?php
-$servidor="10.17.0.5";
-$usuario="blvp";
-$senha="@F3r7n6c2";
-//$db="bdfrota";,$db
-
-$con = mysqlI_connect($servidor,$usuario,$senha) or die (mysqli_error());
-
-//mysqli_select_db();
-
+require_once __DIR__ . '/../config/database.php';
+$dbConfig = app_db_config('FROTAS');
+$servidor = $dbConfig['host'];
+$usuario = $dbConfig['user'];
+$senha = $dbConfig['password'];
+$con = app_db('FROTAS');
 ?>

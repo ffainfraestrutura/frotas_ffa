@@ -1,28 +1,19 @@
 <?php
-/*$servidor="10.27.0.100";
-$usuario="blvp";
-$senha="qrdrps";
+require_once __DIR__ . '/config/database.php';
 
-$conexao=mysql_connect("$servidor","$usuario","$senha") or die (mysql_error());
+$servidor = app_db_config('FROTAS')['host'];
+$usuario = app_db_config('FROTAS')['user'];
+$senha = app_db_config('FROTAS')['password'];
+$banco = app_db_config('FROTAS')['name'];
+$conexao = app_db('FROTAS');
+$conn = $conexao;
+$con = $conexao;
+$db = $conexao;
 
-$db=mysql_select_db("bdfrota");*/
-
-$servidor="10.17.0.5";
-$usuario="blvp";
-$senha="@F3r7n6c2";
-
-$conexao=mysql_connect("$servidor","$usuario","$senha") or die (mysql_error());
-$conn = mysqli_connect($servidor, $usuario, $senha, "bdfrota"); 
-$db=mysql_select_db("bdfrota");
-
-// Conexao adicional para consultas DEV de presenca (BdPonto).
-$servidorBdPonto = '10.17.0.2';
-$usuarioDbBdPonto = 'blvp';
-$senhaDbBdPonto = '@F3r7n6c2';
-$bancoBdPonto = 'BdPonto';
+$pontoConfig = app_db_config('PONTO');
+$servidorBdPonto = $pontoConfig['host'];
+$usuarioDbBdPonto = $pontoConfig['user'];
+$senhaDbBdPonto = $pontoConfig['password'];
+$bancoBdPonto = $pontoConfig['name'];
 $databaseNameBdPonto = $bancoBdPonto;
-$connBdPonto = mysqli_connect($servidorBdPonto, $usuarioDbBdPonto, $senhaDbBdPonto, $bancoBdPonto);
-
-//echo "Atualização no sistema, aguarde um momento...";
-
-?>
+$connBdPonto = app_db('PONTO');

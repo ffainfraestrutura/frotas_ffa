@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 include("../conecta.php");
@@ -56,7 +56,7 @@ if ($empresafi <> 'td') {
     $empresasql = "and b.ccusto like '%$empresafi%'";
 } 
 if ($coordenadorfi <> 'td' and $coordenadorfi <> '') {
-    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
+    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
 } 
 if ($matsupfi <> 'td' and $matsupfi <> '') {
     $supervisorsql = "and a.idtbsupervisor = '$matsupfi'";
@@ -67,15 +67,15 @@ if ($mattecfi <> 'td' and $mattecfi <> '') {
 
 
 
-       $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.motivo, c.obs, TIME(c.hora) as hora, DATE(c.data) as data, c.endereco, c.aceite FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbtoaquisup c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi'  $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql order by c.hora";
+       $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.motivo, c.obs, TIME(c.hora) as hora, DATE(c.data) as data, c.endereco, c.aceite FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdfrota.tbtoaquisup c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi'  $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql order by c.hora";
       
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
-                        $ccusto = utf8_encode($row[3]);
-                        $motivo = utf8_encode($row[4]);
+                        $ccusto = ($row[3]);
+                        $motivo = ($row[4]);
                         $obs = $row[5];
                         $hora = $row[6];
                         $data = $row[7];

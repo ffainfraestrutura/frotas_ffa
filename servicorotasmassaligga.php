@@ -4,7 +4,7 @@ date_default_timezone_set('America/Sao_Paulo');
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-include './vendor/autoload.php';
+require_once __DIR__ . '/config/dependencies.php';
 
 while (2 > 1) {
 
@@ -28,8 +28,8 @@ while($arquivo = $diretorio -> read()){
  
   if($arquivo != '.' && $arquivo != '..'){
 $sql = "SELECT matricula FROM bdfrota.tbimportrotamassaligga where data >= '$diahoje 00:00:00' and importado = 0";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $matriculaat = $row[0];
     $reader = IOFactory::createReader('Xlsx', 'xls'); 
     //$spreadsheet = $reader->load($_FILES['import_excel']['tmp_name']);
@@ -63,9 +63,9 @@ if ($enderecocomp <> 'Rua, Número, Bairro - Cidade, ' and $enderecocomp <> ', ,
     $dataos = str_replace("--", "", $dataos);
 
 
-$sql = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matricula' and status <> 'demitido'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matricula' and status <> 'demitido'";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $provedor = $row[0];
 
 
@@ -80,7 +80,7 @@ $response = file_get_contents($apiUrllxl);
 
 $geocodeData = json_decode($response, true);
 
-$enderecocomp = utf8_decode($enderecocomp);
+$enderecocomp = app_utf8_to_latin1($enderecocomp);
 // Verificar se a resposta é válida e se há resultados
 if (!empty($geocodeData['features']) && isset($geocodeData['features'][0]['geometry']['coordinates'])) {
     $latitude = $geocodeData['features'][0]['geometry']['coordinates'][1];
@@ -94,7 +94,7 @@ if (!empty($geocodeData['features']) && isset($geocodeData['features'][0]['geome
     $sql2 = "INSERT INTO bdfrota.tberroosrotamassa (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag, matautor, horasubida) 
                    VALUES('$enderecocomp', '$cidade', '$provedor', '$dataos', '$hora:00', '$hora:00', 'EM MASSA', '0', '$matriculaat', '$hoje')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
 
     
@@ -106,7 +106,7 @@ if ($latitude == '' or $longitude == '') {
 $sql2 = "INSERT INTO bdfrota.tberroosrotamassa (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag, matautor, horasubida) 
                    VALUES('$enderecocomp', '$cidade', '$provedor', '$dataos', '$hora:00', '$hora:00', 'EM MASSA', '0', '$matriculaat', '$hoje')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
 
 
@@ -133,14 +133,14 @@ if ($response !== false) {
         
         $sql2 = "INSERT INTO bdfrota.tbosrota (provedor, endereco, data, eta, fim, matricula, operador, foratoa, motivo, latitude, longitude, dataenvio) values ('$provedor', '$enderecolxl', '$dataos', '$hora:00', '$hora:00', '$matricula', '$matriculaat', '1', 'EM MASSA', '$latitude', '$longitude', '$hoje')";
         //echo "$sql2 <br>";
-$resultado2 = mysql_query($sql2) or die (mysql_error());
-$ultimoIDInserido = mysql_insert_id();
+$resultado2 = app_query($sql2) or die (app_db_error());
+$ultimoIDInserido = app_insert_id();
 
     } else {
         $sql2 = "INSERT INTO bdfrota.tberroosrotamassa (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag, matautor, horasubida) 
                    VALUES('$enderecocomp', '$cidade', '$provedor', '$dataos', '$hora:00', '$hora:00', 'EM MASSA', '0', '$matriculaat', '$hoje')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
     }
 
@@ -148,7 +148,7 @@ $ultimoIDInserido = mysql_insert_id();
     $sql2 = "INSERT INTO bdfrota.tberroosrotamassa (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag, matautor, horasubida) 
                    VALUES('$enderecocomp', '$cidade', '$provedor', '$dataos', '$hora:00', '$hora:00', 'EM MASSA', '0', '$matriculaat', '$hoje')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
 }
     
@@ -156,7 +156,7 @@ $ultimoIDInserido = mysql_insert_id();
       $sql2 = "INSERT INTO bdfrota.tberroosrotamassa (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag, matautor, horasubida) 
                    VALUES('$enderecocomp', '$cidade', '$provedor', '$dataos', '$hora:00', '$hora:00', 'EM MASSA', '0', '$matriculaat', '$hoje')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
 }
 
@@ -167,9 +167,9 @@ unlink("./".$dirfim.$arquivo);
       }
     }
 $sql = "UPDATE bdfrota.tbimportrotamassaligga SET importado = 1 where data >= '$diahoje 00:00:00' and importado = 0";
-$resultado = mysql_query($sql) or die (mysql_error());
+$resultado = app_query($sql) or die (app_db_error());
 
-mysql_close($conexao);
+app_db_close($conexao);
 
 sleep(300);
 

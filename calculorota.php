@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -93,14 +93,14 @@ header("Content-type: text/html; charset=utf-8");
 
       $sql = "SELECT DISTINCT(tipoveiculo) FROM bdfrota.tbconsumocombustivel";
 
-      /*filtra por claro $sql = "SELECT DISTINCT (nome)  FROM bdaniel.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%coordenador%' ORDER BY nome";*/
+      /*filtra por claro $sql = "SELECT DISTINCT (nome)  FROM bdcorp.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%coordenador%' ORDER BY nome";*/
 
-      $resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
               $tipoveiculo= $row[0];
 
         print"<option value='$tipoveiculo' selected>$tipoveiculo</option>";
-      while($row = mysql_fetch_array($resultado)){
+      while($row = app_fetch_array($resultado)){
         $tipoveiculo= $row[0];
 
         print"<option value='$tipoveiculo'>$tipoveiculo</option>";
@@ -141,14 +141,14 @@ $km=round($distance/1000, 2);
 $tempo=$time/60;
 
 $sql = "SELECT tipocombustivel, consumo_litro FROM bdfrota.tbconsumocombustivel where tipoveiculo = '$tipoveiculof'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $tipocomb = $row[0];
 $consumo_litro = $row[1];
 
 $sql = "SELECT valorcomb FROM bdfrota.tbvalorcombustivel where tipo = '$tipocomb' and cidade = 'RIO DE JANEIRO'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $valorcomb = $row[0];
 
 $litros = round($km / $consumo_litro, 2);

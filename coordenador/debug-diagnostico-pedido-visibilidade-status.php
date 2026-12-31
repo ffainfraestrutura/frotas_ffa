@@ -107,15 +107,15 @@ if ($idPedido > 0) {
     // CONSULTA 1: Buscar dados do pedido + placa
     $sqlPedido = "SELECT p.idtbpedidostec, p.matricula, p.valor, p.valorinserido, p.data, p.justificativa, p.flag, p.kmhodometro, p.dataplantao, p.placa, u.nome
                   FROM bdfrota.tbpedidostec p
-                  LEFT JOIN bdfrota.tbusuario u ON u.matricula = p.matricula
+                  LEFT JOIN bdcorp.tbusuario u ON u.matricula = p.matricula
                   WHERE p.idtbpedidostec = '$idPedido'
                   LIMIT 1";
-    $resPedido = mysql_query($sqlPedido);
+    $resPedido = app_query($sqlPedido);
 
     if (!$resPedido) {
-        $erroBusca = 'Erro ao consultar pedido: ' . mysql_error();
+        $erroBusca = 'Erro ao consultar pedido: ' . app_db_error();
     } else {
-        $pedido = mysql_fetch_assoc($resPedido);
+        $pedido = app_fetch_assoc($resPedido);
         if (!$pedido) {
             $erroBusca = 'Pedido não encontrado para o ID informado.';
         }
@@ -125,14 +125,14 @@ if ($idPedido > 0) {
         $matTec = $pedido['matricula'];
         $placaPedido = isset($pedido['placa']) ? $pedido['placa'] : '';
 
-        // CONSULTA 2: Dados do técnico (bdaniel.tbfuncionario)
+        // CONSULTA 2: Dados do técnico (bdcorp.tbfuncionario)
         $sqlTec = "SELECT matricula, nome, estado, status, ccusto, codempresa, uf_trabalho, cargo
-                   FROM bdaniel.tbfuncionario
+                   FROM bdcorp.tbfuncionario
                    WHERE matricula = '$matTec'
                    LIMIT 1";
-        $resTec = mysql_query($sqlTec);
+        $resTec = app_query($sqlTec);
         if ($resTec) {
-            $tecnico = mysql_fetch_assoc($resTec);
+            $tecnico = app_fetch_assoc($resTec);
         }
 
         // Debug: Verificar se técnico foi encontrado
@@ -148,9 +148,9 @@ if ($idPedido > 0) {
                     WHERE placa = '$placaPedido'
                     ORDER BY idtbveiculo DESC
                     LIMIT 1";
-        $resVeic = mysql_query($sqlVeic);
+        $resVeic = app_query($sqlVeic);
         if ($resVeic) {
-            $veiculo = mysql_fetch_assoc($resVeic);
+            $veiculo = app_fetch_assoc($resVeic);
         }
 
         // Debug: Verificar se veículo foi encontrado
@@ -176,15 +176,15 @@ if ($idPedido > 0) {
 
         // Buscar supervisor do técnico
         $sqlSup = "SELECT s.idtbsupervisor, s.matricula, f.nome, f.status 
-                   FROM bdfrota.tbsupervisor s
-                   JOIN bdaniel.tbfuncionario f ON f.matricula = s.matricula
+                   FROM bdcorp.tbsupervisor s
+                   JOIN bdcorp.tbfuncionario f ON f.matricula = s.matricula
                    WHERE s.idtbsupervisor = (
-                       SELECT idtbsupervisor FROM bdfrota.tbusuario WHERE matricula = '$matTec' LIMIT 1
+                       SELECT idtbsupervisor FROM bdcorp.tbusuario WHERE matricula = '$matTec' LIMIT 1
                    )
                    LIMIT 1";
-        $resSup = mysql_query($sqlSup);
-        if ($resSup && mysql_num_rows($resSup) > 0) {
-            $rowSup = mysql_fetch_assoc($resSup);
+        $resSup = app_query($sqlSup);
+        if ($resSup && app_num_rows($resSup) > 0) {
+            $rowSup = app_fetch_assoc($resSup);
             $hierarquia['supervisor']['nome'] = $rowSup['nome'];
             $hierarquia['supervisor']['matricula'] = $rowSup['matricula'];
             $hierarquia['supervisor']['status'] = $rowSup['status'];
@@ -194,15 +194,15 @@ if ($idPedido > 0) {
         // Buscar coordenador do supervisor
         if (isset($idtbSupervisor)) {
             $sqlCoord = "SELECT c.idtbcoordenador, c.matricula, f.nome, f.status 
-                         FROM bdfrota.tbcoord c
-                         JOIN bdaniel.tbfuncionario f ON f.matricula = c.matricula
+                         FROM bdcorp.tbcoord c
+                         JOIN bdcorp.tbfuncionario f ON f.matricula = c.matricula
                          WHERE c.idtbcoordenador = (
-                             SELECT idtbcoordenador FROM bdfrota.tbsupervisor WHERE idtbsupervisor = '$idtbSupervisor' LIMIT 1
+                             SELECT idtbcoordenador FROM bdcorp.tbsupervisor WHERE idtbsupervisor = '$idtbSupervisor' LIMIT 1
                          )
                          LIMIT 1";
-            $resCoord = mysql_query($sqlCoord);
-            if ($resCoord && mysql_num_rows($resCoord) > 0) {
-                $rowCoord = mysql_fetch_assoc($resCoord);
+            $resCoord = app_query($sqlCoord);
+            if ($resCoord && app_num_rows($resCoord) > 0) {
+                $rowCoord = app_fetch_assoc($resCoord);
                 $hierarquia['coordenador']['nome'] = $rowCoord['nome'];
                 $hierarquia['coordenador']['matricula'] = $rowCoord['matricula'];
                 $hierarquia['coordenador']['status'] = $rowCoord['status'];
@@ -213,15 +213,15 @@ if ($idPedido > 0) {
         // Buscar gerente do coordenador
         if (isset($idtbCoordenador)) {
             $sqlGer = "SELECT g.idtbgerente, g.matricula, f.nome, f.status 
-                       FROM bdfrota.tbgerente g
-                       JOIN bdaniel.tbfuncionario f ON f.matricula = g.matricula
+                       FROM bdcorp.tbgerente g
+                       JOIN bdcorp.tbfuncionario f ON f.matricula = g.matricula
                        WHERE g.idtbgerente = (
-                           SELECT idtbgerente FROM bdfrota.tbcoord WHERE idtbcoordenador = '$idtbCoordenador' LIMIT 1
+                           SELECT idtbgerente FROM bdcorp.tbcoord WHERE idtbcoordenador = '$idtbCoordenador' LIMIT 1
                        )
                        LIMIT 1";
-            $resGer = mysql_query($sqlGer);
-            if ($resGer && mysql_num_rows($resGer) > 0) {
-                $rowGer = mysql_fetch_assoc($resGer);
+            $resGer = app_query($sqlGer);
+            if ($resGer && app_num_rows($resGer) > 0) {
+                $rowGer = app_fetch_assoc($resGer);
                 $hierarquia['gerente']['nome'] = $rowGer['nome'];
                 $hierarquia['gerente']['matricula'] = $rowGer['matricula'];
                 $hierarquia['gerente']['status'] = $rowGer['status'];
@@ -486,7 +486,7 @@ if ($idPedido > 0) {
             <!-- DEBUG INFO -->
             <?php if ($idPedido > 0 && $pedido && !isset($tecnico)): ?>
                 <div class="alert alert-warning" role="alert">
-                    <i class="fas fa-bug me-2"></i><strong>Debug:</strong> Técnico não foi encontrado na tabela bdaniel.tbfuncionario
+                    <i class="fas fa-bug me-2"></i><strong>Debug:</strong> Técnico não foi encontrado na tabela bdcorp.tbfuncionario
                     <br><small>Matrícula buscada: <code><?= h($matTec) ?></code></small>
                 </div>
             <?php endif; ?>

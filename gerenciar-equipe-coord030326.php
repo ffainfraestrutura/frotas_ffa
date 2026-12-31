@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null) {
+if ($perfil === null) {
         echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }
 // Apenas coordenadores (perfil 2) podem acessar
@@ -24,28 +24,28 @@ header("Content-type: text/html; charset=utf-8");
 
 // Buscar dados do coordenador logado
 $sql_coord_logado = "SELECT c.idtbcoordenador, c.idtbgerente, f.nome, f.ccusto 
-                     FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f 
+                     FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f 
                      WHERE c.matricula = f.matricula 
                      AND c.matricula = '$matricula' 
                      AND f.status = 'Ativo'";
-$resultado_coord_logado = mysql_query($sql_coord_logado) or die(mysql_error());
+$resultado_coord_logado = app_query($sql_coord_logado) or die(app_db_error());
 
-if (mysql_num_rows($resultado_coord_logado) == 0) {
+if (app_num_rows($resultado_coord_logado) == 0) {
     echo "<script language='javascript' type='text/javascript'>alert('Coordenador não encontrado no sistema');window.location=\"index.php\"</script>";
     exit();
 }
 
-$dados_coord = mysql_fetch_array($resultado_coord_logado);
+$dados_coord = app_fetch_array($resultado_coord_logado);
 $idtbcoordenador_logado = $dados_coord[0];
 $idtbgerente_coord = $dados_coord[1];
 $nome_coord_logado = $dados_coord[2];
 $ccusto_coord = $dados_coord[3];
 
 // Buscar nome do gerente
-$sql_gerente = "SELECT f.nome FROM bdfrota.tbgerente g, bdaniel.tbfuncionario f 
+$sql_gerente = "SELECT f.nome FROM bdcorp.tbgerente g, bdcorp.tbfuncionario f 
                 WHERE g.matricula = f.matricula AND g.idtbgerente = '$idtbgerente_coord'";
-$resultado_gerente = mysql_query($sql_gerente) or die(mysql_error());
-$row_gerente = mysql_fetch_array($resultado_gerente);
+$resultado_gerente = app_query($sql_gerente) or die(app_db_error());
+$row_gerente = app_fetch_array($resultado_gerente);
 $nome_gerente = $row_gerente[0];
 
 ?>
@@ -144,7 +144,7 @@ $nome_gerente = $row_gerente[0];
                                                                 <?php
                                                                 // Busca supervisores deste coordenador
                                                                 $sql_sup = "SELECT u.matricula, f.nome, f.cargo, f.status, s.idtbsupervisor 
-                                                                           FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f, bdfrota.tbsupervisor s 
+                                                                           FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f, bdcorp.tbsupervisor s 
                                                                            WHERE u.matricula = f.matricula 
                                                                            AND u.matricula = s.matricula 
                                                                            AND u.perfil = 1 
@@ -152,8 +152,8 @@ $nome_gerente = $row_gerente[0];
                                                                            AND s.idtbcoordenador = '$idtbcoordenador_logado'
                                                                            ORDER BY f.nome";
                                                                 
-                                                                $resultado_sup = mysql_query($sql_sup) or die (mysql_error());
-                                                                $total_sups = mysql_num_rows($resultado_sup);
+                                                                $resultado_sup = app_query($sql_sup) or die (app_db_error());
+                                                                $total_sups = app_num_rows($resultado_sup);
                                                                 
                                                                 if ($total_sups == 0) {
                                                                         echo "<tr>";
@@ -163,7 +163,7 @@ $nome_gerente = $row_gerente[0];
                                                                         echo "</td>";
                                                                         echo "</tr>";
                                                                 } else {
-                                                                        while($row_sup = mysql_fetch_array($resultado_sup)){
+                                                                        while($row_sup = app_fetch_array($resultado_sup)){
                                                                                 $matricula_sup = $row_sup[0];
                                                                                 $nome_sup = $row_sup[1];
                                                                                 $cargo_sup = $row_sup[2];
@@ -203,29 +203,29 @@ $nome_gerente = $row_gerente[0];
                                                         <tbody>
                                                                 <?php
                                                                 // Busca supervisores deste coordenador para depois buscar técnicos
-                                                                $sql_sups_ids = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor WHERE idtbcoordenador = '$idtbcoordenador_logado'";
-                                                                $resultado_sups_ids = mysql_query($sql_sups_ids) or die(mysql_error());
+                                                                $sql_sups_ids = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor WHERE idtbcoordenador = '$idtbcoordenador_logado'";
+                                                                $resultado_sups_ids = app_query($sql_sups_ids) or die(app_db_error());
                                                                 
                                                                 $lista_ids_sups = array();
-                                                                while($row_sup_id = mysql_fetch_array($resultado_sups_ids)){
+                                                                while($row_sup_id = app_fetch_array($resultado_sups_ids)){
                                                                         $lista_ids_sups[] = $row_sup_id[0];
                                                                 }
                                                                 
                                                                 if (!empty($lista_ids_sups)) {
                                                                         $lista_ids_sups = implode(',', $lista_ids_sups);
                                                                         $sql_tec = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor 
-                                                                                   FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f 
+                                                                                   FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f 
                                                                                    WHERE u.matricula = f.matricula 
                                                                                    AND u.perfil = 0 
                                                                                    AND f.status = 'Ativo' 
                                                                                    AND u.idtbsupervisor IN ($lista_ids_sups)
                                                                                    ORDER BY f.nome";
                                                                 } else {
-                                                                        $sql_tec = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f WHERE 1=0";
+                                                                        $sql_tec = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f WHERE 1=0";
                                                                 }
                                                                 
-                                                                $resultado_tec = mysql_query($sql_tec) or die (mysql_error());
-                                                                $total_tecs = mysql_num_rows($resultado_tec);
+                                                                $resultado_tec = app_query($sql_tec) or die (app_db_error());
+                                                                $total_tecs = app_num_rows($resultado_tec);
                                                                 
                                                                 if ($total_tecs == 0) {
                                                                         echo "<tr>";
@@ -235,15 +235,15 @@ $nome_gerente = $row_gerente[0];
                                                                         echo "</td>";
                                                                         echo "</tr>";
                                                                 } else {
-                                                                        while($row_tec = mysql_fetch_array($resultado_tec)){
+                                                                        while($row_tec = app_fetch_array($resultado_tec)){
                                                                                 $matricula_tec = $row_tec[0];
                                                                                 $nome_tec = $row_tec[1];
                                                                                 $idtbsup = $row_tec[2];
                                                                                 
                                                                                 // Busca nome do supervisor
-                                                                                $sql_sup_nome = "SELECT s.matricula, f.nome FROM bdfrota.tbsupervisor s, bdaniel.tbfuncionario f WHERE s.matricula = f.matricula AND s.idtbsupervisor = '$idtbsup'";
-                                                                                $resultado_sup_nome = mysql_query($sql_sup_nome) or die(mysql_error());
-                                                                                $row_sup_nome = mysql_fetch_array($resultado_sup_nome);
+                                                                                $sql_sup_nome = "SELECT s.matricula, f.nome FROM bdcorp.tbsupervisor s, bdcorp.tbfuncionario f WHERE s.matricula = f.matricula AND s.idtbsupervisor = '$idtbsup'";
+                                                                                $resultado_sup_nome = app_query($sql_sup_nome) or die(app_db_error());
+                                                                                $row_sup_nome = app_fetch_array($resultado_sup_nome);
                                                                                 $nome_supervisor = $row_sup_nome[1];
 
                                                                                 echo "<tr>";
@@ -317,13 +317,13 @@ $nome_gerente = $row_gerente[0];
                                                                                         <tbody>
                                                                                                 <?php
                                                                                                 // Busca supervisores ativos
-                                                                                                $sql_todos_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador, s.idtbsupervisor FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f, bdfrota.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' ORDER BY f.nome";
+                                                                                                $sql_todos_sup = "SELECT u.matricula, f.nome, f.cargo, s.idtbcoordenador, s.idtbsupervisor FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f, bdcorp.tbsupervisor s WHERE u.matricula = f.matricula AND u.matricula = s.matricula AND u.perfil = 1 AND f.status = 'Ativo' ORDER BY f.nome";
                                                                                                 
-                                                                                                $resultado_todos_sup = mysql_query($sql_todos_sup) or die (mysql_error());
-                                                                                                $total_sup = mysql_num_rows($resultado_todos_sup);
+                                                                                                $resultado_todos_sup = app_query($sql_todos_sup) or die (app_db_error());
+                                                                                                $total_sup = app_num_rows($resultado_todos_sup);
                                                                                                 
                                                                                                 if($total_sup > 0) {
-                                                                                                    while($row_todos_sup = mysql_fetch_array($resultado_todos_sup)){
+                                                                                                    while($row_todos_sup = app_fetch_array($resultado_todos_sup)){
                                                                                                         $matricula_sup_modal = $row_todos_sup[0];
                                                                                                         $nome_sup_modal = $row_todos_sup[1];
                                                                                                         $cargo_sup_modal = $row_todos_sup[2];
@@ -333,9 +333,9 @@ $nome_gerente = $row_gerente[0];
                                                                                                         // Buscar nome do coordenador atual do supervisor
                                                                                                         $nomecoordenador_sup_modal = '';
                                                                                                         if($idtbcoordenador_sup_modal) {
-                                                                                                                $sql_coord_sup_modal = "SELECT c.matricula, f.nome FROM bdfrota.tbcoord c, bdaniel.tbfuncionario f WHERE c.matricula = f.matricula AND c.idtbcoordenador = '$idtbcoordenador_sup_modal'";
-                                                                                                                $resultado_coord_sup_modal = mysql_query($sql_coord_sup_modal) or die (mysql_error());
-                                                                                                                $row_coord_sup_modal = mysql_fetch_array($resultado_coord_sup_modal);
+                                                                                                                $sql_coord_sup_modal = "SELECT c.matricula, f.nome FROM bdcorp.tbcoord c, bdcorp.tbfuncionario f WHERE c.matricula = f.matricula AND c.idtbcoordenador = '$idtbcoordenador_sup_modal'";
+                                                                                                                $resultado_coord_sup_modal = app_query($sql_coord_sup_modal) or die (app_db_error());
+                                                                                                                $row_coord_sup_modal = app_fetch_array($resultado_coord_sup_modal);
                                                                                                                 $nomecoordenador_sup_modal = $row_coord_sup_modal[1] ? $row_coord_sup_modal[1] : 'Sem coordenador';
                                                                                                         } else {
                                                                                                                 $nomecoordenador_sup_modal = 'Sem coordenador';
@@ -402,13 +402,13 @@ $nome_gerente = $row_gerente[0];
                                                                                         <tbody>
                                                                                                 <?php
                                                                                                 // Busca técnicos ativos com DISTINCT
-                                                                                                $sql_todos_tec = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor FROM bdfrota.tbusuario u, bdaniel.tbfuncionario f WHERE u.matricula = f.matricula AND u.perfil = 0 AND f.status = 'Ativo' ORDER BY f.nome";
+                                                                                                $sql_todos_tec = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor FROM bdcorp.tbusuario u, bdcorp.tbfuncionario f WHERE u.matricula = f.matricula AND u.perfil = 0 AND f.status = 'Ativo' ORDER BY f.nome";
                                                                                                 
-                                                                                                $resultado_todos_tec = mysql_query($sql_todos_tec) or die (mysql_error());
-                                                                                                $total_tec = mysql_num_rows($resultado_todos_tec);
+                                                                                                $resultado_todos_tec = app_query($sql_todos_tec) or die (app_db_error());
+                                                                                                $total_tec = app_num_rows($resultado_todos_tec);
                                                                                                 
                                                                                                 if($total_tec > 0) {
-                                                                                                    while($row_todos_tec = mysql_fetch_array($resultado_todos_tec)){
+                                                                                                    while($row_todos_tec = app_fetch_array($resultado_todos_tec)){
                                                                                                         $matricula_tec_modal = $row_todos_tec[0];
                                                                                                         $nome_tec_modal = $row_todos_tec[1];
                                                                                                         $idtbsupervisor_tec_modal = $row_todos_tec[2];
@@ -416,9 +416,9 @@ $nome_gerente = $row_gerente[0];
                                                                                                         // Buscar nome do supervisor atual do técnico
                                                                                                         $nomesupervisor_tec_modal = '';
                                                                                                         if($idtbsupervisor_tec_modal) {
-                                                                                                                $sql_sup_tec_modal = "SELECT s.matricula, f.nome FROM bdfrota.tbsupervisor s, bdaniel.tbfuncionario f WHERE s.matricula = f.matricula AND s.idtbsupervisor = '$idtbsupervisor_tec_modal'";
-                                                                                                                $resultado_sup_tec_modal = mysql_query($sql_sup_tec_modal) or die (mysql_error());
-                                                                                                                $row_sup_tec_modal = mysql_fetch_array($resultado_sup_tec_modal);
+                                                                                                                $sql_sup_tec_modal = "SELECT s.matricula, f.nome FROM bdcorp.tbsupervisor s, bdcorp.tbfuncionario f WHERE s.matricula = f.matricula AND s.idtbsupervisor = '$idtbsupervisor_tec_modal'";
+                                                                                                                $resultado_sup_tec_modal = app_query($sql_sup_tec_modal) or die (app_db_error());
+                                                                                                                $row_sup_tec_modal = app_fetch_array($resultado_sup_tec_modal);
                                                                                                                 $nomesupervisor_tec_modal = $row_sup_tec_modal[1] ? $row_sup_tec_modal[1] : 'Sem supervisor';
                                                                                                         } else {
                                                                                                                 $nomesupervisor_tec_modal = 'Sem supervisor';

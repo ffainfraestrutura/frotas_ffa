@@ -72,8 +72,8 @@ if (isset($data['id']) && isset($data['assinatura'])) {
                 // Decodifica e salva
                 if (file_put_contents($caminho, base64_decode($base64))) {
                     $sql = "UPDATE bdfrota.tbdescontousoindevido SET aceite_colaborador = 1, horario_aceite_colaborador = current_timestamp(), situacao = 'Aguardando Desconto', url_photo_aceite = '$filename' where id = $id";
-                    mysql_query($sql) or die(mysql_error());
-                    if (mysql_affected_rows() > 0) {
+                    app_query($sql) or die(app_db_error());
+                    if (app_affected_rows() > 0) {
                         $horario = date("Y-m-d H:i:s", time());
                         $logresult = enviarlog($horario, `Assinou o desconto por uso indevido de ID: $id`, '', $matricula, $matricula, '', '');
 

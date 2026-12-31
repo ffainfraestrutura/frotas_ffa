@@ -1,18 +1,16 @@
 <?php
+require_once __DIR__ . '/../../../../config/queries.php';
     date_default_timezone_set('America/Sao_Paulo');
     class Veiculo
     {
         public function showAll()
         {
-            $db_host = "10.27.0.100";
-            $db_user = "blvp";
-            $db_pass = "qrdrps";
             $db_name = "bdfrota";
-            $con = new PDO("mysql:host={$db_host};dbname={$db_name}",$db_user,$db_pass);
+            $con = app_db_for_name($db_name);
             $sql = "SELECT * FROM `bdfrota-teste`.tbveiculo;";
 
-            $sql = $con->prepare($sql);
-            $sql->execute();
+            $sql = app_prepare_strict($con, $sql);
+            app_stmt_execute($sql);
 
             $resultados = array();
             
@@ -28,11 +26,8 @@
         }
         public function select($dados_veiculo)
         {
-            $db_host = "10.27.0.100";
-            $db_user = "blvp";
-            $db_pass = "qrdrps";
             $db_name = "bdfrota";
-            $con = new PDO("mysql:host={$db_host};dbname={$db_name}",$db_user,$db_pass);
+            $con = app_db_for_name($db_name);
             $sql = "select v.idtbveiculo, v.placa, v.renavam,
                     v.ccusto, v.oficina, v.unidade, m.modelo, ma.marca
                     FROM `bdfrota-teste`.tbveiculo v
@@ -41,8 +36,8 @@
                     where v.ccusto like '%$dados_veiculo%' or v.unidade like '%$dados_veiculo%' 
                     or v.placa like '%$dados_veiculo%' or v.renavam like '%$dados_veiculo%' Limit 10";
 
-            $sql = $con->prepare($sql);
-            $sql->execute();
+            $sql = app_prepare_strict($con, $sql);
+            app_stmt_execute($sql);
 
             $resultados = array();
             

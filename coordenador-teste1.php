@@ -1,13 +1,13 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo=$_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index-teste.php\"</script>";
 } elseif ($perfil <> '2'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index-teste.php\"</script>";
@@ -24,10 +24,10 @@ $data = date('Y-m-d');
 include"conecta.php";
 include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -103,9 +103,9 @@ if (strftime('%A') == "domingo" ){
                     <h1 class="mt-4">Coordenador</h1>
                       <div class="callout callout-secondary">
                     <?php
-                    $sql = "SELECT ROUND(valor,2) FROM bdfrota.tbcoord where matricula = '$matricula'";
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    $row = mysql_fetch_array($resultado);
+                    $sql = "SELECT ROUND(valor,2) FROM bdcorp.tbcoord where matricula = '$matricula'";
+                    $resultado = app_query($sql) or die (app_db_error());
+                    $row = app_fetch_array($resultado);
                     $saldocoord = $row[0];
                     $saldocoord = str_replace(".", ",", $saldocoord);
                     ?>

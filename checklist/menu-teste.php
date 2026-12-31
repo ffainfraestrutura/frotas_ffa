@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -437,9 +437,9 @@ $hoje = date('Y-m-d');
 
                                     <a class='nav-link' href='./gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>-->
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorio.php' target='_blank'>Relatório de Vistoria por Placa</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/checklist/gerarrelatorioperiodo.php' target='_blank'>Relatório de Vistoria por Período</a>
 
                                     <a class='nav-link' href='./vistoriadorpendentes.php'>Relatórios Pendentes de Assinatura</a>
                                 </nav>
@@ -630,9 +630,9 @@ $hoje = date('Y-m-d');
 
                                     <a class='nav-link' href='./gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>-->
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
                                 </nav>
                             </div>
 
@@ -769,9 +769,9 @@ $hoje = date('Y-m-d');
 
                                     <a class='nav-link' href='./gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>-->
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
                                 </nav>
                             </div>
 
@@ -987,9 +987,9 @@ $hoje = date('Y-m-d');
 
                                     <a class='nav-link' href='./gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>--> 
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gerarrelatorio.php'>Relatório de Vistoria por Placa</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
                                 </nav>
                             </div>
 
@@ -1064,9 +1064,9 @@ $hoje = date('Y-m-d');
 
                                     <a class='nav-link' href='./vistoriadorpendentes.php'>Relatórios Pendentes de Assinatura</a>-->
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/gerarrelatorioperiodo.php'>Relatório de Vistoria por Período</a>
 
-                                    <a class='nav-link' href='https://ffa.painel-telecom.com:4545/frotas/vistoriadorpendentes.php'>Relatórios Pendentes de Assinatura</a>
+                                    <a class='nav-link' href='https://ffa.frotas.painel-telecom.com/vistoriadorpendentes.php'>Relatórios Pendentes de Assinatura</a>
                                 </nav>
                             </div>";
 

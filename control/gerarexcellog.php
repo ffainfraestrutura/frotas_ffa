@@ -15,7 +15,7 @@ function escaparCelulaLog($valor)
 {
     $valor = (string) $valor;
     if (!preg_match('//u', $valor)) {
-        $valor = utf8_encode($valor);
+        $valor = ($valor);
     }
     return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
 }
@@ -30,8 +30,7 @@ $filtros = array(
     'tipo' => valorPostLog('tipo')
 );
 
-$sql = montarConsultaRelatorioLog($filtros);
-$resultado = mysql_query($sql);
+$resultado = montarConsultaRelatorioLog($conexao, $filtros);
 
 if ($resultado === false) {
     ob_end_clean();
@@ -55,7 +54,7 @@ foreach ($colunas as $coluna) {
 }
 $html .= '</tr></thead><tbody>';
 
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
     $html .= '<tr>';
     $html .= '<td style="mso-number-format:\'\\@\';">' . escaparCelulaLog($row[3]) . '</td>';
     $html .= '<td>' . escaparCelulaLog($row[6]) . '</td>';

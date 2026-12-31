@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '2'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -80,10 +80,10 @@ header("Content-type: text/html; charset=utf-8");
 
             <?php
            //seleciona tecnicos dos supervisores subordinados ao coordenador da sessão
-            $sql ="SELECT DISTINCT (a.matricula), b.nome FROM bdfrota.tbtecnico a, bdaniel.tbfuncionario b,bdfrota.tbsupervisor c, bdfrota.tbcoord d  where a.matricula = b.matricula and a.matriculasup=c.matricula and c.idtbcoordenador = d.idtbcoordenador and d.matricula='$matricula'";
+            $sql ="SELECT DISTINCT (a.matricula), b.nome FROM bdfrota.tbtecnico a, bdcorp.tbfuncionario b,bdcorp.tbsupervisor c, bdcorp.tbcoord d  where a.matricula = b.matricula and a.matriculasup=c.matricula and c.idtbcoordenador = d.idtbcoordenador and d.matricula='$matricula'";
             
-            $resultado = mysql_query($sql) or die(mysql_error());
-            while($row = mysql_fetch_array($resultado)){
+            $resultado = app_query($sql) or die(app_db_error());
+            while($row = app_fetch_array($resultado)){
                 $matriculatec=$row[0];
                 $nometec = $row[1];
 
@@ -124,14 +124,14 @@ header("Content-type: text/html; charset=utf-8");
 
       $sql = "SELECT DISTINCT(tipoveiculo) FROM bdfrota.tbconsumocombustivel";
 
-      /*filtra por claro $sql = "SELECT DISTINCT (nome)  FROM bdaniel.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%coordenador%' ORDER BY nome";*/
+      /*filtra por claro $sql = "SELECT DISTINCT (nome)  FROM bdcorp.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%coordenador%' ORDER BY nome";*/
 
-      $resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
               $tipoveiculo= $row[0];
 
         print"<option value='$tipoveiculo' selected>$tipoveiculo</option>";
-      while($row = mysql_fetch_array($resultado)){
+      while($row = app_fetch_array($resultado)){
         $tipoveiculo= $row[0];
 
         print"<option value='$tipoveiculo'>$tipoveiculo</option>";
@@ -151,9 +151,9 @@ $row = mysql_fetch_array($resultado);
 <?php
 if ($origem <> '') {
 
-$sql = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $nometec = $row[0];
 
 echo "Nome Técnico = $nometec <br> Origem = $origem <br> Destino 1 = $destino <br> Destino 2 = $volta <br><br> ";
@@ -191,14 +191,14 @@ $tempo2=$time2/60;
 $km = $km1 + $km2;
 
 $sql = "SELECT tipocombustivel, consumo_litro FROM bdfrota.tbconsumocombustivel where tipoveiculo = '$tipoveiculof'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $tipocomb = $row[0];
 $consumo_litro = $row[1];
 
 $sql = "SELECT valorcomb FROM bdfrota.tbvalorcombustivel where tipo = '$tipocomb' and cidade = 'RIO DE JANEIRO'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $valorcomb = $row[0];
 
 $litros = round($km / $consumo_litro, 2);

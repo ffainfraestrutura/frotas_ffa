@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -38,12 +38,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $sql = "SELECT kmsedit, posneg FROM bdfrota.tbkmdiarioedit where matricula = '$mattec' and dataedit = '$datadia'";
         
-    $resultado = mysql_query($sql) or die (mysql_error()); 
-    if (mysql_num_rows($resultado)<=0){
+    $resultado = app_query($sql) or die (app_db_error()); 
+    if (app_num_rows($resultado)<=0){
 
         $sql = "INSERT INTO bdfrota.tbkmdiarioedit (matricula, dataedit, kmsedit, posneg, matop, datamud, motivo) VALUES ('$mattec', '$datadia', '$numericInput', '$decisaocol', '$matop', '$dataagora', '$justificativacol')";
         //echo "$sql";
-        $resultado = mysql_query($sql) or die (mysql_error()); 
+        $resultado = app_query($sql) or die (app_db_error()); 
         $valor = $numericInput;
         if ($decisaocol == 1) {
                 $sinal = '-';
@@ -54,15 +54,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
          $sql = "UPDATE bdfrota.tbkmrodadosdia  SET kmsrodados = kmsrodados $sinal $valor where matricula = '$mattec' and dia = '$datadia'";
         
         //echo "$sql";
-        $resultado = mysql_query($sql) or die (mysql_error()); 
+        $resultado = app_query($sql) or die (app_db_error()); 
 
         $sql = "UPDATE bdfrota.tbsaldo SET kmosatual = kmosatual $sinal $valor where matricula = '$mattec' and data = '$datauseg'";
         
         //echo "$sql";
-        $resultado = mysql_query($sql) or die (mysql_error()); 
+        $resultado = app_query($sql) or die (app_db_error()); 
     } else {
 
-        $row = mysql_fetch_array($resultado);
+        $row = app_fetch_array($resultado);
         $kmsedit = $row[0];
         $posneg = $row[1];
         if ($posneg == 1) {
@@ -75,12 +75,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
            $sql = "UPDATE bdfrota.tbkmrodadosdia  SET kmsrodados = kmsrodados $sinal $kmsedit where matricula = '$mattec' and dia = '$datadia'";
         
         //echo "$sql";
-        $resultado = mysql_query($sql) or die (mysql_error());   
+        $resultado = app_query($sql) or die (app_db_error());   
 
         $sql = "UPDATE bdfrota.tbsaldo SET kmosatual = kmosatual $sinal $valor where matricula = '$mattec' and data = '$datauseg'";
         
         //echo "$sql";
-        $resultado = mysql_query($sql) or die (mysql_error()); 
+        $resultado = app_query($sql) or die (app_db_error()); 
 
         $valor = $numericInput;
         if ($decisaocol == 1) {
@@ -92,17 +92,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
          $sql = "UPDATE bdfrota.tbkmrodadosdia  SET kmsrodados = kmsrodados $sinal $valor where matricula = '$mattec' and dia = '$datadia'";
         
         //echo "$sql";
-        $resultado = mysql_query($sql) or die (mysql_error()); 
+        $resultado = app_query($sql) or die (app_db_error()); 
 
         $sql = "UPDATE bdfrota.tbsaldo SET kmosatual = kmosatual $sinal $valor where matricula = '$mattec' and data = '$datauseg'";
         
         //echo "$sql";
-        $resultado = mysql_query($sql) or die (mysql_error()); 
+        $resultado = app_query($sql) or die (app_db_error()); 
 
         $sql = "UPDATE bdfrota.tbkmdiarioedit SET motivo = '$justificativacol', kmsedit = $numericInput, posneg = '$decisaocol', matop = '$matop' where matricula = '$mattec' and dataedit = '$datadia'";
         
         //echo "$sql <br>";
-        $resultado = mysql_query($sql) or die (mysql_error()); 
+        $resultado = app_query($sql) or die (app_db_error()); 
 
     }
 

@@ -2,7 +2,7 @@
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 header("Content-Type: text/html; charset=utf-8");
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include_once "./controleacesso.php";
 include_once "../conecta.php";
 include_once "../func/log.php";
@@ -14,7 +14,7 @@ $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve                                            <form action='control/aprovarcota.php' method='post'>
                                                 <button class='btn btn-outline-danger' 
                                                         style='margin-bottom: -100px !important;'
@@ -31,27 +31,27 @@ $_SESSION['usuario'] = $usuariof;
 $_SESSION['filial'] = $filial;
 
 if ($filtroCoodenador_matricula) {
-    $filtroCoodenador_matricula = mysqli_real_escape_string($conn, $filtroCoodenador_matricula);
+    $filtroCoodenador_matricula = app_escape_string($conn, $filtroCoodenador_matricula);
     $whereCoordenador = "WHERE tc.matricula = '$filtroCoodenador_matricula'";
 } else {
     $whereCoordenador = "";
 }
 
-$matricula = mysqli_real_escape_string($conn, $matricula);
+$matricula = app_escape_string($conn, $matricula);
 
 $sql_coordenadores = "
                     SELECT 
                         tc.matricula, tf.nome
                     FROM
-                        bdfrota.tbcoord tc
+                        bdcorp.tbcoord tc
                             JOIN
-                        bdaniel.tbfuncionario tf ON tc.matricula = tf.matricula
+                        bdcorp.tbfuncionario tf ON tc.matricula = tf.matricula
                     ORDER BY tf.nome
                     ";
 
-$result_coordenadores = mysqli_query($conn, $sql_coordenadores);
+$result_coordenadores = app_query($conn, $sql_coordenadores);
 
-$coordenadores = mysqli_fetch_all($result_coordenadores, MYSQLI_ASSOC);
+$coordenadores = app_fetch_all($result_coordenadores, PDO::FETCH_ASSOC);
 
 
 $sql_registros = "SELECT 
@@ -72,19 +72,19 @@ FROM
             AND am.placa = mh.placa
         JOIN bdfrota.tbveiculo tv 
             ON mh.placa = tv.placa
-        LEFT JOIN bdaniel.tbfuncionario tf 
+        LEFT JOIN bdcorp.tbfuncionario tf 
             ON tf.matricula = tv.matcond
-        LEFT JOIN bdfrota.tbusuario tu 
+        LEFT JOIN bdcorp.tbusuario tu 
             ON tu.matricula = tf.matricula
-        LEFT JOIN bdfrota.tbsupervisor ts 
+        LEFT JOIN bdcorp.tbsupervisor ts 
             ON tu.idtbsupervisor = ts.idtbsupervisor
-        LEFT JOIN bdfrota.tbcoord tc 
+        LEFT JOIN bdcorp.tbcoord tc 
             ON ts.idtbcoordenador = tc.idtbcoordenador
         $whereCoordenador
 ORDER BY mh.previsao_manutencao ASC";
 
-$result_registros = mysqli_query($conn, $sql_registros);
-$registros = mysqli_fetch_all($result_registros, MYSQLI_ASSOC);
+$result_registros = app_query($conn, $sql_registros);
+$registros = app_fetch_all($result_registros, PDO::FETCH_ASSOC);
 $hojeObj = new DateTime();
 ?>
 <!DOCTYPE html>

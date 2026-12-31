@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 date_default_timezone_set('America/Sao_Paulo');
 header('Content-type: text/html; charset=ISO-8859-1');
 include_once"../../func/log.php";
@@ -8,17 +10,17 @@ $hoje= date('Y-m-d H:i:s');
 
 $placa = strtoupper($_POST['placa']);
 $uf = $_POST['uf'];
-$aplicacaofrota = utf8_decode($_POST['aplicacaofrota']);
+$aplicacaofrota = app_utf8_to_latin1($_POST['aplicacaofrota']);
 $marca = $_POST['marca'];
 $modelo = $_POST['modelo'];
-$versao = utf8_decode($_POST['versao']);
-$categoria =  utf8_decode($_POST['categoria']);
-$tipoveic =  utf8_decode($_POST['tipoveic']);
-$cor =  utf8_decode($_POST['cor']);
+$versao = app_utf8_to_latin1($_POST['versao']);
+$categoria =  app_utf8_to_latin1($_POST['categoria']);
+$tipoveic =  app_utf8_to_latin1($_POST['tipoveic']);
+$cor =  app_utf8_to_latin1($_POST['cor']);
 $zerokm = $_POST['zerokm'];
 $anofabric = $_POST['anofabric'];
 $anomodelo = $_POST['anomodelo'];
-$statusvel = utf8_decode($_POST['statusvel']);
+$statusvel = app_utf8_to_latin1($_POST['statusvel']);
 $tipovel = $_POST['tipovel'];
 $situacao = $_POST['situacao'];
 $hodometroinicial = $_POST['hodometroinicial'];
@@ -32,7 +34,7 @@ $velmax = $_POST['velmax'];
 $renavam = $_POST['renavam'];
 $chassi = $_POST['chassi'];
 $nummotor = $_POST['nummotor'];
-$combustivel = utf8_decode($_POST['combustivel']);
+$combustivel = app_utf8_to_latin1($_POST['combustivel']);
 $tanque = $_POST['tanque'];
 $motorizacao = $_POST['motorizacao'];
 $nportas = $_POST['nportas'];
@@ -47,38 +49,39 @@ $gps = $_POST['gps'];
 $tagpedagio = $_POST['tagpedagio'];
 $airbag = $_POST['airbag'];
 $rack = $_POST['rack'];
-$oficina= utf8_decode($_POST['oficina']);
+$oficina= app_utf8_to_latin1($_POST['oficina']);
 $ncontloc = $_POST['ncontloc'];
 
 $doccrlv = $_POST['doccrlv'];
 $dtdisponivelloc = $_POST['dtdisponivelloc'];
 
-$gpsemp = utf8_decode($_POST['gpsemp']);
+$gpsemp = app_utf8_to_latin1($_POST['gpsemp']);
 $status = $_POST['status'];
 $hodometro = $_POST['hodometro'];
-$tipoposse =  utf8_decode($_POST['tipoposse']);
+$tipoposse =  app_utf8_to_latin1($_POST['tipoposse']);
 $locador = $_POST['locador'];
 $matr_autor = $_POST['matr_autor'];
 $dtdevolucaoloc = $_POST['dtdevolucaoloc'];
 
 $blindagem = $_POST['blindagem'];
 $valaquisicao = $_POST['valaquisicao'];
-$obsveiculo = utf8_decode($_POST['obsveiculo']);
+$obsveiculo = app_utf8_to_latin1($_POST['obsveiculo']);
 
-$baseffa = $_POST['baseffa']; //cnpj baseffa
-$basegestao = $_POST['basegestao']; 
-$centrocusto = $_POST['centrocusto'];
+$baseffa = $_POST['baseffa'] ?? null; //cnpj baseffa
+$basegestao = $_POST['basegestao'] ?? null;
+$centrocusto = $_POST['centrocusto'] ?? null;
+$unidade = $_POST['unidade'] ?? '';
 
 
-$dtmovimentacao = $datamovimentacao." ".$horamovimentacao;
+$dtmovimentacao = trim($datamovimentacao) === '' ? '' : trim($datamovimentacao) . ' ' . (trim($horamovimentacao) === '' ? '00:00:00' : trim($horamovimentacao));
 
 
 //$dtmovimentacao = $hoje;
 
 //tratando valores
-$valaquisicao = explode(" ", $valaquisicao);
-$valaquisicao = str_replace(".", " ", $valaquisicao[1]);
-$valaquisicao = str_replace(",", ".", $valaquisicao);
+$valaquisicao = explode(" ", $valaquisicao ?? '');
+$valaquisicao = str_replace(".", " ", $valaquisicao[1] ?? '');
+$valaquisicao = str_replace(",", ".", $valaquisicao ?? '');
 
 if(strpos($placa, "-") !== false){
   $placa = str_replace("-", "", $placa);
@@ -96,11 +99,12 @@ if($statusvel == '5' || $statusvel== '18') {
 
 //fazer upload dos documentos
 /*upload crlv*/
-$_UP['pasta'] = '../docs/';
+$_UP['pasta'] = '../../docs/';
 $crvl1= $_FILES['crlv']['name'];
 
 if(!empty($crvl1)){
-	$extensao = strtolower(end(explode('.', $_FILES['crlv']['name'])));
+	$partes = explode('.', $_FILES['crlv']['name']);
+	$extensao = strtolower(end($partes));
 	$crvl='CRLV-'.$placa.".".$extensao;
 	 
 	move_uploaded_file($_FILES['crlv']['tmp_name'], $_UP['pasta'] . $crvl);
@@ -111,7 +115,8 @@ if(!empty($crvl1)){
 //upload crv
 $crv1 =  $_FILES['crv']['name'];
 if(!empty($crv1)){
-	$extensao = strtolower(end(explode('.', $_FILES['crv']['name'])));
+	$partes = explode('.', $_FILES['crv']['name']);
+	$extensao = strtolower(end($partes));
 	$crv='CRV-'.$placa.".".$extensao;
 	$crvc = $_UP['pasta'] . $crv;
 	 
@@ -122,7 +127,8 @@ if(!empty($crv1)){
 //upload ipva
 $ipva1 = $_FILES['ipva']['name'];
 if(!empty($ipva1)){
-	$extensao = strtolower(end(explode('.', $_FILES['ipva']['name'])));
+	$partes = explode('.', $_FILES['ipva']['name']);
+	$extensao = strtolower(end($partes));
 	$ipva='IPVA-'.$placa.".".$extensao;
 	$ipvac = $_UP['pasta'] . $ipva;
 	 
@@ -142,37 +148,37 @@ if(!empty($ipva1)){
 }*/
 
 $sql2 = "SELECT * FROM bdfrota.tbveiculo WHERE placa = '$placa';";
-$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-$row2 = mysqli_num_rows($resultado2);
+$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+$row2 = app_num_rows($resultado2);
 
 if($row2 <= 0){
-	$sql1 = "INSERT INTO bdfrota.tbveiculo (placa, uf, aplicacao, marca, modelo, versao, categoria, tipo, cor, zerokm, anofabr, anomodelo, velocmax, renavam, chassi, nummotor, combustivel, tanque, motorizacao, nportas, npassageiros, calibragem, aro, qtdpneus, qtdestepe, qtdeixos, gnv, gps,tagpedagio, status, hodometro, tipoposse, idlocador, statusvel, tipovel, situacao, hodometroinicial, datamovimentacao, matcond, dtentrega, dtdevolucao, gpsemp, doccrlv, airbag, rack, blindagem, oficina,ncontloc, dtdisponivelloc, dtdevolucaoloc, valaquisicao, obsveiculo, baseffa, unidade, basegestao, ccusto) VALUES ('$placa', '$uf', '$aplicacaofrota', '$marca', '$modelo', '$versao', '$categoria', '$tipoveic', '$cor', '$zerokm', '$anofabric', '$anomodelo', '$velmax', '$renavam', '$chassi', '$nummotor', '$combustivel', '$tanque', '$motorizacao', '$nportas', '$npassageiros', '$calibragem', '$aro', '$qtdpneus', '$qtdestepes', '$qtdeixos', '$gnv', '$gps', '$tagpedagio', '$status', '$hodometro', '$tipoposse', '$locador', '$statusvel', '$tipovel', '$situacao', '$hodometroinicial', '$dtmovimentacao', '$matcond', '$dtentrega', '$dtdevolucao', '$gpsemp', '$doccrlv', '$airbag', '$rack', '$blindagem', '$oficina', '$ncontloc', '$dtdisponivelloc', '$dtdevolucaoloc', '$valaquisicao', '$obsveiculo', '$baseffa', '$unidade', '$basegestao', '$centrocusto')";
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$sql1 = "INSERT INTO bdfrota.tbveiculo (placa, uf, aplicacao, marca, modelo, versao, categoria, tipo, cor, zerokm, anofabr, anomodelo, velocmax, renavam, chassi, nummotor, combustivel, tanque, motorizacao, nportas, npassageiros, calibragem, aro, qtdpneus, qtdestepe, qtdeixos, gnv, gps,tagpedagio, status, hodometro, tipoposse, idlocador, statusvel, tipovel, situacao, hodometroinicial, datamovimentacao, matcond, dtentrega, dtdevolucao, gpsemp, doccrlv, airbag, rack, blindagem, oficina,ncontloc, dtdisponivelloc, dtdevolucaoloc, valaquisicao, obsveiculo, baseffa, unidade, basegestao, ccusto, visivel) VALUES ('$placa', '$uf', '$aplicacaofrota', '$marca', '$modelo', '$versao', '$categoria', '$tipoveic', '$cor', '$zerokm', '$anofabric', '$anomodelo', '$velmax', '$renavam', '$chassi', '$nummotor', '$combustivel', '$tanque', '$motorizacao', '$nportas', '$npassageiros', '$calibragem', '$aro', '$qtdpneus', '$qtdestepes', '$qtdeixos', '$gnv', '$gps', '$tagpedagio', '$status', '$hodometro', '$tipoposse', '$locador', '$statusvel', '$tipovel', '$situacao', '$hodometroinicial', NULLIF('$dtmovimentacao', ''), '$matcond', NULLIF('$dtentrega', ''), NULLIF('$dtdevolucao', ''), '$gpsemp', '$doccrlv', '$airbag', '$rack', '$blindagem', '$oficina', '$ncontloc', NULLIF('$dtdisponivelloc', ''), NULLIF('$dtdevolucaoloc', ''), '$valaquisicao', '$obsveiculo', '$baseffa', '$unidade', '$basegestao', '$centrocusto', 1)";
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	/*$sql3 = "INSERT INTO bdfrota.tbveicdocs(placa, crlv, crv, cert_ipva) VALUES ('".$placa."', '".$crlvc."', '".$crvc."', '".$ipvac."'); ";
 
-		$resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));*/
+		$resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));*/
 
 	if($matcond != ''){
-		$sql3="SELECT nome, codempresa, codfilial, ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matcond' ";
-		$resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-		$row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+		$sql3="SELECT nome, codempresa, codfilial, ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matcond' ";
+		$resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+		$row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
 			$nomecond = $row3['nome'];
 			$codempresa = $row3['codempresa'];
 			$codfilial = $row3['codfilial'];
 			$ccustofunc = $row3['ccusto'];
 
-		$sql3a="SELECT Estado, nome FROM bdaniel.tbfilial WHERE codempresa ='$codempresa' AND codfilial='$codfilial' ";
-		$resultado3a = mysqli_query($conexao, $sql3a) or die(mysqli_error($conexao));
-		$row3a = mysqli_fetch_array($resultado3a, MYSQLI_BOTH);
+		$sql3a="SELECT Estado, nome FROM bdcorp.tbfilial WHERE codempresa ='$codempresa' AND codfilial='$codfilial' ";
+		$resultado3a = app_query($conexao, $sql3a) or die(app_db_error($conexao));
+		$row3a = app_fetch_array($resultado3a, PDO::FETCH_BOTH);
 			$estado = $row3['Estado'];
 			$nomefilial = $row3['nome'];
 
 		$sql3b = "UPDATE bdfrota.tbveiculo SET unidade='$estado', ccusto='$ccustofunc' WHERE placa='$placa' ";
-		$resultado3b = mysqli_query($conexao, $sql3b) or die(mysqli_error($conexao));
+		$resultado3b = app_query($conexao, $sql3b) or die(app_db_error($conexao));
 
 		$sql4 = "INSERT INTO bdfrota.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc) VALUES ('$nomecond', '$matcond','1','$placa', '$hoje');";//$dtmovimentacao
-		$resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
+		$resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
 	}
 
 		//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
@@ -181,11 +187,11 @@ if($row2 <= 0){
 		$logresult = enviarlognovo($hoje, $acao, '', $matr_autor, $tipo, $placa);
 		//print "$hoje, $acao, $matricula, $matr_autor, $tipo, $placa";
 
-	echo utf8_decode("<script language='javascript' type='text/javascript'> window.alert ('Veículo cadastrado com sucesso.');window.location=\"../listagemveiculos.php\"	</script>");
+	echo app_utf8_to_latin1("<script language='javascript' type='text/javascript'> window.alert ('Veículo cadastrado com sucesso.');window.location=\"../listagemveiculos.php\"	</script>");
 } else {
-	echo utf8_decode("<script language='javascript' type='text/javascript'> window.alert('Veículo já cadastrado.');window.location=\"../listagemveiculos.php\"	</script>");	
+	echo app_utf8_to_latin1("<script language='javascript' type='text/javascript'> window.alert('Veículo já cadastrado.');window.location=\"../listagemveiculos.php\"	</script>");	
 }
 
-mysqli_close($conexao);
+app_db_close($conexao);
 
 ?>

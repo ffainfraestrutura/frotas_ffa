@@ -6,7 +6,7 @@ include_once "./controleacesso.php";
 include_once "../conecta.php";
 include_once "../func/log.php";
 
-$matricula = mysqli_real_escape_string($conn, $matricula);
+$matricula = app_escape_string($conn, $matricula);
 
 // Função de saldo
 function buscarSaldoCartao($unidade, $placa)
@@ -59,16 +59,16 @@ function buscarSaldoCartao($unidade, $placa)
 }
 
 // Buscar saldo gerente
-list($saldoGerente) = mysqli_fetch_row(mysqli_query($conn, "
-    SELECT valor FROM bdfrota.tbcoord WHERE matricula = '$matricula'
+list($saldoGerente) = app_fetch_row(app_query($conn, "
+    SELECT valor FROM bdcorp.tbcoord WHERE matricula = '$matricula'
 "));
 
 // Consulta principal
 $sql = "
 WITH supervisor AS (
     SELECT ts.idtbsupervisor AS id, ts.matricula, ts.totcotaextra AS cotaextra, 'supervisor' AS hierarquia
-    FROM bdfrota.tbsupervisor ts
-    JOIN bdfrota.tbcoord c ON ts.idtbcoordenador = c.idtbcoordenador
+    FROM bdcorp.tbsupervisor ts
+    JOIN bdcorp.tbcoord c ON ts.idtbcoordenador = c.idtbcoordenador
     WHERE c.matricula = '$matricula'
 ),
 ultimo_saldo AS (
@@ -80,7 +80,7 @@ ultimo_saldo AS (
 ),
 tecnico AS (
     SELECT tt.id_usuario AS id, tt.matricula, us.totalextra AS cotaextra, 'tecnico' AS hierarquia
-    FROM bdfrota.tbusuario tt
+    FROM bdcorp.tbusuario tt
     JOIN supervisor s ON s.id = tt.idtbsupervisor
     JOIN ultimo_saldo us ON us.matricula = tt.matricula
 )
@@ -90,15 +90,15 @@ FROM (
     UNION ALL
     SELECT * FROM tecnico
 ) tbf
-JOIN bdaniel.tbfuncionario tf ON tf.matricula = tbf.matricula
+JOIN bdcorp.tbfuncionario tf ON tf.matricula = tbf.matricula
 JOIN bdfrota.tbveiculo tv ON tf.matricula = tv.matcond
 WHERE tf.status = 'ATIVO';    
 ";
 
-$result = mysqli_query($conn, $sql);
+$result = app_query($conn, $sql);
 
 $dados = [ 'supervisor' => [], 'tecnico' => []];
-while ($row = mysqli_fetch_assoc($result)) {
+while ($row = app_fetch_assoc($result)) {
     $dados[$row['hierarquia']][] = $row;
 }
 ?>

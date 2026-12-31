@@ -90,9 +90,9 @@ header("Content-type: text/html; charset=utf-8");
       
       /*$sql = "SELECT DISTINCT idtbvistoria, datavistoria, placa, assinadocond, idnextfleet FROM bdfrota.tbvistoria WHERE placa='$placa' AND placa<>'' AND placa<>'ABC1234' AND (idtbvistoria<2995 or  idtbvistoria>3015) AND idtbvistoria NOT IN (3028, 3031, 3032, 4719, 4718)";*/
 
-      $resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+      $resultado = app_query($con, $sql) or die(app_db_error($con));
     
-      while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+      while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
         $nomec= $row['nome'];        
 
         $matriculac=$row['matricula'];
@@ -179,8 +179,8 @@ header("Content-type: text/html; charset=utf-8");
 
         //retornando tipo de vistoria
         $sql1="SELECT tipo FROM bdfrota.tbatipovist WHERE idtbatipovist='$tipo' ";
-        $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-        $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+        $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
+        $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
           $tipo= $row1['tipo'];
 
         //tratando relatorio assinado
@@ -249,8 +249,8 @@ header("Content-type: text/html; charset=utf-8");
 
         //retornando status do veículo
         $sql2="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusveic' ";
-        $resultado2 = mysqli_query($con, $sql2) or die(mysqli_error($con));
-        $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+        $resultado2 = app_query($con, $sql2) or die(app_db_error($con));
+        $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
           $statusveic= $row2['status'];
 
         /*tratando o nivel do tanque

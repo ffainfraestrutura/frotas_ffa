@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -122,7 +122,7 @@ if ($detcota == 'sim') {
 $sql = "SELECT subconsulta.matricula, subconsulta.placa, SUM(kmtotal) as soma_kmtotal
 FROM (
   SELECT a.matricula, a.placa, DATE(a.data) as dia, ROUND(MAX(a.kmtotal) - MIN(a.kmtotal), 2) as kmtotal
-  FROM bdfrota.tbrelatoriogpsmovind a, bdfrota.tbusuario b
+  FROM bdfrota.tbrelatoriogpsmovind a, bdcorp.tbusuario b
   WHERE a.matricula = b.matricula
     AND b.matricula = '$mattec'
     AND a.data > '$diai 00:00:00'
@@ -133,15 +133,15 @@ GROUP BY subconsulta.matricula, subconsulta.placa";
 
 } else {
 
-$sqls = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
-    $resultados = mysql_query($sqls) or die (mysql_error());
-    $rows = mysql_fetch_array($resultados);
+$sqls = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
+    $resultados = app_query($sqls) or die (app_db_error());
+    $rows = app_fetch_array($resultados);
     $idtbsupervisor = $rows[0];
 
     $sql = "SELECT subconsulta.matricula, subconsulta.placa, SUM(kmtotal) as soma_kmtotal
 FROM (
   SELECT a.matricula, a.placa, DATE(a.data) as dia, ROUND(MAX(a.kmtotal) - MIN(a.kmtotal), 2) as kmtotal
-  FROM bdfrota.tbrelatoriogpsmovind a, bdfrota.tbusuario b
+  FROM bdfrota.tbrelatoriogpsmovind a, bdcorp.tbusuario b
   WHERE a.matricula = b.matricula
     AND b.idtbsupervisor = '$idtbsupervisor'
     AND a.data > '$diai 00:00:00'
@@ -155,8 +155,8 @@ GROUP BY subconsulta.matricula, subconsulta.placa";
     
 
 
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while ($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while ($row = app_fetch_array($resultado)){
 
         $matriculaf = $row[0];
         $placa = $row[1];
@@ -164,9 +164,9 @@ GROUP BY subconsulta.matricula, subconsulta.placa";
 
         if ($kmtotal < 1000.00) {
             
-        $sql2 = "SELECT nome, codempresa FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome, codempresa FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nome = $row2[0];
         if ($row2[1] == '2') {
             $filial = 'SP';

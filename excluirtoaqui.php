@@ -1,13 +1,13 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '1' or $perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -22,10 +22,10 @@ $data = date('Y-m-d');
 include"conecta.php";
 include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -114,21 +114,21 @@ function moeda(a, e, r, t) {
         
         <h1 class="h1 pt-2 pb-2"> Aprovação de Cota <?php
             
-            $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matricula'";
+            $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matricula'";
 
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    $row = mysql_fetch_array($resultado);
+                    $resultado = app_query($sql) or die (app_db_error());
+                    $row = app_fetch_array($resultado);
                     $idtbsupervisor = $row[0];
 
             if ($idtbsupervisor == '') {
                 echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
             }
 
-            $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula in (SELECT matricula FROM bdfrota.tbusuario where idtbsupervisor = '$idtbsupervisor') and dataac >= '$data 00:00:00'";
-            $resultado = mysql_query($sql) or die (mysql_error());
+            $sql = "SELECT * FROM bdfrota.tbcotaextraindevida where matricula in (SELECT matricula FROM bdcorp.tbusuario where idtbsupervisor = '$idtbsupervisor') and dataac >= '$data 00:00:00'";
+            $resultado = app_query($sql) or die (app_db_error());
 
-            $row = mysql_fetch_array($resultado);
-            if (mysql_num_rows($resultado)>=1)
+            $row = app_fetch_array($resultado);
+            if (app_num_rows($resultado)>=1)
             {
                 print"<a href='./cotasdescontosup.php' style='text-decoration: none;'>
                 <img src='./src/images/email.svg' alt='Ícone de e-mail' class='mb-2 ms-2' style='height: 2em; vertical-align: middle;'>
@@ -161,20 +161,20 @@ function moeda(a, e, r, t) {
 
                     
                       
-                    $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
+                    $sql = "SELECT a.matricula, b.nome, b.codempresa FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
 
                         $sql2 = "SELECT motivo, obs, hora, endereco, idtbtoaqui FROM bdfrota.tbtoaqui where matricula = '$matriculatec' and aceite = 0 order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
+                        $resultado2 = app_query($sql2) or die (app_db_error());
 
                         
-                        if (mysql_num_rows($resultado2)>=1) {
-                            $row2 = mysql_fetch_array($resultado2);
+                        if (app_num_rows($resultado2)>=1) {
+                            $row2 = app_fetch_array($resultado2);
                             $motivo = $row2[0];
                         $obs = $row2[1];
                         $hora = $row2[2];

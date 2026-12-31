@@ -4,7 +4,7 @@ date_default_timezone_set('America/Sao_Paulo');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_set_cookie_params(3600);
-    session_start();
+    require_once __DIR__ . '/../config/session.php';
 }
 
 $nome1 = $_SESSION['nome'];
@@ -13,7 +13,7 @@ $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo = $_SESSION['tipo'];
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
     exit;
 } elseif ($perfil != '4') {
@@ -30,7 +30,7 @@ $_SESSION['tipo'] = $tipo;
 $matricula = isset($_POST['matricula']) ? $_POST['matricula'] : '';
 
 include_once __DIR__ . '/../conecta2.php';
-mysqli_set_charset($conexao, 'utf8mb4');
+app_db_set_charset($conexao, 'utf8mb4');
 header('Content-type: text/html; charset=utf-8');
 
 function formularioEscapar($valor)
@@ -60,15 +60,15 @@ function formularioBuscar($conexao, $id)
                    servico_executado, valor_total, autorizado_por, autorizado_matricula,
                    endereco, criado_em, atualizado_em
             FROM bdfrota.tbconsertopneu WHERE id = ?';
-    $stmt = mysqli_prepare($conexao, $sql);
+    $stmt = app_prepare($conexao, $sql);
     if (!$stmt) {
         return null;
     }
-    mysqli_stmt_bind_param($stmt, 'i', $id);
-    mysqli_stmt_execute($stmt);
-    $resultado = mysqli_stmt_get_result($stmt);
-    $registro = mysqli_fetch_assoc($resultado);
-    mysqli_stmt_close($stmt);
+    app_stmt_bind_param($stmt, 'i', $id);
+    app_stmt_execute($stmt);
+    $resultado = app_stmt_get_result($stmt);
+    $registro = app_fetch_assoc($resultado);
+    app_stmt_close($stmt);
 
     return $registro ?: null;
 }

@@ -3,7 +3,7 @@
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 ini_set('display_errors', 0);
 
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 // Limpa qualquer output anterior
 ob_start();
@@ -52,10 +52,10 @@ if ($tabelaSemBanco == 'tbosrotalatlong') {
 
 // Capturar snapshot antes da atualização
 $sqlAntes = "SELECT * FROM bdfrota.$tabelaSemBanco WHERE $campoId = '$id' LIMIT 1";
-$resAntes = mysql_query($sqlAntes);
-$rowAntes = $resAntes ? mysql_fetch_assoc($resAntes) : null;
+$resAntes = app_query($sqlAntes);
+$rowAntes = $resAntes ? app_fetch_assoc($resAntes) : null;
 $dadosAntes = $rowAntes; // garantir variável usada na gravação de histórico
-$jsonAntes = $rowAntes ? mysql_real_escape_string(json_encode($rowAntes, JSON_UNESCAPED_UNICODE)) : null;
+$jsonAntes = $rowAntes ? app_escape_string(json_encode($rowAntes, JSON_UNESCAPED_UNICODE)) : null;
 
 // Tentar separar endereço completo em partes (simplificado)
 // Formato esperado: "Rua X, Bairro Y, Cidade Z" ou similar
@@ -72,14 +72,14 @@ if (count($partes) == 1) {
 }
 
 // Escapar strings para prevenir SQL injection
-$endereco = mysql_real_escape_string($endereco);
-$bairro = mysql_real_escape_string($bairro);
-$cidade = mysql_real_escape_string($cidade);
-$eta = mysql_real_escape_string($eta);
-$os = mysql_real_escape_string($os);
-$latitude = mysql_real_escape_string($latitude);
-$longitude = mysql_real_escape_string($longitude);
-$kmrota = mysql_real_escape_string($kmrota);
+$endereco = app_escape_string($endereco);
+$bairro = app_escape_string($bairro);
+$cidade = app_escape_string($cidade);
+$eta = app_escape_string($eta);
+$os = app_escape_string($os);
+$latitude = app_escape_string($latitude);
+$longitude = app_escape_string($longitude);
+$kmrota = app_escape_string($kmrota);
 
 // Montar a query de atualização
 $sql = "UPDATE bdfrota.$tabelaSemBanco SET 
@@ -92,17 +92,17 @@ $sql = "UPDATE bdfrota.$tabelaSemBanco SET
     longitude = '$longitude',
     kmrota = '$kmrota',
     processado = 0,
-    operador = '".mysql_real_escape_string($_SESSION['matricula'])."'
+    operador = '".app_escape_string($_SESSION['matricula'])."'
     WHERE $campoId = '$id'";
 
 // Logging para depuração
 error_log('[salvar_rota] SQL update: ' . $sql);
 
 // Executar a query
-$resultado = mysql_query($sql);
+$resultado = app_query($sql);
 
 if (!$resultado) {
-    error_log('[salvar_rota] Erro ao executar UPDATE: ' . mysql_error() . ' -- SQL: ' . $sql);
+    error_log('[salvar_rota] Erro ao executar UPDATE: ' . app_db_error() . ' -- SQL: ' . $sql);
 }
 
 // Verificar resultado da atualização
@@ -112,18 +112,18 @@ if ($resultado) {
     $nomeOp = $_SESSION['nome'];
     $sqlLog = "INSERT INTO bdfrota.tblog (matricula, nome, acao, data) 
                VALUES ('$matriculaOp', '$nomeOp', 'Editou rota ID: $id na tabela $tabelaSemBanco', NOW())";
-    mysql_query($sqlLog);
+    app_query($sqlLog);
     
     // Buscar snapshot depois da alteração
-    $sqlAfter = "SELECT * FROM bdfrota.$tabelaSemBanco WHERE $campoId = '".mysql_real_escape_string($id)."'";
-    $resAfter = mysql_query($sqlAfter);
-    $dadosDepois = mysql_fetch_assoc($resAfter);
+    $sqlAfter = "SELECT * FROM bdfrota.$tabelaSemBanco WHERE $campoId = '".app_escape_string($id)."'";
+    $resAfter = app_query($sqlAfter);
+    $dadosDepois = app_fetch_assoc($resAfter);
 
     // Gravar histórico na tabela tb_historico_modificacoes
-    $dadosAntesJson = mysql_real_escape_string(json_encode($dadosAntes, JSON_UNESCAPED_UNICODE));
-    $dadosDepoisJson = mysql_real_escape_string(json_encode($dadosDepois, JSON_UNESCAPED_UNICODE));
-    $ip_origem = mysql_real_escape_string($_SERVER['REMOTE_ADDR'] ?? 'N/A');
-    $observacoes = mysql_real_escape_string("Edição de rota via painel - OS: $os");
+    $dadosAntesJson = app_escape_string(json_encode($dadosAntes, JSON_UNESCAPED_UNICODE));
+    $dadosDepoisJson = app_escape_string(json_encode($dadosDepois, JSON_UNESCAPED_UNICODE));
+    $ip_origem = app_escape_string($_SERVER['REMOTE_ADDR'] ?? 'N/A');
+    $observacoes = app_escape_string("Edição de rota via painel - OS: $os");
     
     $sqlHistorico = "INSERT INTO bdfrota.tb_historico_modificacoes 
                     (tabela, registro_id, acao, matricula_autor, nome_autor, data_hora, 
@@ -132,10 +132,10 @@ if ($resultado) {
                     ('bdfrota.$tabelaSemBanco', '$id', 'UPDATE', '$matriculaOp', '$nomeOp', NOW(), 
                      '$dadosAntesJson', '$dadosDepoisJson', 'WEB', '$ip_origem', '$observacoes', 0)";
     
-    $resultHistorico = mysql_query($sqlHistorico);
+    $resultHistorico = app_query($sqlHistorico);
     
     if (!$resultHistorico) {
-        error_log('[salvar_rota] Erro ao salvar histórico: ' . mysql_error());
+        error_log('[salvar_rota] Erro ao salvar histórico: ' . app_db_error());
     }
     
     echo json_encode([
@@ -146,9 +146,9 @@ if ($resultado) {
 } else {
     echo json_encode([
         'success' => false, 
-        'message' => 'Erro ao atualizar: ' . mysql_error()
+        'message' => 'Erro ao atualizar: ' . app_db_error()
     ]);
 }
 
-mysql_close();
+app_db_close();
 ?>

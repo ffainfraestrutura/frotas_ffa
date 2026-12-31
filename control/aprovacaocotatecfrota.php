@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -60,16 +60,16 @@ if (($kmproj * 0.75) > $kmos) {
 
 
 
-$sql = "SELECT idtbsupervisor FROM bdfrota.tbusuario where matricula = '$matriculaf'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT idtbsupervisor FROM bdcorp.tbusuario where matricula = '$matriculaf'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $idtbsup = $row[0];
 
 
 
-$sql = "SELECT valor, matricula FROM bdfrota.tbsupervisor where idtbsupervisor = '$idtbsup'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT valor, matricula FROM bdcorp.tbsupervisor where idtbsupervisor = '$idtbsup'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 $saldosup = $row[0];
 $matriculasup = $row[0];
 
@@ -85,28 +85,28 @@ if ($decisao == 2) {
         } else {
 
             $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, frota = '2', tipocota = '$tipocota', dataplantao = '$dataplantao', valorinserido = $valor, frota = 2 where idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "INSERT INTO bdfrota.tbcotaextraac (matricula, matsup, valor, justificativa, data, flag, dataaceite, dir, valorinserido, kmhodometro, orcsemanal, kmproj, orcsematual, kmprojatual, kmos, gps, valordescontado, sldcartao, totalextra, cota_validade, descontar, valdesc, cotaacfrota) SELECT matricula, '$matriculasup', valor, justificativa, data, '$decisao', '$hoje', dir, valorinserido, kmhodometro, '$orcsem', '$kmprojini', '$orcsematu', '$kmproj', '$kmos', '$kmsem', '$valor_desc', '$valor_ant', '$totextra', '$cota_validade', 'desc', '$valdesc', '1' FROM bdfrota.tbpedidostec WHERE idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor, valoraplicado = valoraplicado + $valor, totalextra = totalextra + $valor where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "UPDATE bdfrota.tbsaldo SET kmproj = ROUND(( kmorcsem / orcsemanal ) * valoraplicado, 2) where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
-            $sql = "UPDATE bdfrota.tbsupervisor SET valor = valor - $valor where matricula = '$matriculasup'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $sql = "UPDATE bdcorp.tbsupervisor SET valor = valor - $valor where matricula = '$matriculasup'";
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
             $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $unidade = $row[0];
 
             if ($unidade != 'RJ' && $unidade != "" && $unidade != 'ES') {
@@ -259,27 +259,27 @@ if ($decisao == 2) {
 
         } else {
             $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, frota = '2', tipocota = '$tipocota', dataplantao = '$dataplantao', valorinserido = $valor where idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "INSERT INTO bdfrota.tbcotaextraac (matricula, matsup, valor, justificativa, data, flag, dataaceite, dir, valorinserido, kmhodometro, orcsemanal, kmproj, orcsematual, kmprojatual, kmos, gps, valordescontado, sldcartao, totalextra, cota_validade, descontar, valdesc, cotaacfrota) SELECT matricula, '$matriculasup', valor, justificativa, data, '$decisao', '$hoje', dir, valorinserido, kmhodometro, '$orcsem', '$kmprojini', '$orcsematu', '$kmproj', '$kmos', '$kmsem', '$valor_desc', '$valor_ant', '$totextra', '$cota_validade', 'desc', '$valdesc', '1' FROM bdfrota.tbpedidostec WHERE idtbpedidostec = $id";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
             $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor, valoraplicado = valoraplicado + $valor, totalextra = totalextra + $valor where idtbsaldo = '$idtbsaldo'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $resultado = app_query($sql) or die(app_db_error());
 
-            $sql = "UPDATE bdfrota.tbsupervisor SET valor = valor - $valor where matricula = '$matriculasup'";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $sql = "UPDATE bdcorp.tbsupervisor SET valor = valor - $valor where matricula = '$matriculasup'";
+            $resultado = app_query($sql) or die(app_db_error());
 
 
             $sql = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
 
 
             $sql = "SELECT unidade FROM bdfrota.tbveiculo where matcond = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $unidade = $row[0];
 
             if ($unidade != 'RJ' && $unidade != "" && $unidade != 'ES') {
@@ -424,7 +424,7 @@ if ($decisao == 2) {
 
 } else {
     $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, frota = '2', tipocota = '$tipocota', dataplantao = '$dataplantao' where idtbpedidostec = $id";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $resultado = app_query($sql) or die(app_db_error());
     $acao = 'Frota Não aceitou cota extra';
     $flag = '2';
     $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, $valor_ant, $valor);

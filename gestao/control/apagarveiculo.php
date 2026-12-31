@@ -9,7 +9,7 @@ include("../../conecta2.php");
 
 $hoje=date('Y-m-d H:i:s');
 
-$idtbveiculo = utf8_decode($_POST['idtbveiculo']);
+$idtbveiculo = app_utf8_to_latin1($_POST['idtbveiculo']);
 $escolha = $_POST['escolha'];
 $matr_autor = $_POST['matr_autor'];
 $placa = $_POST['placa'];
@@ -23,7 +23,7 @@ if($escolha == 0){
 }elseif($escolha == 1){
   $sql = "UPDATE bdfrota.tbveiculo SET visivel=0 WHERE idtbveiculo='$idtbveiculo';";
   
-  $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));  
+  $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));  
   
   $acao='Apagou registro placa';
   $tipo = 'cadastro';

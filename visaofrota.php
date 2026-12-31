@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -72,9 +72,9 @@ header("Content-type: text/html; charset=utf-8");
                     <select class="form-select" name="coordenador" id="selectcoordenador" style="width: 50%;">
                     <option value="">Escolha o supervisor</option>     
                 <?php
-                  /*$sql = "SELECT DISTINCT (nome), matricula  FROM bdaniel.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%supervisor%' OR cargo LIKE '%coordenador%';";
-                  $resultado = mysql_query($sql) or die (mysql_error());
-                  while($row = mysql_fetch_array($resultado)){ //para cada linha do banco de dados é criado um array chamado row de duas posições
+                  /*$sql = "SELECT DISTINCT (nome), matricula  FROM bdcorp.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%supervisor%' OR cargo LIKE '%coordenador%';";
+                  $resultado = app_query($sql) or die (app_db_error());
+                  while($row = app_fetch_array($resultado)){ //para cada linha do banco de dados é criado um array chamado row de duas posições
                     $nome = $row[0];
                     $matricula = $row[1]; //essa linha é o value do option
                     print"<option value='$matricula'>$nome</option>";
@@ -119,22 +119,22 @@ header("Content-type: text/html; charset=utf-8");
 
                     <?php
 
-                    /*$sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = $matricula";
+                    /*$sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = $matricula";
 
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    $row = mysql_fetch_array($resultado);
+                    $resultado = app_query($sql) or die (app_db_error());
+                    $row = app_fetch_array($resultado);
                     $idtbsupervisor = $row[0];
                       
-                    $sql = "SELECT a.matricula, b.nome FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
+                    $sql = "SELECT a.matricula, b.nome FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
 
                         $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, orcsemanal, kmproj, kmosatual, (valoraplicado - orcsemanal) as totalextra FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $saldotec = $row2[0];
                         $saldotec = str_replace(".", ",", $saldotec);
                         $idtbsaldo = $row2[1];
@@ -145,16 +145,16 @@ header("Content-type: text/html; charset=utf-8");
                         $totalextra = $row2[5];
 
                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $placa = $row2[0];
 
                         $sql2 = "SELECT justificativa, ROUND(valor,2) as valor, idtbpedidostec, data FROM bdfrota.tbpedidostec where matricula = '$matriculatec' and flag = 0";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
+                        $resultado2 = app_query($sql2) or die (app_db_error());
 
-                        if (mysql_num_rows($resultado2) > 0) {
+                        if (app_num_rows($resultado2) > 0) {
 
-                            $row2 = mysql_fetch_array($resultado2);
+                            $row2 = app_fetch_array($resultado2);
                             $justificativa = $row2[0];
                             $novoorccomp = $row2[1];
                             $novoorccomp = str_replace(".", ",", $novoorccomp);

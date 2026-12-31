@@ -1,10 +1,18 @@
-﻿<?php
+<?php
 
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 
-$nome1 = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
+if (empty($_SESSION['matricula']) || !isset($_SESSION['perfil'])) {
+    header('Location: ../../index.php');
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    exit('Envie o formulario para concluir a vistoria.');
+}
+$nome1 = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
@@ -26,20 +34,25 @@ $datacerta = str_replace("-", "", $datavistoria);
 //include_once"../../func/log.php";
 include_once"../../conecta03.php";
 
-$sql1="SELECT MAX(idtbvistoria) FROM bdfrota.tbvistoria WHERE placa='$placa'; ";
-$resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
-$row = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
-    $idtbvistoria = $row[0];
+$idtbvistoria = filter_var($_POST['idinserido'] ?? null, FILTER_VALIDATE_INT);
+if (!$idtbvistoria || $idtbvistoria < 1) {
+    http_response_code(400);
+    exit('Vistoria invalida.');
+}
+$stmtVistoria = app_query($con, 'SELECT idtbvistoria FROM bdfrota.tbvistoria WHERE idtbvistoria = ? AND placa = ?', [$idtbvistoria, $placa]);
+if (!app_fetch_array($stmtVistoria, PDO::FETCH_ASSOC)) {
+    http_response_code(404);
+    exit('Vistoria nao encontrada.');
+}
+$frontal = $traseira = $direita = $esquerda = $selfie = $extra1 = $extra2 = $extra3 = '';
 
 //DEFINIÇÕES GERAIS
 // Nome do diretório para salvar
-$dir1 = '/docs/';
-$dir1 = '/docs_old/';
+$dir1 = '/docs/checklist/';
 
 
 // Pasta onde o arquivo vai ser salvo
-$_UP['pasta'] = '../docs/';
-$_UP['pasta'] = '../docs_old/';
+$_UP['pasta'] = __DIR__ . '/../../docs/checklist/';
 
  
 // Tamanho máximo do arquivo (em Bytes)
@@ -58,7 +71,7 @@ $_UP['erros'][2] = 'O arquivo ultrapassa o limite de tamanho especifiado no HTML
 $_UP['erros'][3] = 'O upload do arquivo foi feito parcialmente';
 $_UP['erros'][4] = 'Não foi feito o upload do arquivo';
 
-if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
+if (is_uploaded_file($_FILES['frontal']['tmp_name'] ?? '')) {
 
     // Verifica se houve algum erro com o upload. Se sim, exibe a mensagem do erro
     if ($_FILES['frontal']['error'] != 0) {
@@ -69,7 +82,7 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
     // Caso script chegue a esse ponto, não houve erro com o upload e o PHP pode continuar
  
     // Faz a verificação da extensão do arquivo
-    $extensao = strtolower(end(explode('.', $_FILES['frontal']['name']))); 
+    $extensao = strtolower(pathinfo($_FILES['frontal']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         //echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     } // Faz a verificação do tamanho do arquivo
@@ -146,14 +159,14 @@ if (is_uploaded_file($_FILES['frontal']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto traseira
-if (is_uploaded_file($_FILES['traseira']['tmp_name'])) {
+if (is_uploaded_file($_FILES['traseira']['tmp_name'] ?? '')) {
  
     if ($_FILES['traseira']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['traseira']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['traseira']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['traseira']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -212,14 +225,14 @@ if (is_uploaded_file($_FILES['traseira']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto do painel
-if (is_uploaded_file($_FILES['painel']['tmp_name'])) {
+if (is_uploaded_file($_FILES['painel']['tmp_name'] ?? '')) {
  
     if ($_FILES['painel']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['painel']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['painel']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['painel']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -280,14 +293,14 @@ if (is_uploaded_file($_FILES['painel']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto da lateral esquerda
-if (is_uploaded_file($_FILES['esquerda']['tmp_name'])) {
+if (is_uploaded_file($_FILES['esquerda']['tmp_name'] ?? '')) {
  
     if ($_FILES['esquerda']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['esquerda']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['esquerda']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['esquerda']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -347,14 +360,14 @@ if (is_uploaded_file($_FILES['esquerda']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto da lateral direita
-if (is_uploaded_file($_FILES['direita']['tmp_name'])) {
+if (is_uploaded_file($_FILES['direita']['tmp_name'] ?? '')) {
  
     if ($_FILES['direita']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['direita']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['direita']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['direita']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -413,14 +426,14 @@ if (is_uploaded_file($_FILES['direita']['tmp_name'])) {
 }
 
 // Refazendo o processo para selfie
-if (is_uploaded_file($_FILES['selfie']['tmp_name'])) {
+if (is_uploaded_file($_FILES['selfie']['tmp_name'] ?? '')) {
  
     if ($_FILES['selfie']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['selfie']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['selfie']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['selfie']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -480,14 +493,14 @@ if (is_uploaded_file($_FILES['selfie']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto do cnh
-if (is_uploaded_file($_FILES['cnh']['tmp_name'])) {
+if (is_uploaded_file($_FILES['cnh']['tmp_name'] ?? '')) {
  
     if ($_FILES['cnh']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['cnh']['error']]);
         exit; // Para a execução do script
     }
     
-    $extensao = strtolower(end(explode('.', $_FILES['cnh']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['cnh']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -546,14 +559,14 @@ if (is_uploaded_file($_FILES['cnh']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto extra1
-if (is_uploaded_file($_FILES['extra1']['tmp_name'])) {
+if (is_uploaded_file($_FILES['extra1']['tmp_name'] ?? '')) {
  
     if ($_FILES['extra1']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['extra1']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['extra1']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['extra1']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -612,14 +625,14 @@ if (is_uploaded_file($_FILES['extra1']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto extra2
-if (is_uploaded_file($_FILES['extra2']['tmp_name'])) {
+if (is_uploaded_file($_FILES['extra2']['tmp_name'] ?? '')) {
  
     if ($_FILES['extra2']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['extra2']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['extra2']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['extra2']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -678,14 +691,14 @@ if (is_uploaded_file($_FILES['extra2']['tmp_name'])) {
 }
 
 // Refazendo o processo para foto extra3
-if (is_uploaded_file($_FILES['extra3']['tmp_name'])) {
+if (is_uploaded_file($_FILES['extra3']['tmp_name'] ?? '')) {
  
     if ($_FILES['extra3']['error'] != 0) {
         die("Não foi possível fazer o upload, erro:<br />" . $_UP['erros'][$_FILES['extra3']['error']]);
         exit; // Para a execução do script
     }
  
-    $extensao = strtolower(end(explode('.', $_FILES['extra3']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['extra3']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -744,8 +757,53 @@ if (is_uploaded_file($_FILES['extra3']['tmp_name'])) {
     }
 }
 
-$sql = "INSERT INTO bdfrota.tbvistoriafotos (placa, frontal, traseira, direita, esquerda, selfie,  extra1, extra2, extra3, datavistoriaf, idtbvistoria) values ('$placa', '$frontal', '$traseira', '$direita', '$esquerda', '$selfie',  '$extra1', '$extra2', '$extra3', '$datavistoriaf', '$idtbvistoria')";
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
+// As fotos enviadas por AJAX já estão vinculadas à vistoria; não cria outra linha vazia.
+$sql = "UPDATE bdfrota.tbvistoriafotos SET
+    frontal = COALESCE(NULLIF(?, ''), frontal), traseira = COALESCE(NULLIF(?, ''), traseira),
+    direita = COALESCE(NULLIF(?, ''), direita), esquerda = COALESCE(NULLIF(?, ''), esquerda),
+    selfie = COALESCE(NULLIF(?, ''), selfie), extra1 = COALESCE(NULLIF(?, ''), extra1),
+    extra2 = COALESCE(NULLIF(?, ''), extra2), extra3 = COALESCE(NULLIF(?, ''), extra3)
+    WHERE idtbvistoria = ?";
+app_query($con, $sql, [$frontal, $traseira, $direita, $esquerda, $selfie, $extra1, $extra2, $extra3, $idtbvistoria]);
+
+// O envio individual já salvou as fotos: finaliza apenas após confirmar os campos obrigatórios.
+$stmtFotos = app_query($con, 'SELECT frontal, traseira, painel, esquerda, direita, selfie, cnh FROM bdfrota.tbvistoriafotos WHERE idtbvistoria = ? LIMIT 1', [$idtbvistoria]);
+$fotos = app_fetch_array($stmtFotos, PDO::FETCH_ASSOC);
+$pendentes = [];
+foreach (['frontal', 'traseira', 'painel', 'esquerda', 'direita', 'selfie', 'cnh'] as $campoFoto) {
+    if (trim((string) ($fotos[$campoFoto] ?? '')) === '') $pendentes[] = $campoFoto;
+}
+if ($pendentes !== []) {
+    http_response_code(400);
+    exit('A vistoria ainda nao foi concluida. Envie as fotos: ' . implode(', ', $pendentes) . '. Volte para a etapa de fotos.');
+}
+// Aplica os dados salvos no passo 1 somente quando todas as fotos estiverem presentes.
+$con->beginTransaction();
+try {
+    $stmtConclusao = app_query_strict($con,
+        'SELECT tipo, matricula, hodometro, statusveic, centrocusto, unidade, datavistoria FROM bdfrota.tbvistoria WHERE idtbvistoria = ? AND placa = ? AND statusreg = 0 FOR UPDATE',
+        [$idtbvistoria, $placa]
+    );
+    $vistoria = app_fetch_array($stmtConclusao, PDO::FETCH_ASSOC);
+    if ($vistoria) {
+        $sqlVeiculo = 'UPDATE bdfrota.tbveiculo SET hodometro = ?, statusvel = ?, ccusto = ?, datamovimentacao = ?';
+        $paramsVeiculo = [$vistoria['hodometro'], $vistoria['statusveic'], $vistoria['centrocusto'], $vistoria['datavistoria']];
+        if (in_array((string) $vistoria['tipo'], ['2', '3'], true)) {
+            $sqlVeiculo .= ', matcond = ?, status = ?';
+            $paramsVeiculo[] = (string) $vistoria['tipo'] === '2' ? $vistoria['matricula'] : '';
+            $paramsVeiculo[] = (string) $vistoria['statusveic'] === '36' ? 0 : 1;
+        }
+        $sqlVeiculo .= ' WHERE placa = ?';
+        $paramsVeiculo[] = $placa;
+        app_query_strict($con, $sqlVeiculo, $paramsVeiculo);
+        app_query_strict($con, 'UPDATE bdfrota.tbvistoria SET statusreg = 1 WHERE idtbvistoria = ? AND placa = ?', [$idtbvistoria, $placa]);
+    }
+    $con->commit();
+} catch (Throwable $e) {
+    if ($con->inTransaction()) $con->rollBack();
+    throw $e;
+}
+
 
 //cnh,'$cnh',
 
@@ -767,7 +825,7 @@ if($perfil == '4' || $perfil == '5' || $perfil == '6'){
 }
 
 /*$sql = "INSERT INTO bdfrota.tbvistoriafotos(placa, frontal, traseira) values ('$placa', '$frontal', '$traseira')";
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));*/
+$resultado = app_query($con, $sql) or die(app_db_error($con));*/
 
 //print "$hoje, $acao, $matricula, $matrvistoriador, $tipo, $placa";
 ?>

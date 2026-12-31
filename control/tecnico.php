@@ -3,7 +3,7 @@ setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
 $dthj = date('Y-m-d ');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 if (!isset($_POST['form_token'], $_SESSION['form_token'])) {
     die("Requisição inválida.");
@@ -21,8 +21,9 @@ $matricula = $_SESSION['matricula'];
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
 $_SESSION['usuario'] = $usuariof;
-include("../conecta.php");
-include_once "../func/log.php";
+require_once __DIR__ . '/../conecta.php';
+require_once __DIR__ . '/../func/log.php';
+require_once __DIR__ . '/../func/consultacartao.php';
 
 $matriculaf = $_POST['matricula'];
 $placa = $_POST['placa'];
@@ -32,10 +33,10 @@ $valor = $_POST['valor'];
 $valor = str_replace(".", "", $valor);
 $valor = str_replace(",", ".", $valor);
 
-if (strftime('%A') == "domingo") {
+if (app_strftime('%A') == "domingo") {
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -44,14 +45,14 @@ if (strftime('%A') == "domingo") {
 }
 
 $sql = "SELECT * FROM bdfrota.tbpedidostec where valor = $valor and data >= '$dthj 00:00:00' and data <= '$dthj 23:59:59'";
-$resultado = mysql_query($sql) or die(mysql_error());
-if (mysql_num_rows($resultado) >= 1) {
+$resultado = app_query($sql) or die(app_db_error());
+if (app_num_rows($resultado) >= 1) {
     echo "<script language='javascript' type='text/javascript'>alert('Pedido incorreto! Valor já solicitado no dia!');window.location=\"../tecnico.php\"</script>";
 }
 
 $sql = "SELECT dataaceite FROM bdfrota.tbmemorando WHERE matricula = '$matricula' AND dataaceite IS NOT NULL";
-$resultado = mysql_query($sql) or die(mysql_error());
-if (mysql_num_rows($resultado) <= 0) {
+$resultado = app_query($sql) or die(app_db_error());
+if (app_num_rows($resultado) <= 0) {
     echo "<script language='javascript' type='text/javascript'>alert('Você precisa assinar o termo');window.location=\"../memorando.php\"</script>";
 }
 
@@ -64,9 +65,9 @@ $codigopro = $matriculaf . $datacomp;
 
 if (is_uploaded_file($_FILES['arquivo']['tmp_name'])) {
 
-    $dir1 = '/docs/';
+    $dir1 = '../docs/hodometros/';
     // Pasta onde o arquivo vai ser salvo
-    $_UP['pasta'] = '../docs/';
+    $_UP['pasta'] = '../docs/hodometros/';
 
     // Tamanho máximo do arquivo (em Bytes)
     $_UP['tamanho'] = 1024 * 1024 * 32; // 32Mb
@@ -93,7 +94,8 @@ if (is_uploaded_file($_FILES['arquivo']['tmp_name'])) {
     // Caso script chegue a esse ponto, não houve erro com o upload e o PHP pode continuar
 
     // Faz a verificação da extensão do arquivo
-    $extensao = strtolower(end(explode('.', $_FILES['arquivo']['name'])));
+    $partes = explode('.', $_FILES['arquivo']['name']);
+    $extensao = strtolower(end($partes));
     if (array_search($extensao, $_UP['extensoes']) === false) {
         echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }
@@ -109,6 +111,7 @@ if (is_uploaded_file($_FILES['arquivo']['tmp_name'])) {
         if ($_UP['renomeia'] == true) {
             // Cria um nome baseado no UNIX TIMESTAMP atual e com extensão .jpg
             $nome_final = time() . '.jpg';
+            $dir_finald1 = $dir1 . $nome_final;
         } else {
             // Mantém o nome original do arquivo
             $nomeaux = explode(".", $_FILES['arquivo']['name']);
@@ -122,119 +125,79 @@ if (is_uploaded_file($_FILES['arquivo']['tmp_name'])) {
         // Depois verifica se é possível mover o arquivo para a pasta escolhida
         if (move_uploaded_file($_FILES['arquivo']['tmp_name'], $_UP['pasta'] . $nome_final)) {
 
-            $sql2 = "SELECT codempresa FROM bdaniel.tbfuncionario where matricula = '$matricula' and status <> 'demitido'";
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            $row2 = mysql_fetch_array($resultado2);
-            $codempresa = $row2[0];
+            $sql2 = "SELECT codempresa FROM bdcorp.tbfuncionario where matricula = '$matricula' and status <> 'demitido'";
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            $row2 = app_fetch_array($resultado2);
+            $codempresa = $row2[0] ?? null;
 
-            $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, orcsemanal, kmproj, kmosatual, (valoraplicado - orcsemanal) as totalextra, slddscnt FROM bdfrota.tbsaldo where matricula = '$matricula' order by data desc";
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            $row2 = mysql_fetch_array($resultado2);
-            $saldotec = $row2[0];
-            $saldotec = str_replace(".", ",", $saldotec);
-            $idtbsaldo = $row2[1];
-            $orcsemanal = $row2[2];
-            $orcsemanal = str_replace(".", ",", $orcsemanal);
-            $kmproj = $row2[3];
-            $kmosatual = $row2[4];
-            $totalextra = $row2[5];
-            $valdesc = $row2[6];
+            $sql2 = "SELECT 
+            ROUND(saldo,2) as saldo, 
+            idtbsaldo, 
+            orcsemanal, 
+            kmproj, 
+            kmosatual, 
+            (valoraplicado - orcsemanal) as totalextra, 
+            slddscnt 
+         FROM bdfrota.tbsaldo 
+         WHERE matricula = '$matricula' 
+         ORDER BY data DESC";
+
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            $row2 = app_fetch_array($resultado2);
+
+
+            $saldotec   = $row2[0] ?? 0;
+            $idtbsaldo  = $row2[1] ?? null;
+            $orcsemanal = $row2[2] ?? 0;
+            $kmproj     = $row2[3] ?? 0;
+            $kmosatual  = $row2[4] ?? 0;
+            $totalextra = $row2[5] ?? 0;
+            $valdesc    = $row2[6] ?? 0;
 
 
 
             /*$servidor5="10.17.0.5";
-            $usuario5="blvp";
-            $senha5="@F3r7n6c2";
             $db5 = "bdfrota";
-            $conexao5=mysqli_connect("$servidor5","$usuario5","$senha5","$db5") or die (mysqli_connect_error());
+            $conexao5=app_db_for_name($db5);
 
             $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$segunda' group by placa";
 
-            $resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-            $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+            $resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+            $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
             $kmsem = $row5[0];
             if ($kmsem > 2500) {
                 $kmsem = 0;
             }*/
 
 
-            if ($codempresa == '2') {
-
-            } else {
-
-                $curl = curl_init();
-                curl_setopt($curl, CURLOPT_URL, 'https://srv1.ticketlog.com.br/ticketlog-servicos/ebs/relatorioExtratoSimplificado/search');
-                curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-                curl_setopt($curl, CURLOPT_POST, TRUE);
-                curl_setopt($curl, CURLOPT_HTTPHEADER, array(
-                    'Content-Type: application/json',
-                    'Accept: application/json',
-                    'Accept-Charset: utf-8',
-                    'Accept-Encoding: gzip',
-                    'Authorization: Basic W09wZXJhZG9yV2ViXWFwcDE4MzA2MjQyNDc6RFhYSm5WejA=',
-                ));
-                curl_setopt($curl, CURLOPT_HEADER, 0);
-
-                $body = '{
-                    "codigoCliente": 183062,
-                    "codigoProduto": 4,
-                    "numeroCartao": null,
-                    "especieCartao": null,
-                    "numeroMatricula": null,
-                    "nomeCompleto": null,
-                    "placaVeiculo": "' . $placa . '",
-                    "numeroFrota": null,
-                    "codigoTipoFrota": null,
-                    "codigoFamiliaVeiculo": null,
-                    "codigoVeiculoModelo": null,
-                    "codigoCidade": null,
-                    "codigoClienteTCVeiculoResponsavel": null,
-                    "nomeResponsavel": null,
-                    "codigoGrupo": 4,
-                    "codigoTipoCombustivel": null,
-                    "informacoesAdicionais": [
-                        {
-                        "labelIA": null,
-                        "codigoIA": null,
-                        "descricaoIA": null
-                        }
-                    ],
-                    "situacaoCartao": "T",
-                    "ordem": "C",
-                    "quebra": null,
-                    "tipoMotorista": null,
-                    "ativacao": null,
-                    "tipoCartao": null,
-                    "controlaHodometro": null,
-                    "controlaHorimetro": null,
-                    "situacaoVeiculo": null,
-                    "trackOnLine": null
-                    }';
-
-                curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
-
-                $result = json_decode(curl_exec($curl));
-
-                if (count($result->itens)) {
-
-                    foreach ($result->itens as $itens) {
-
-                        $situacao = $itens->situacao;
-
-                        if ($situacao == 'A') {
-                            $saldocartao = $itens->saldo;
-                        }
-
-                    }
+            // A consulta compartilhada atende ValeCard e TicketLog.
+            // A coluna sldcartao é numérica e NOT NULL; indisponibilidade usa 0 e é registrada no log.
+            $saldocartao = 0.0;
+            $saldoConsultado = null;
+            $placaConsulta = strtoupper(str_replace(['-', ' '], '', (string)$placa));
+            try {
+                if ($codempresa !== null) {
+                    $cartoes = consultarCartoes($placaConsulta, null, $codempresa);
+                    $saldoConsultado = $cartoes[$codempresa][$placaConsulta]['saldo'] ?? null;
                 }
-
+            } catch (Throwable $erroCartao) {
+                error_log('[pedido-tecnico] Falha na consulta do saldo do cartão.');
+            }
+            if (is_int($saldoConsultado) || is_float($saldoConsultado) || is_string($saldoConsultado)) {
+                $numeroSaldo = str_replace(['R$', 'r$', "\xC2\xA0", ' '], '', trim((string)$saldoConsultado));
+                if (str_contains($numeroSaldo, ',')) $numeroSaldo = str_replace('.', '', $numeroSaldo);
+                $numeroSaldo = str_replace(',', '.', $numeroSaldo);
+                if (is_numeric($numeroSaldo) && is_finite((float)$numeroSaldo)) $saldocartao = (float)$numeroSaldo;
+                else error_log('[pedido-tecnico] Saldo do cartão não numérico; pedido registrado com sldcartao=0.');
+            } else {
+                error_log('[pedido-tecnico] Saldo do cartão não identificado; pedido registrado com sldcartao=0.');
             }
 
-            $sql = "INSERT INTO bdfrota.tbpedidostec (matricula, valor, justificativa, data, dir, orcsemanal, kmproj, kmos, gps, valordescontado, sldcartao, totalextra, kmhodometro, placa) values ('$matriculaf', '$valor', '$justificativa', '$hoje', '$dir_finald1', '$orcsemanal', '$kmproj', '$kmosatual', '$kmsem', '$valdesc', '$saldocartao', '$totalextra', '$kmhodometro', '$placa')";
-            $resultado = mysql_query($sql) or die(mysql_error());
+            $sql = 'INSERT INTO bdfrota.tbpedidostec (matricula, valor, justificativa, data, dir, orcsemanal, kmproj, kmos, gps, valordescontado, sldcartao, totalextra, kmhodometro, placa, flag, escalonado, frota) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, 0, 0)';
+            $resultado = app_query($sql, [$matriculaf, $valor, $justificativa, $hoje, $dir_finald1, $orcsemanal, $kmproj, $kmosatual, $valdesc, $saldocartao, $totalextra, $kmhodometro, $placa]) or die(app_db_error());
 
             $sql2 = "INSERT INTO bdfrota.tbhodometros(placa, matricula, image_path) values ('$placa', '$matriculaf', '$dir_finald1')";
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
+            $resultado2 = app_query($sql2) or die(app_db_error());
 
             $acao = 'Pediu cota extra';
             $flag = '2';
@@ -247,7 +210,3 @@ if (is_uploaded_file($_FILES['arquivo']['tmp_name'])) {
         }
     }
 }
-
-
-
-?>

@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '1' and $perfil <> '2' and $perfil <> '3' and $perfil <> '4' and $perfil <> '5'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -83,9 +83,9 @@ header("Content-type: text/html; charset=utf-8");
             <?php
             $i=0;
 
-            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula;";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            while($row = mysql_fetch_array($resultado)){
+            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula;";
+            $resultado = app_query($sql) or die(app_db_error());
+            while($row = app_fetch_array($resultado)){
                 $idcoord = $row[0];
                 $nomecoord = $row[1];
 
@@ -112,10 +112,10 @@ header("Content-type: text/html; charset=utf-8");
             $i=0;
             $idselect;
 
-            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador;";
+            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador;";
              
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            while($row2 = mysql_fetch_array($resultado2)){
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            while($row2 = app_fetch_array($resultado2)){
                 $matsup = $row2[0];
                 $idcoord = $row2[1];
                 $nomesup = $row2[2];
@@ -142,10 +142,10 @@ header("Content-type: text/html; charset=utf-8");
             <?php
             $i=0;
 
-            $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbsupervisor c, bdfrota.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador AND a.perfil = 0;";
+            $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdcorp.tbsupervisor c, bdcorp.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador AND a.perfil = 0;";
              
-            $resultado3 = mysql_query($sql3) or die(mysql_error());
-            while($row3 = mysql_fetch_array($resultado3)){
+            $resultado3 = app_query($sql3) or die(app_db_error());
+            while($row3 = app_fetch_array($resultado3)){
                 $mattecf = $row3[0];
                 $nometec = $row3[1];
                 $matsup = $row3[2];
@@ -210,9 +210,9 @@ header("Content-type: text/html; charset=utf-8");
 <?php
 if ($origem <> '') {
 
-$sql = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $nometec = $row[0];
 
 echo "<b>Nome Técnico = $nometec </b> <br> Origem = $origem <br> Destino 1 = $destino <br> Destino 2 = $volta <br><br> ";
@@ -318,9 +318,9 @@ $km = $km1 + $km2;
 
 $sql = "SELECT valorlitro FROM bdfrota.tbabastecimento where matricula = '$mattec' and valorlitro > 5 order by data desc limit 1";
 
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
-$numLinhas = mysqli_num_rows($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
+$numLinhas = app_num_rows($resultado);
 if ($numLinhas <= 0) {
 	$valorlitro = 5.60;
 } else {

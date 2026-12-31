@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -24,9 +24,9 @@ $valor_ant = str_replace(",", ".", $valor_ant);
 $valor_ant = $valor_ant !== '' ? number_format(floatval($valor_ant), 2, '.', '') : 0;
 
 // Busca o saldo do diretor
-$sql = "SELECT valor FROM bdfrota.tbdiretor WHERE matricula = '$matricula'";
-$resultado = mysql_query($sql) or die(mysql_error());
-$row = mysql_fetch_array($resultado);
+$sql = "SELECT valor FROM bdcorp.tbdiretor WHERE matricula = '$matricula'";
+$resultado = app_query($sql) or die(app_db_error());
+$row = app_fetch_array($resultado);
 
 // Valida se o diretor existe no banco
 if (!$row) {
@@ -56,9 +56,9 @@ if ($decisao == 2) {  // Aprovar
     } else {
         // Obtém o saldo diretamente do banco para registrar a movimentação sem
         // depender do valor enviado pelo formulário.
-        $sql = "SELECT valor FROM bdfrota.tbgerente WHERE matricula = '$matriculager'";
-        $resultado = mysql_query($sql) or die(mysql_error());
-        $row_gerente = mysql_fetch_array($resultado);
+        $sql = "SELECT valor FROM bdcorp.tbgerente WHERE matricula = '$matriculager'";
+        $resultado = app_query($sql) or die(app_db_error());
+        $row_gerente = app_fetch_array($resultado);
 
         if (!$row_gerente) {
             echo "<script language='javascript' type='text/javascript'>alert('Erro: Gerente não encontrado no sistema!');window.location=\"../aprovarorcamentocomplementar.php\"</script>";
@@ -69,28 +69,28 @@ if ($decisao == 2) {  // Aprovar
 
         // Atualiza flag do pedido para aprovado
         $sql = "UPDATE bdfrota.tbpedidosdiretor SET flag = $decisao WHERE idtbpedidosdiretor = $id";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $resultado = app_query($sql) or die(app_db_error());
 
         // Adiciona valor ao saldo do gerente
-        $sql = "UPDATE bdfrota.tbgerente SET valor = valor + $valor, orcrecebido = orcrecebido + $valor WHERE matricula = '$matriculager'";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $sql = "UPDATE bdcorp.tbgerente SET valor = valor + $valor, orcrecebido = orcrecebido + $valor WHERE matricula = '$matriculager'";
+        $resultado = app_query($sql) or die(app_db_error());
 
         // Subtrai valor do saldo do diretor
-        $sql = "UPDATE bdfrota.tbdiretor SET valor = valor - $valor WHERE matricula = '$matricula'";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $sql = "UPDATE bdcorp.tbdiretor SET valor = valor - $valor WHERE matricula = '$matricula'";
+        $resultado = app_query($sql) or die(app_db_error());
 
         // Lê novamente o saldo já atualizado para que o log reflita o valor
         // efetivamente persistido após a aprovação.
-        $sql = "SELECT valor FROM bdfrota.tbgerente WHERE matricula = '$matriculager'";
-        $resultado = mysql_query($sql) or die(mysql_error());
-        $row_gerente = mysql_fetch_array($resultado);
+        $sql = "SELECT valor FROM bdcorp.tbgerente WHERE matricula = '$matriculager'";
+        $resultado = app_query($sql) or die(app_db_error());
+        $row_gerente = app_fetch_array($resultado);
         $saldo_atual_gerente = number_format(floatval($row_gerente[0]), 2, '.', '');
 
         // Registra também o saldo efetivamente persistido do diretor após o
         // débito, permitindo auditar os dois lados da transferência.
-        $sql = "SELECT valor FROM bdfrota.tbdiretor WHERE matricula = '$matricula'";
-        $resultado = mysql_query($sql) or die(mysql_error());
-        $row_diretor = mysql_fetch_array($resultado);
+        $sql = "SELECT valor FROM bdcorp.tbdiretor WHERE matricula = '$matricula'";
+        $resultado = app_query($sql) or die(app_db_error());
+        $row_diretor = app_fetch_array($resultado);
         $saldo_anterior_diretor = number_format($saldodiretor, 2, '.', '');
         $saldo_atual_diretor = number_format(floatval($row_diretor[0]), 2, '.', '');
 
@@ -98,7 +98,7 @@ if ($decisao == 2) {  // Aprovar
         $acao_gerente = 'Aprovou orçamento extra de gerente';
         $logresult = enviarlog($hoje, $acao_gerente, $flag, $matriculager, $matricula, $saldo_anterior_gerente, $saldo_atual_gerente);
 
-        $acao_diretor = 'Aprovou orçamento extra de gerente - débito no saldo do diretor';
+        $acao_diretor = 'Aprovou orc extra gerente- débito diretor';
         $logresult = enviarlog($hoje, $acao_diretor, $flag, $matricula, $matricula, $saldo_anterior_diretor, $saldo_atual_diretor);
         
         $valor_formatado = number_format($valor, 2, ',', '.');
@@ -111,7 +111,7 @@ if ($decisao == 2) {  // Aprovar
 
     // Atualiza flag do pedido para negado
     $sql = "UPDATE bdfrota.tbpedidosdiretor SET flag = $decisao WHERE idtbpedidosdiretor = $id";
-    $resultado = mysql_query($sql) or die(mysql_error());
+    $resultado = app_query($sql) or die(app_db_error());
 
     $acao = 'Negou orçamento extra de gerente';
     $flag = '2';
@@ -122,3 +122,4 @@ if ($decisao == 2) {  // Aprovar
 
 
 ?>
+<!--  -->

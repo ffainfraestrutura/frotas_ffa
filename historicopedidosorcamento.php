@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 $nome = isset($_SESSION['nome']) ? $_SESSION['nome'] : '';
 $matricula = isset($_SESSION['matricula']) ? $_SESSION['matricula'] : '';
@@ -16,6 +16,7 @@ if (!in_array($perfil, array('3', '4', '10'), true)) {
 }
 
 include 'conecta.php';
+require_once __DIR__ . '/config/queries.php';
 include_once './func/log.php';
 header('Content-type: text/html; charset=utf-8');
 
@@ -24,16 +25,14 @@ function historicoEsc($valor)
     return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
 }
 
-function historicoAdicionarPedidos(&$pedidos, $sql, $origem, $fluxo)
+function historicoAdicionarPedidos(&$pedidos, $rows, $origem, $fluxo)
 {
-    $resultado = mysql_query($sql) or die(mysql_error());
-    while ($row = mysql_fetch_assoc($resultado)) {
+    foreach ($rows as $row) {
         $row['origem'] = $origem;
         $row['fluxo'] = $fluxo;
         $pedidos[] = $row;
     }
 }
-
 function historicoStatus($flag)
 {
     $flag = (int) $flag;
@@ -46,30 +45,17 @@ function historicoStatus($flag)
     return array('Pendente', 'warning', 'clock');
 }
 
-$matriculaSql = mysql_real_escape_string($matricula);
 $pedidos = array();
-
-$camposGerente = "SELECT p.idtbpedidosgerente AS id_pedido, p.matricula, p.valor, p.justificativa, p.data, p.flag,
-                          COALESCE(f.nome, p.matricula) AS solicitante
-                     FROM bdfrota.tbpedidosgerente p
-                LEFT JOIN bdaniel.tbfuncionario f ON f.matricula = p.matricula";
-$camposDiretor = "SELECT p.idtbpedidosdiretor AS id_pedido, p.matricula, p.valor, p.justificativa, p.data, p.flag,
-                         COALESCE(f.nome, p.matricula) AS solicitante
-                    FROM bdfrota.tbpedidosdiretor p
-               LEFT JOIN bdaniel.tbfuncionario f ON f.matricula = p.matricula";
+$pdo = app_db('FROTAS');
 
 if ($perfil === '3') {
-    historicoAdicionarPedidos($pedidos, $camposGerente . " WHERE p.matricula = '$matriculaSql'", 'Pedido à Frota', 'Enviado');
-    historicoAdicionarPedidos($pedidos, $camposDiretor . " WHERE p.matricula = '$matriculaSql'", 'Pedido ao Diretor', 'Enviado');
+    historicoAdicionarPedidos($pedidos, app_query_historico_pedidos_orcamento($pdo, 'manager_by_matricula', $matricula), 'Pedido à Frota', 'Enviado');
+    historicoAdicionarPedidos($pedidos, app_query_historico_pedidos_orcamento($pdo, 'director_by_matricula', $matricula), 'Pedido ao Diretor', 'Enviado');
 } elseif ($perfil === '4') {
-    historicoAdicionarPedidos($pedidos, $camposGerente, 'Pedido de Gerente/Diretor', 'Recebido');
+    historicoAdicionarPedidos($pedidos, app_query_historico_pedidos_orcamento($pdo, 'manager_all'), 'Pedido de Gerente/Diretor', 'Recebido');
 } else {
-    $sqlDiretor = $camposDiretor . "
-                INNER JOIN bdfrota.tbgerente g ON g.matricula = p.matricula
-                INNER JOIN bdfrota.tbdiretor d ON d.id = g.idtbdiretor
-                     WHERE d.matricula = '$matriculaSql'";
-    historicoAdicionarPedidos($pedidos, $sqlDiretor, 'Pedido de Gerente', 'Recebido');
-    historicoAdicionarPedidos($pedidos, $camposGerente . " WHERE p.matricula = '$matriculaSql'", 'Pedido à Frota', 'Enviado');
+    historicoAdicionarPedidos($pedidos, app_query_historico_pedidos_orcamento($pdo, 'director_managers', $matricula), 'Pedido de Gerente', 'Recebido');
+    historicoAdicionarPedidos($pedidos, app_query_historico_pedidos_orcamento($pdo, 'manager_by_matricula', $matricula), 'Pedido à Frota', 'Enviado');
 }
 
 usort($pedidos, function ($a, $b) {

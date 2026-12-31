@@ -1,7 +1,7 @@
 <?php
   setlocale(LC_ALL, 'pt_BR.utf8');
   date_default_timezone_set('America/Sao_Paulo');
-  session_start();
+  require_once __DIR__ . '/config/session.php';
   
   $nome = $_SESSION['nome'];
   $usuariof = $_SESSION['usuario'];
@@ -14,7 +14,7 @@
   $_SESSION['usuario'] = $usuariof;
 
   $data = date('Y-m-d');
-  $diasemana = strftime('%A',strtotime("$data"));
+  $diasemana = app_strftime('%A',strtotime("$data"));
   // Se hoje for segunda-feira, use a data de hoje
   if ($diasemana == 'segunda') {
     $useg = $data;
@@ -31,10 +31,10 @@
   $matsupfi = isset($_POST["matsupf"]) ? $_POST["matsupf"] : '';
   $mattecfi = isset($_POST["mattecf"]) ? $_POST["mattecf"] : '';
 
-  if (strftime('%A') == "domingo" ){
+  if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-  } elseif (strftime('%A') == "segunda") {
+  } elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
   } else {
@@ -99,10 +99,10 @@
                 
                 <tbody>
                 <?php 
-                  $sql = "SELECT s.matricula, s.idtbcoordenador,  ROUND(s.valor, 2) AS valor, ROUND(s.totorccomp, 2) AS totorccomp, f.nome,  f.ccusto FROM  bdfrota.tbsupervisor s JOIN bdaniel.tbfuncionario f ON s.matricula = f.matricula WHERE  ROUND(s.totorccomp, 2) > 5;";
+                  $sql = "SELECT s.matricula, s.idtbcoordenador,  ROUND(s.valor, 2) AS valor, ROUND(s.totorccomp, 2) AS totorccomp, f.nome,  f.ccusto FROM  bdcorp.tbsupervisor s JOIN bdcorp.tbfuncionario f ON s.matricula = f.matricula WHERE  ROUND(s.totorccomp, 2) > 5;";
       
-                  $resultado = mysql_query($sql) or die (mysql_error());
-                  while($row = mysql_fetch_array($resultado)){
+                  $resultado = app_query($sql) or die (app_db_error());
+                  while($row = app_fetch_array($resultado)){
                     $matriculasup = $row[0];
                     $idtbcoordenador = $row[1];
                     $valora = $row[2];
@@ -110,15 +110,15 @@
                     $nomesup = $row[4];
                     $ccusto = $row[5];
 
-                    $sql2 = "SELECT  c.matricula,  f.nome FROM  bdfrota.tbcoord c JOIN  bdaniel.tbfuncionario f ON c.matricula = f.matricula WHERE  c.idtbcoordenador = $idtbcoordenador;";
-                    $resultado2 = mysql_query($sql2) or die (mysql_error());
-                    $row2 = mysql_fetch_array($resultado2);
+                    $sql2 = "SELECT  c.matricula,  f.nome FROM  bdcorp.tbcoord c JOIN  bdcorp.tbfuncionario f ON c.matricula = f.matricula WHERE  c.idtbcoordenador = $idtbcoordenador;";
+                    $resultado2 = app_query($sql2) or die (app_db_error());
+                    $row2 = app_fetch_array($resultado2);
                     $nomecoord = $row2[1];
 
                     //remanejamento positivo
                     $sql4 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matr_autor='$matriculasup' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1;";                          
-                    $resultado4 = mysql_query($sql4) or die (mysql_error());
-                    $row4 = mysql_fetch_array($resultado4);
+                    $resultado4 = app_query($sql4) or die (app_db_error());
+                    $row4 = app_fetch_array($resultado4);
                     $remanejpositivo = $row4[0];
                     //echo "Data ini :";
                     //echo $useg;
@@ -127,15 +127,15 @@
 
                     //remanejamento negativo
                     $sql5 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matr_autor='$matriculasup' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=0;";                          
-                    $resultado5 = mysql_query($sql5) or die (mysql_error());
-                    $row5 = mysql_fetch_array($resultado5);
+                    $resultado5 = app_query($sql5) or die (app_db_error());
+                    $row5 = app_fetch_array($resultado5);
                     $remanejnegativo = $row5[0];
                     
                     $saldoremanej = $remanejpositivo-$remanejnegativo;
 
                     //$sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculasup' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4; ";                          
-                    //$resultado6 = mysql_query($sql6) or die (mysql_error());
-                    //$row6 = mysql_fetch_array($resultado6);
+                    //$resultado6 = app_query($sql6) or die (app_db_error());
+                    //$row6 = app_fetch_array($resultado6);
                     //$ffrota = $row6[0];
                     //$ffrota = str_replace(".", ",", $ffrota);
                     

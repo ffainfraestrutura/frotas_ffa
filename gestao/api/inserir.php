@@ -46,7 +46,7 @@ try {
      * Não permite iniciar outra execução enquanto existir
      * uma execução pendente ou em andamento para a mesma data.
      */
-    $stmt = $pdo->prepare("
+    $stmt = app_prepare_strict($pdo, "
         SELECT id, status
         FROM tb_execucao_insercao
         WHERE data_referencia = :data
@@ -54,7 +54,7 @@ try {
         LIMIT 1
     ");
 
-    $stmt->execute(['data' => $dataReferencia]);
+    app_stmt_execute($stmt, ['data' => $dataReferencia]);
     $execucaoAtiva = $stmt->fetch();
 
     if ($execucaoAtiva) {
@@ -115,7 +115,7 @@ try {
                 'Cota Fixa' AS classificacao,
                 tc.valor,
                 1 AS prioridade
-            FROM bdcombustivel.tbcotafixa tc
+            FROM tbcotafixa tc
             LEFT JOIN tbveiculo tv
                 ON tc.matricula = tv.matcond
                 OR tc.placa = tv.placa
@@ -167,9 +167,9 @@ try {
         ORDER BY c.placa
     ";
 
-    $stmt = $pdo->prepare($sql);
+    $stmt = app_prepare_strict($pdo, $sql);
 
-    $stmt->execute([
+    app_stmt_execute($stmt, [
         'data_referencia' => $dataReferencia,
         'data_referencia_sucesso' => $dataReferencia
     ]);
@@ -188,7 +188,7 @@ try {
     /*
      * Cria a execução.
      */
-    $stmtExecucao = $pdo->prepare("
+    $stmtExecucao = app_prepare_strict($pdo, "
         INSERT INTO tb_execucao_insercao (
             data_referencia,
             status,
@@ -206,7 +206,7 @@ try {
         )
     ");
 
-    $stmtExecucao->execute([
+    app_stmt_execute($stmtExecucao, [
         'data_referencia' => $dataReferencia,
         'total' => count($itens)
     ]);
@@ -217,7 +217,7 @@ try {
      * Salva uma fotografia dos dados que serão processados.
      * O worker não precisará recalcular os valores.
      */
-    $stmtItem = $pdo->prepare("
+    $stmtItem = app_prepare_strict($pdo, "
         INSERT INTO tb_execucao_insercao_item (
             execucao_id,
             matricula,
@@ -238,7 +238,7 @@ try {
     ");
 
     foreach ($itens as $item) {
-        $stmtItem->execute([
+        app_stmt_execute($stmtItem, [
             'execucao_id' => $execucaoId,
             'matricula' => $item['matricula'],
             'placa' => $item['placa'],
@@ -259,7 +259,7 @@ try {
         throw new RuntimeException('Arquivo do worker não encontrado.');
     }
 
-    $phpBin = getenv('PHP_CLI_BIN') ?: '/usr/bin/php';
+    $phpBin = getenv('PHP_CLI_BIN') ?: '/usr/local/bin/php';
 
     $logDir = getenv('WORKER_LOG_DIR') ?: sys_get_temp_dir();
 
@@ -280,14 +280,14 @@ try {
     exec($comando, $saida, $codigo);
 
     if ($codigo !== 0) {
-        $stmt = $pdo->prepare("
+        $stmt = app_prepare_strict($pdo, "
             UPDATE tb_execucao_insercao
             SET status = 'ERRO',
                 finalizado_em = NOW()
             WHERE id = :id
         ");
 
-        $stmt->execute(['id' => $execucaoId]);
+        app_stmt_execute($stmt, ['id' => $execucaoId]);
 
         throw new RuntimeException('Não foi possível iniciar o worker.');
     }

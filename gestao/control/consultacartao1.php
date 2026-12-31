@@ -18,8 +18,8 @@ $curl = curl_init();
   curl_setopt($curl, CURLOPT_HEADER, 0);
 
 $sql="SELECT placaassoc FROM bdfrota.tbcondutor WHERE idtbcondutor>=826 AND idtbcondutor<=839;   ";
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+while($row=app_fetch_array($resultado, PDO::FETCH_BOTH)){
   $placa=$row['placaassoc'];
 
   //print "$placa<br>";
@@ -83,7 +83,7 @@ while($row=mysqli_fetch_array($resultado, MYSQLI_BOTH)){
   }
 
   $sql2="UPDATE bdfrota.tbcondutor SET cartaoassoc='$numeroCartao' WHERE  placaassoc ='$placa' ;  ";
-  $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
+  $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
 
   echo "$sql2 <hr>";
   //echo"placa: $placa situação: $situacao cartão: $numeroCartao <br>";

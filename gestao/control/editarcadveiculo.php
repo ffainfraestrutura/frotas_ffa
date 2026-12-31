@@ -6,6 +6,7 @@ include_once"../../func/log.php";
 include("../../conecta2.php");
 
 $hoje= date('Y-m-d H:i:s');
+$dir_finald1 = ''; // Sem novo anexo, mantém o BO já cadastrado.
 
 $idtbveiculo = $_POST['idtbveiculo'];
 $placa = strtoupper($_POST['placa']);
@@ -46,6 +47,7 @@ $hodometroinicial = $_POST['hodometroinicial'];
 $obsveiculo = $_POST['obsveiculo'];
 $statusvel = $_POST['statusvel'];
 $datamovimentacao = $_POST['datamovimentacao'];
+$horamovimentacao = $_POST['horamovimentacao'] ?? '';
 $matcond = $_POST['matcond'];
 $oficina = $_POST['oficina'];
 $dtentrega = $_POST['dtentrega'];
@@ -60,12 +62,14 @@ $ncontloc = $_POST['ncontloc'];
 $dtdisponivelloc = $_POST['dtdisponivelloc'];
 $dtdevolucaoloc = $_POST['dtdevolucaoloc'];
 $valaquisicao = $_POST['valaquisicao'];
-$totkmmensal = $_POST['totkmmensal'];
+$totkmmensal = $_POST['totkmmensal'] ?? '';
 $blindagem = $_POST['blindagem'];
 
-$baseffa = $_POST['baseffa'];
+$baseffa = $_POST['baseffa'] ?? '';
 $basegestao = $_POST['basegestao'];
 $centrocusto = $_POST['centrocusto'];
+$unidade = strtoupper(trim((string)($_POST['unidade'] ?? '')));
+if (!in_array($unidade, ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'], true)) $unidade = '';
 
 $dttermo = $_POST['dttermo'];
 $dtdisp = $_POST['dtdisp'];
@@ -82,7 +86,7 @@ if($statusvel == '32' && $matcond !=''){
   echo "<script language='javascript' type='text/javascript'> alert('Para status de Veículo INDISPONÍVEL, o campo matrícula do condutor não pode estar preenchido. Por favor, refaça o processo e se atente ao campo matrícula de condutor.');window.location=\"../listagemveiculos.php\" </script>";
 }else{
 
-  if (is_uploaded_file($_FILES['doc01']['tmp_name'])) {
+  if (is_uploaded_file($_FILES['doc01']['tmp_name'] ?? '')) {
 
     $dir1 = '/docs/';
     
@@ -103,7 +107,7 @@ if($statusvel == '32' && $matcond !=''){
       exit; // Para a execução do script
     }
 
-    $extensao = strtolower(end(explode('.', $_FILES['doc01']['name'])));
+    $extensao = strtolower(pathinfo($_FILES['doc01']['name'], PATHINFO_EXTENSION));
     if (array_search($extensao, $_UP['extensoes']) === false) {
       echo "Por favor, envie arquivos com as seguintes extensões: jpg, png, pdf ou gif";
     }else if ($_UP['tamanho'] < $_FILES['doc01']['size']) {
@@ -116,7 +120,6 @@ if($statusvel == '32' && $matcond !=''){
       } else {
       
         $nomeaux = explode(".", $_FILES['doc01']['name']);
-        $nomearq = str_replace(" ", "-", $nome );
 
         $nome_final = $placa."docbo.".$nomeaux[1];
         $dir_finald1 = $dir1.$nome_final;
@@ -132,12 +135,12 @@ if($statusvel == '32' && $matcond !=''){
     }
   }
 
-  $dtmovimentacao = $datamovimentacao." ".$horamovimentacao;
+  $dtmovimentacao = $datamovimentacao === '' ? '' : trim($datamovimentacao . ' ' . ($horamovimentacao ?: '00:00'));
 
   //tratando valores
-  $valaquisicao = explode(" ", $valaquisicao);
-  $valaquisicao = str_replace(".", " ", $valaquisicao[1]);
-  $valaquisicao = str_replace(",", ".", $valaquisicao);
+  $valaquisicao = str_replace(['R$', ' '], '', $valaquisicao);
+  if (strpos($valaquisicao, ',') !== false) $valaquisicao = str_replace('.', '', $valaquisicao);
+  $valaquisicao = str_replace(',', '.', $valaquisicao);
 
   if(strpos($placa, "-") !== false){
     $placa = str_replace("-", "", $placa);
@@ -152,61 +155,60 @@ if($statusvel == '32' && $matcond !=''){
   //print "$statusvel";
   //echo "hodometroinicial = '$hodometroinicial', obsveiculo = '$obsveiculo', statusvel = '$statusvel', datamovimentacao = '$datamovimentacao', matcond = '$matcond', oficina = '$oficina', dtentrega = '$dtentrega', dtdevolucao = '$dtdevolucao', tipovel = '$tipovel', situacao = '$situacao', doccrlv = '$doccrlv', airbag = '$airbag', gpsemp = '$gpsemp', rack = '$rack', ncontloc = '$ncontloc', dtdisponivelloc = '$dtdisponivelloc', dtdevolucaoloc = '$dtdevolucaoloc', valaquisicao = '$valaquisicao', blindagem = '$blindagem'";
 
-  $sql1 = "UPDATE bdfrota.tbveiculo SET placa = '$placa', uf = '$uf', aplicacao = '$aplicacaofrota', marca = '$marca', modelo='$modelo', versao='$versao', categoria ='$categoria', tipo='$tipoveic', cor='$cor', zerokm='$zerokm', anofabr='$anofabric', anomodelo='$anomodelo', velocmax='$velmax', renavam='$renavam', chassi='$chassi', nummotor='$nummotor', combustivel='$combustivel', tanque='$tanque', motorizacao='$motorizacao', nportas='$nportas', npassageiros='$npassageiros', calibragem= '$calibragem', aro='$aro', qtdpneus='$qtdpneus', qtdestepe='$qtdestepes', qtdeixos= '$qtdeixos', gnv='$gnv', gps='$gps',tagpedagio = '$tagpedagio', status='$status', hodometro = '$hodometro', tipoposse='$tipoposse', idlocador='$locador', hodometroinicial = '$hodometroinicial', obsveiculo = '$obsveiculo', statusvel = '$statusvel', datamovimentacao = '$dtmovimentacao', matcond = '$matcond', oficina = '$oficina', dtentrega = '$dtentrega', dtdevolucao = '$dtdevolucao', tipovel = '$tipovel', situacao = '$situacao', doccrlv = '$doccrlv', airbag = '$airbag', gpsemp = '$gpsemp', rack = '$rack', ncontloc = '$ncontloc', dtdisponivelloc = '$dtdisponivelloc', dtdevolucaoloc = '$dtdevolucaoloc', valaquisicao = '$valaquisicao', blindagem = '$blindagem', bo = '$dir_finald1', baseffa='$baseffa', basegestao='$basegestao', ccusto='$centrocusto', dttermodisp='$dttermo',dtdesmobilizacao='$dtdisp' where idtbveiculo = '$idtbveiculo';";
-  echo "$sql1";
-  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+  $sql1 = "UPDATE bdfrota.tbveiculo SET placa = '$placa', uf = '$uf', aplicacao = '$aplicacaofrota', marca = '$marca', modelo='$modelo', versao='$versao', categoria ='$categoria', tipo='$tipoveic', cor='$cor', zerokm='$zerokm', anofabr='$anofabric', anomodelo='$anomodelo', velocmax='$velmax', renavam='$renavam', chassi='$chassi', nummotor='$nummotor', combustivel='$combustivel', tanque='$tanque', motorizacao='$motorizacao', nportas='$nportas', npassageiros='$npassageiros', calibragem= '$calibragem', aro='$aro', qtdpneus='$qtdpneus', qtdestepe='$qtdestepes', qtdeixos= '$qtdeixos', gnv='$gnv', gps='$gps',tagpedagio = '$tagpedagio', status='$status', hodometro = '$hodometro', tipoposse='$tipoposse', idlocador='$locador', hodometroinicial = '$hodometroinicial', obsveiculo = '$obsveiculo', statusvel = '$statusvel', datamovimentacao = NULLIF('$dtmovimentacao', ''), matcond = '$matcond', oficina = '$oficina', dtentrega = NULLIF('$dtentrega', ''), dtdevolucao = NULLIF('$dtdevolucao', ''), tipovel = '$tipovel', situacao = '$situacao', doccrlv = '$doccrlv', airbag = '$airbag', gpsemp = '$gpsemp', rack = '$rack', ncontloc = '$ncontloc', dtdisponivelloc = NULLIF('$dtdisponivelloc', ''), dtdevolucaoloc = NULLIF('$dtdevolucaoloc', ''), valaquisicao = NULLIF('$valaquisicao', ''), blindagem = '$blindagem', bo = COALESCE(NULLIF('$dir_finald1', ''), bo), baseffa='$baseffa', basegestao='$basegestao', ccusto='$centrocusto', unidade=COALESCE(NULLIF('$unidade', ''), unidade), dttermodisp = NULLIF('$dttermo', ''),dtdesmobilizacao = NULLIF('$dtdisp', '') where idtbveiculo = '$idtbveiculo';";
+  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
   if($matcond != ''){
-    $sql3="SELECT nome, codempresa, codfilial, ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matcond' ";
-    $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-    $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+    $sql3="SELECT nome, codempresa, codfilial, ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matcond' ";
+    $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+    $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
       $nomecond = $row3['nome'];
       $codempresa = $row3['codempresa'];
       $codfilial = $row3['codfilial'];
       $ccustofunc = $row3['ccusto'];
 
-    $sql3a="SELECT Estado, nome FROM bdaniel.tbfilial WHERE codempresa ='$codempresa' AND codfilial='$codfilial' ";
-    $resultado3a = mysqli_query($conexao, $sql3a) or die(mysqli_error($conexao));
-    $row3a = mysqli_fetch_array($resultado3a, MYSQLI_BOTH);
+    $sql3a="SELECT Estado, nome FROM bdcorp.tbfilial WHERE codempresa ='$codempresa' AND codfilial='$codfilial' ";
+    $resultado3a = app_query($conexao, $sql3a) or die(app_db_error($conexao));
+    $row3a = app_fetch_array($resultado3a, PDO::FETCH_BOTH);
       $estado = $row3['Estado'];
       $nomefilial = $row3['nome'];
 
     $sql2="SELECT * FROM bdfrota.tbcondutor WHERE placaassoc='$placa' AND ativo='1'; ";
-    $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($con));
-    $linhas2 = mysqli_num_rows($resultado2);
-    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+    $resultado2 = app_query($conexao, $sql2) or die(app_db_error($con));
+    $linhas2 = app_num_rows($resultado2);
+    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
       $id = $row2['idtbcondutor'];
     
     if($linhas2<=0){
       $sql3="INSERT INTO bdfrota.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nomecond', '$matcond', 1, '$placa','$hoje', 'COM VEICULO VINCULADO') ";
-      $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($con));
+      $resultado3 = app_query($conexao, $sql3) or die(app_db_error($con));
     
     }else{//$datavistoriaf
       $sql3="UPDATE bdfrota.tbcondutor SET datadissoc ='$hoje', ativo = 0, statuscond='' WHERE idtbcondutor='$id'; ";
-      $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($con));
+      $resultado3 = app_query($conexao, $sql3) or die(app_db_error($con));
 
       $sql5="INSERT INTO bdfrota.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc, statuscond) VALUES ('$nomecond', '$matcond', 1, '$placa','$hoje', 'COM VEICULO VINCULADO') ";
-      $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($con));
+      $resultado5 = app_query($conexao, $sql5) or die(app_db_error($con));
     }
 
-    $sql3b = "UPDATE bdfrota.tbveiculo SET unidade='$estado', ccusto='$ccustofunc' WHERE placa='$placa' ";
-    $resultado3b = mysqli_query($conexao, $sql3b) or die(mysqli_error($conexao));
+    $sql3b = "UPDATE bdfrota.tbveiculo SET unidade=COALESCE(NULLIF('$unidade', ''), '$estado'), ccusto='$ccustofunc' WHERE placa='$placa' ";
+    $resultado3b = app_query($conexao, $sql3b) or die(app_db_error($conexao));
 
 
     /*$sql4 = "INSERT INTO bdfrota.tbcondutor (nome, matricula, ativo, placaassoc, dataassoc) VALUES ('$nomecond', '$matcond','1','$placa', '$hoje');";//$dtmovimentacao
-    $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));*/
+    $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));*/
   }
 
   if($status==0){
 
     $sql2="SELECT * FROM bdfrota.tbcondutor WHERE placaassoc='$placa' AND ativo='1'; ";
-    $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($con));
-    $linhas2 = mysqli_num_rows($resultado2);
-    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+    $resultado2 = app_query($conexao, $sql2) or die(app_db_error($con));
+    $linhas2 = app_num_rows($resultado2);
+    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
         $id = $row2['idtbcondutor'];
 
     $sql3="UPDATE bdfrota.tbcondutor SET datadissoc ='$hoje', ativo = 0, statuscond='' WHERE idtbcondutor='$id'; ";
-    $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($con));
+    $resultado3 = app_query($conexao, $sql3) or die(app_db_error($con));
   }
 
   //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
@@ -215,6 +217,6 @@ if($statusvel == '32' && $matcond !=''){
   $logresult = enviarlognovo($hoje, $acao, $matcond, $matr_autor, $tipo, $placa);
   //print "$hoje, $acao, $matricula, $matr_autor, $tipo, $placa";
 
-  //echo "<script language='javascript' type='text/javascript'> alert('Cadastro de veículo editado com sucesso.');window.location=\"../listagemveiculos.php\" </script>";
+  echo "<script language='javascript' type='text/javascript'> alert('Cadastro de veículo editado com sucesso.');window.location=\"../listagemveiculos.php\" </script>";
 }
 ?>

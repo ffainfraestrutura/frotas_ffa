@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -6,14 +8,14 @@ date_default_timezone_set('America/Sao_Paulo');
 /*selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');
 
-$tipoposse = utf8_decode($_POST['tipoposse']);
-$locador = utf8_decode($_POST['locador']);
+$tipoposse = app_utf8_to_latin1($_POST['tipoposse']);
+$locador = app_utf8_to_latin1($_POST['locador']);
 //$arquivo = $_POST['arquivo'];
 $mat_autor = $_POST['mat_autor'];
 
 include_once"../../func/log.php";
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include("../../conecta2.php");
 
@@ -38,28 +40,28 @@ if($_FILES["arquivo"]["name"] != '')
 		foreach($data as $row){
 			
 			if($row[0]<>'Tipo Solicitação'){
-				$tipo = utf8_decode($row[0]);
-				$placa = utf8_decode($row[1]);
+				$tipo = app_utf8_to_latin1($row[0]);
+				$placa = app_utf8_to_latin1($row[1]);
 				$statusveic = $row[2];
 				$dataabertura = $row[3];
 				$atualizadoem = $row[4];
-				$solicitante = utf8_decode($row[5]);
-				$status = utf8_decode($row[6]);
-				$etapa = utf8_decode($row[7]);
+				$solicitante = app_utf8_to_latin1($row[5]);
+				$status = app_utf8_to_latin1($row[6]);
+				$etapa = app_utf8_to_latin1($row[7]);
 				$dataocorrencia = $row[8];
-				$modelo = utf8_decode($row[9]);
+				$modelo = app_utf8_to_latin1($row[9]);
 				$km = $row[10];
-				$fornecedorman = utf8_decode($row[11]);
-				$descricao = utf8_decode($row[12]);
-				$ccusto = utf8_decode($row[13]);
-				$condutor = utf8_decode($row[14]);
-				$oficina = utf8_decode($row[15]);
+				$fornecedorman = app_utf8_to_latin1($row[11]);
+				$descricao = app_utf8_to_latin1($row[12]);
+				$ccusto = app_utf8_to_latin1($row[13]);
+				$condutor = app_utf8_to_latin1($row[14]);
+				$oficina = app_utf8_to_latin1($row[15]);
 				$dataagendamento = $row[16];
 				$prevsaida = $row[17];
 				$dataentrada = $row[18];
 				$dataretirada = $row[19];
-				$tipopagamento = utf8_decode($row[20]);
-				$reembolsoaprov = utf8_decode($row[21]);
+				$tipopagamento = app_utf8_to_latin1($row[20]);
+				$reembolsoaprov = app_utf8_to_latin1($row[21]);
 				$valoreemb = $row[22];
 				$valoroficina = $row[23];
 				$valordesconto = $row[24];
@@ -70,8 +72,8 @@ if($_FILES["arquivo"]["name"] != '')
 				$valordescontar = $row[29];
 				$datavencimento = $row[30];
 				$datapagamento = $row[31];
-				$formapagamento = utf8_decode($row[32]);
-				$condpagamento = utf8_decode($row[33]);
+				$formapagamento = app_utf8_to_latin1($row[32]);
+				$condpagamento = app_utf8_to_latin1($row[33]);
 				$numparcelas = $row[34];
 				$valorparc = $row[35];
 				$dataprimparc = $row[36];
@@ -528,14 +530,14 @@ if($_FILES["arquivo"]["name"] != '')
 				//tratando binarios
 				if($reembolsoaprov == 'SIM' || $reembolsoaprov == 'sim'){
 					$reembolsoaprov = '1';
-				}	elseif (utf8_encode($reembolsoaprov) == 'NÃO' || utf8_encode($reembolsoaprov) == 'não') {
+				}	elseif (($reembolsoaprov) == 'NÃO' || ($reembolsoaprov) == 'não') {
 					$reembolsoaprov='0';
 				} elseif($reembolsoaprov == 'NAO' || $reembolsoaprov == 'nao') {
 					$reembolsoaprov='0';
 				}
 
 				//tratando status
-				if($status == utf8_decode('CONCLUÍDO')){
+				if($status == app_utf8_to_latin1('CONCLUÍDO')){
 					$status = 'CONCLUIDO';
 				}
 
@@ -546,15 +548,15 @@ if($_FILES["arquivo"]["name"] != '')
 
 				//tratando statusveic idtbastatusvel, status
 				$sql2="SELECT * FROM bdfrota.tbastatusvel WHERE status like '%$status%'";
-				$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-				$row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+				$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+				$row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
 					$statusveic=$row2['idtbastatusvel'];
 
 
 				//verificando se a manutenção já está cadastrada
 				$sql3="SELECT * FROM bdfrota.tbmanprev WHERE placa='$placa' AND data='$dataaberturaf' AND tipo='$tipo'";
-				$resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-				$linhas3=mysqli_num_rows($resultado3);
+				$resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+				$linhas3=app_num_rows($resultado3);
 
 				/*if($statusveic == '3'){
 					$status = '0';
@@ -569,7 +571,7 @@ if($_FILES["arquivo"]["name"] != '')
 					
 					VALUES ('$placa', '$dataaberturaf', '$tipo', '$km', '$statusveic', '$atualizadoemf', '$solicitante', '$status', '$etapa', '$dataocorrenciaf', '$modelo', '$km', '$fornecedorman', '$descricao', '$ccusto', '$condutor', '$oficina','$dataagendamentof', '$prevsaidaf', '$dataentradaf', '$dataretiradaf', '$tipopagamento', '$reembolsoaprov', '$valoreemb', '$valoroficina', '$valordesconto', '$valormobra', '$valormaterial', '$valortransp', '$valoroutros', '$valordescontar', '$datavencimentof', '$datapagamentof', '$formapagamento', '$condpagamento', '$numparcelas', '$valorparc', '$dataprimparcf', '$protocolo', '$dataconclusaof', '$placaanterior')";
 
-					$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+					$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
 					//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 					$acao='Enviou planilha manutencao';
@@ -580,7 +582,7 @@ if($_FILES["arquivo"]["name"] != '')
 				} /*else{//retorna 4836
 					$sql = "UPDATE bdfrota.tbmanprev SET data='$dataaberturaf', tipo='$tipo', hodometro='$km', statusveic='$statusveic', atualizadoem='$atualizadoemf', solicitante='$solicitante', status='$status', etapa='$etapa', dataocorrencia='$dataocorrenciaf', modelo='$modelo', Km='$km', fornman='$fornecedorman', descricao='$descricao', ccusto='$ccusto', condutor='$condutor', oficina='$oficina', dataagendamento='$dataagendamentof', prevsaida='$prevsaidaf', dataentrada='$dataentradaf', dataretirada='$dataretiradaf', tipopagamento='$tipopagamento', reembolsoaprov='$reembolsoaprov', valorreembolso='$valoreemb', valoroficina='$valoroficina', valordesconto='$valordesconto', valormaoobra='$valormobra', valormaterial='$valormaterial', valortransp='$valortransp', outrosvalor='$valoroutros', descontarcond='$valordescontar', datavencimento='$datavencimentof', datapagamento='$datapagamentof', formapagam='$formapagamento', condicaopag='$condpagamento', numparc='$numparcelas', valorparcela='$valorparc', dataprimparc='$dataprimparcf', protocolo='$protocolo', dataconclusao='$dataconclusaof', placaanterior='$placaanterior' WHERE placa='$placa';";
 
-					//$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+					//$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
 					echo "? $sql<hr>";
 					

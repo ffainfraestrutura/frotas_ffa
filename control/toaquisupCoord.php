@@ -3,7 +3,7 @@ setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
 $dthj = date('Y-m-d ');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -30,7 +30,7 @@ $enderecolxl = str_replace("'", "", $enderecolxl);
 echo "$enderecolxl <br>";
 
 $sql = "INSERT INTO bdfrota.tbtoaquisup (matricula, motivo, obs, latitude, longitude, hora, data, endereco) values ('$matriculaf', '$motivo', '$justificativa', '$latitude', '$longitude', '$hoje', '$dthj', '$enderecolxl')";
-$resultado = mysql_query($sql) or die (mysql_error());
+$resultado = app_query($sql) or die (app_db_error());
 
 $acao = 'supervisor criou rota to aqui';
 $flag = '2';

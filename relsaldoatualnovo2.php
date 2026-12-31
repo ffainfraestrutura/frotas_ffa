@@ -2,12 +2,12 @@
 setlocale(LC_ALL, 'pt_BR.utf8');
 setlocale(LC_TIME, 'pt_BR');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -34,10 +34,10 @@ $datetime->setISODate($datetime->format('Y'), $datetime->format('W'), 7);
 // Formate a data para 'Y-m-d' (ou o formato desejado)
 $diaf = $datetime->format('Y-m-d');
 $datasem = new DateTime($diai);
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -388,44 +388,44 @@ print "<tr>
 
 $sql = "SELECT matricula FROM bdfrota.tbsaldosemanal WHERE dia BETWEEN '$diai' AND '$diaf' GROUP BY matricula order by Matricula";
 
-$resultado = mysql_query($sql) or die(mysql_error());
+$resultado = app_query($sql) or die(app_db_error());
 
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
     $mattec = $row[0];
 
     // Consulta para tabela b
-    $sql_b = "SELECT estado, nome, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$mattec'";
-    $resultado_b = mysql_query($sql_b) or die(mysql_error());
-    $row_b = mysql_fetch_array($resultado_b);
+    $sql_b = "SELECT estado, nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$mattec'";
+    $resultado_b = app_query($sql_b) or die(app_db_error());
+    $row_b = app_fetch_array($resultado_b);
 
     // Consulta para tabela c
     $sql_c = "SELECT placa FROM bdfrota.tbveiculo WHERE matcond = '$mattec'";
-    $resultado_c = mysql_query($sql_c) or die(mysql_error());
-    $row_c = mysql_fetch_array($resultado_c);
+    $resultado_c = app_query($sql_c) or die(app_db_error());
+    $row_c = app_fetch_array($resultado_c);
 
     // Consulta para tabela d
-    $sql_d = "SELECT idtbsupervisor FROM bdfrota.tbusuario WHERE matricula = '$mattec'";
-    $resultado_d = mysql_query($sql_d) or die(mysql_error());
-    $row_d = mysql_fetch_array($resultado_d);
+    $sql_d = "SELECT idtbsupervisor FROM bdcorp.tbusuario WHERE matricula = '$mattec'";
+    $resultado_d = app_query($sql_d) or die(app_db_error());
+    $row_d = app_fetch_array($resultado_d);
 
     // Consulta para tabela e
     $sql_e = "SELECT ROUND(orcsemanal,0) as orcsemanal, ROUND(kmorcsem,0) as kmorcsem FROM bdfrota.tbsaldo WHERE matricula = '$mattec' and data = '$diai'";
     //echo "$sql_e <br>";
-    $resultado_e = mysql_query($sql_e) or die(mysql_error());
-    $row_e = mysql_fetch_array($resultado_e);
+    $resultado_e = app_query($sql_e) or die(app_db_error());
+    $row_e = app_fetch_array($resultado_e);
 
     // Criar variáveis para cada tabela
     $estado = $row_b['estado'];
-    $nome = utf8_encode($row_b['nome']);
-    $ccusto = utf8_encode($row_b['ccusto']);
+    $nome = ($row_b['nome']);
+    $ccusto = ($row_b['ccusto']);
     $placa = $row_c['placa'];
     $idtbsupervisor = $row_d['idtbsupervisor'];
     $orcsemanal = $row_e['orcsemanal'];
     $kmorcsem = $row_e['kmorcsem'];
 
-    $sql_f = "SELECT a.nome FROM bdaniel.tbfuncionario a, bdfrota.tbsupervisor b WHERE a.matricula = b.matricula and b.idtbsupervisor = '$idtbsupervisor'";
-    $resultado_f = mysql_query($sql_f) or die(mysql_error());
-    $row_f = mysql_fetch_array($resultado_f);
+    $sql_f = "SELECT a.nome FROM bdcorp.tbfuncionario a, bdcorp.tbsupervisor b WHERE a.matricula = b.matricula and b.idtbsupervisor = '$idtbsupervisor'";
+    $resultado_f = app_query($sql_f) or die(app_db_error());
+    $row_f = app_fetch_array($resultado_f);
     $nomesup = $row_f[0];
 
     if ($placa <> '') {
@@ -440,8 +440,8 @@ while ($row = mysql_fetch_array($resultado)) {
                             <td>$kmorcsem</td>";
 
         $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diai' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         print "
                             <td>$row2[0]</td>
@@ -454,8 +454,8 @@ while ($row = mysql_fetch_array($resultado)) {
                             <td>$row2[7]</td>";
 $diaAdicionado = date('Y-m-d', strtotime($diai . ' +1 day'));
         $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diaAdicionado' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         print "
                             <td>$row2[0]</td>
@@ -468,8 +468,8 @@ $diaAdicionado = date('Y-m-d', strtotime($diai . ' +1 day'));
                             <td>$row2[7]</td>";
 $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
         $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diaAdicionado' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         print "
                             <td>$row2[0]</td>
@@ -482,23 +482,8 @@ $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
                             <td>$row2[7]</td>";
 $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
         $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diaAdicionado' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
-
-        print "
-                            <td>$row2[0]</td>
-                            <td>$row2[1]</td>
-                            <td>$row2[2]</td>
-                            <td>$row2[3]</td>
-                            <td>$row2[4]</td>
-                            
-                            <td>$row2[6]</td>
-                            <td>$row2[7]</td>";
-
-$diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
-        $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diaAdicionado' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         print "
                             <td>$row2[0]</td>
@@ -512,8 +497,8 @@ $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
 
 $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
         $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diaAdicionado' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         print "
                             <td>$row2[0]</td>
@@ -527,8 +512,23 @@ $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
 
 $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
         $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diaAdicionado' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
+
+        print "
+                            <td>$row2[0]</td>
+                            <td>$row2[1]</td>
+                            <td>$row2[2]</td>
+                            <td>$row2[3]</td>
+                            <td>$row2[4]</td>
+                            
+                            <td>$row2[6]</td>
+                            <td>$row2[7]</td>";
+
+$diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
+        $sql2 = "SELECT ROUND(sldinicial,2), kmproj, kmos, ctxdevida, ctxindevida, valremanejado, ROUND(valgasto,2), ROUND(sldfinal,2) FROM bdfrota.tbsaldosemanal WHERE dia = '$diaAdicionado' and matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         print "
                             <td>$row2[0]</td>
@@ -541,23 +541,23 @@ $diaAdicionado = date('Y-m-d', strtotime($diaAdicionado . ' +1 day'));
                             <td>$row2[7]</td>";
 
         $sql2 = "SELECT ROUND(SUM(kmos),2), ROUND(SUM(ctxdevida),2), ROUND(SUM(ctxindevida),2), ROUND(SUM(valremanejado),2), ROUND(SUM(valgasto),2) FROM bdfrota.tbsaldosemanal WHERE dia BETWEEN '$diai' AND '$diaf' and matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die(mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die(app_db_error());
+        $row2 = app_fetch_array($resultado2);
 
         $saldofinalsemanal = round($orcsemanal + $row2[1] + $row2[2] - $row2[3] - $row2[4],2);
 
         $sql3 = "SELECT valorlitro FROM bdfrota.tbabastecimento WHERE data < '$diaf' and matricula = '$mattec' and valorlitro > 5";
-        $resultado3 = mysql_query($sql3) or die(mysql_error());
-        if (mysql_num_rows($resultado3) < 1) {
+        $resultado3 = app_query($sql3) or die(app_db_error());
+        if (app_num_rows($resultado3) < 1) {
             $vallitro = 5.60;
         } else {
-            $row3 = mysql_fetch_array($resultado3);
+            $row3 = app_fetch_array($resultado3);
             $vallitro = $row3[0];
         }
 
         $sql3 = "SELECT * FROM bdfrota.tbveiculo where matcond = '$mattec' and tipovel in ('2','5')";
-        $resultado3 = mysql_query($sql3) or die(mysql_error());
-        if (mysql_num_rows($resultado3) < 1) {
+        $resultado3 = app_query($sql3) or die(app_db_error());
+        if (app_num_rows($resultado3) < 1) {
             $kmlitro = 11;
         } else {
             $kmlitro = 8;

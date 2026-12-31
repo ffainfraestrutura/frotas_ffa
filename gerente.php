@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -20,10 +20,10 @@ $data = date('Y-m-d');
 include"conecta.php";
 include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -98,9 +98,9 @@ function moeda(a, e, r, t) {
                     <h1 class="mt-4">Coordenador</h1>
                       <div class="callout callout-secondary">
     <?php
-    $sql = "SELECT ROUND(valor,2) FROM bdfrota.tbcoord where matricula = '$matricula'";    
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT ROUND(valor,2) FROM bdcorp.tbcoord where matricula = '$matricula'";    
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldocoord = $row[0];
     $saldocoord = str_replace(".", ",", $saldocoord);
     ?>
@@ -150,14 +150,14 @@ function moeda(a, e, r, t) {
           
           <tbody>
             <?php
-              $sql = "SELECT idtbcoordenador FROM bdfrota.tbcoord where matricula = '$matricula'";
-              $resultado = mysql_query($sql) or die (mysql_error());
-              $row = mysql_fetch_array($resultado);
+              $sql = "SELECT idtbcoordenador FROM bdcorp.tbcoord where matricula = '$matricula'";
+              $resultado = app_query($sql) or die (app_db_error());
+              $row = app_fetch_array($resultado);
               $idtbcoordenador = $row[0];
               
-              $sql = "SELECT a.matricula, a.valor, b.nome, b.codempresa FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = $idtbcoordenador";
-              $resultado = mysql_query($sql) or die (mysql_error());
-              while($row = mysql_fetch_array($resultado)){
+              $sql = "SELECT a.matricula, a.valor, b.nome, b.codempresa FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = $idtbcoordenador";
+              $resultado = app_query($sql) or die (app_db_error());
+              while($row = app_fetch_array($resultado)){
                 $matriculasup = $row[0];
                 $saldosup = $row[1];
                 $saldosup = round($saldosup,2);
@@ -169,17 +169,17 @@ function moeda(a, e, r, t) {
                 } else {
                     $filial = 'RJ';
                 }
-                $sql2 = "SELECT totorccomp FROM bdfrota.tbsupervisor where matricula = '$matriculasup'";
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                $row2 = mysql_fetch_array($resultado2);
+                $sql2 = "SELECT totorccomp FROM bdcorp.tbsupervisor where matricula = '$matriculasup'";
+                $resultado2 = app_query($sql2) or die (app_db_error());
+                $row2 = app_fetch_array($resultado2);
                 $orccomp = $row2[0];
                 if ($row2[0] == '' or $row2[0] == null) {
                     $orccomp == '0,00';
                 }
 
                 $sql2 = "SELECT justificativa, ROUND(valor,2) as valor, idtbpedidossup, data FROM bdfrota.tbpedidossup where matricula = '$matriculasup' and flag = 0";
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                while ($row2 = mysql_fetch_array($resultado2)) {
+                $resultado2 = app_query($sql2) or die (app_db_error());
+                while ($row2 = app_fetch_array($resultado2)) {
                     $justificativa = $row2[0];
                 $novoorccomp = $row2[1];
                 $novoorccomp = round($novoorccomp,2);
@@ -188,12 +188,12 @@ function moeda(a, e, r, t) {
                 $dataehora = $row2[3];
 
                 $sql2 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculasup' AND data_e_hora BETWEEN  '$segunda 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4; ";                          
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                $row2 = mysql_fetch_array($resultado2);
+                $resultado2 = app_query($sql2) or die (app_db_error());
+                $row2 = app_fetch_array($resultado2);
                 $ffrota = $row2[0];
                 $ffrota = str_replace(".", ",", $ffrota);
 
-                if (mysql_num_rows($resultado2) > 0) {
+                if (app_num_rows($resultado2) > 0) {
                     print"<tr role='row'>
                     <td>$matriculasup</td>
                     <td>$nome</td>

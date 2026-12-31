@@ -1,13 +1,14 @@
 <?php
-require './pdf//fpdf/fpdf.php';
+require_once __DIR__ . '/config/dependencies.php';
+app_load_fpdf();
 require('./conecta.php');
 header("Content-type: text/html; charset=utf-8");
 
 $id = $_GET['id'];
 
 $sql = "SELECT * FROM bdfrota.tbdescontousoindevido where id= '$id';";
-$resultado = mysql_query($sql) or die(mysqli_error($conexao));
-$row = mysql_fetch_assoc($resultado);
+$resultado = app_query($sql) or die(app_db_error($conexao));
+$row = app_fetch_assoc($resultado);
 
 $matcond = $row['matricula'];
 $placa = $row['placa'];
@@ -17,17 +18,17 @@ $valor = $row['valor_desconto'];
 $dataAssinatura = ($row['horario_aceite_colaborador'] != "" && $row['horario_aceite_colaborador'] != null) ? $row['horario_aceite_colaborador'] : "______________________________________________________";
 $photoAceite = $row['url_photo_aceite'];
 
-$sql = "SELECT * FROM bdaniel.tbfuncionario where matricula= '$matcond';";
-$resultado = mysql_query($sql) or die(mysqli_error($conexao));
-$row = mysql_fetch_assoc($resultado);
+$sql = "SELECT * FROM bdcorp.tbfuncionario where matricula= '$matcond';";
+$resultado = app_query($sql) or die(app_db_error($conexao));
+$row = app_fetch_assoc($resultado);
 
 $nome = $row['nome'];
 $cpf = $row['cpf'];
 $codFilial = $row['codfilial'];
 
-$sql = "SELECT cnpj, Estado FROM bdaniel.tbfilial WHERE codfilial='$codFilial'; ";
-$resultado = mysql_query($sql) or die(mysqli_error($conexao));
-$row = mysql_fetch_assoc($resultado);
+$sql = "SELECT cnpj, Estado FROM bdcorp.tbfilial WHERE codfilial='$codFilial'; ";
+$resultado = app_query($sql) or die(app_db_error($conexao));
+$row = app_fetch_assoc($resultado);
 
 $cnpj = $row['cnpj'];
 $estadofilial = $row['Estado'];
@@ -114,7 +115,7 @@ $pdf->SetFont('Arial', 'B', 14);
 $pdf->SetFillColor(215);
 $pdf->Ln(15);
 $pdf->Cell(15);
-$pdf->Cell($boxWidth, 5, utf8_decode('Notificação de Desconto em Folha - Uso Indevido do Veículo'), 0, 0, 'C');
+$pdf->Cell($boxWidth, 5, app_utf8_to_latin1('Notificação de Desconto em Folha - Uso Indevido do Veículo'), 0, 0, 'C');
 $pdf->Ln(20);
 $currentY = $pdf->GetY();
 $pdf->rect($startX, $currentY, $boxWidth, 0);
@@ -131,18 +132,18 @@ $pdf->SetX($startX);
 $pdf->SetFont('Arial', '', 10);
 $pdf->Ln(2);
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->MultiCell($boxWidth, 5, utf8_decode("Nome do Empregador: "));
+$pdf->MultiCell($boxWidth, 5, app_utf8_to_latin1("Nome do Empregador: "));
 $pdf->SetFont('Arial', '', 10);
-$pdf->MultiCell($boxWidth, 5, utf8_decode("FFA INFRAESTRUTURA E SERVIÇOS LTDA\nCNPJ n.º $cnpj"), 0);
+$pdf->MultiCell($boxWidth, 5, app_utf8_to_latin1("FFA INFRAESTRUTURA E SERVIÇOS LTDA\nCNPJ n.º $cnpj"), 0);
 $pdf->Ln(2);
 $currentY = $pdf->GetY();
 $pdf->rect($startX, $currentY, $boxWidth, 0);
 
 $pdf->Ln(2);
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->MultiCell($boxWidth, 5, utf8_decode("Nome do Empregado: "), 0);
+$pdf->MultiCell($boxWidth, 5, app_utf8_to_latin1("Nome do Empregado: "), 0);
 $pdf->SetFont('Arial', '', 10);
-$pdf->MultiCell($boxWidth, 5, utf8_decode("$nome\nCPF: $cpf"), 0);
+$pdf->MultiCell($boxWidth, 5, app_utf8_to_latin1("$nome\nCPF: $cpf"), 0);
 $pdf->Ln(2);
 $currentY = $pdf->GetY();
 $pdf->rect($startX, $currentY, $boxWidth, 0);
@@ -153,70 +154,70 @@ $pdf->Ln(4);
 // Define posição inicial e altura da caixa
 
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->MultiCell($boxWidth, 5, utf8_decode("NOTIFICAÇÃO DE DESCONTO EM FOLHA DE PAGAMENTO"), 0);
+$pdf->MultiCell($boxWidth, 5, app_utf8_to_latin1("NOTIFICAÇÃO DE DESCONTO EM FOLHA DE PAGAMENTO"), 0);
 
 $pdf->Ln(5);
 $pdf->SetFont('Arial', '', 10);
-$pdf->MultiCell($boxWidth, 5, utf8_decode("Prezado(a) $nome"), 0);
+$pdf->MultiCell($boxWidth, 5, app_utf8_to_latin1("Prezado(a) $nome"), 0);
 $pdf->Ln(2);
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode("Após análise das informações relativas ao uso do veículo da empresa, foi constatado que o mesmo foi utilizado de forma indevida, em desacordo com as diretrizes estabelecidas pela política interna de utilização dos veículos corporativos, que determina que os veículos devem ser usados "), 0);
+$pdf->Write(5, app_utf8_to_latin1("Após análise das informações relativas ao uso do veículo da empresa, foi constatado que o mesmo foi utilizado de forma indevida, em desacordo com as diretrizes estabelecidas pela política interna de utilização dos veículos corporativos, que determina que os veículos devem ser usados "), 0);
 
 
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->Write(5, utf8_decode("exclusivamente para atividades relacionadas ao desempenho das funções profissionais."));
+$pdf->Write(5, app_utf8_to_latin1("exclusivamente para atividades relacionadas ao desempenho das funções profissionais."));
 
 $pdf->Ln(7);
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode("Em razão do uso indevido do veículo, conforme apurado, informamos que será realizado um desconto no valor de "));
+$pdf->Write(5, app_utf8_to_latin1("Em razão do uso indevido do veículo, conforme apurado, informamos que será realizado um desconto no valor de "));
 
 $pdf->Ln(5);
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->Write(5, utf8_decode("R$ $valor "));
+$pdf->Write(5, app_utf8_to_latin1("R$ $valor "));
 
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode("referente ao período em que o veículo foi utilizado fora das condições permitidas, em conformidade com a política interna e o artigo "));
+$pdf->Write(5, app_utf8_to_latin1("referente ao período em que o veículo foi utilizado fora das condições permitidas, em conformidade com a política interna e o artigo "));
 
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->Write(5, utf8_decode("462 da Consolidação das Leis do Trabalho (CLT)."));
+$pdf->Write(5, app_utf8_to_latin1("462 da Consolidação das Leis do Trabalho (CLT)."));
 
 $pdf->Ln(7);
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode("O referido desconto será efetuado diretamente em sua folha de pagamento, na próxima data de pagamento."), 0);
+$pdf->Write(5, app_utf8_to_latin1("O referido desconto será efetuado diretamente em sua folha de pagamento, na próxima data de pagamento."), 0);
 
 $pdf->Ln(7);
-$pdf->Write(5, utf8_decode("Salientamos que o uso indevido do veículo pode resultar em "), 0);
+$pdf->Write(5, app_utf8_to_latin1("Salientamos que o uso indevido do veículo pode resultar em "), 0);
 
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->Write(5, utf8_decode("novas sanções disciplinares"), 0);
+$pdf->Write(5, app_utf8_to_latin1("novas sanções disciplinares"), 0);
 
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode(", conforme o regulamento da empresa, e poderá acarretar em "), 0);
+$pdf->Write(5, app_utf8_to_latin1(", conforme o regulamento da empresa, e poderá acarretar em "), 0);
 
 $pdf->SetFont('Arial', 'B', 10);
-$pdf->Write(5, utf8_decode("medidas mais severas em caso de reincidência."), 0);
+$pdf->Write(5, app_utf8_to_latin1("medidas mais severas em caso de reincidência."), 0);
 
 $pdf->Ln(7);
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode("Solicitamos que o(a) colaborador(a) assine abaixo, reconhecendo a ciência e aceitação das condições aqui expostas."), 0);
+$pdf->Write(5, app_utf8_to_latin1("Solicitamos que o(a) colaborador(a) assine abaixo, reconhecendo a ciência e aceitação das condições aqui expostas."), 0);
 
 $pdf->Ln(15);
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode("Foto registrada pelo funcionário na data: $dataAssinatura"), 0);
+$pdf->Write(5, app_utf8_to_latin1("Foto registrada pelo funcionário na data: $dataAssinatura"), 0);
 $pdf->Ln(10);
 $pdf->SetFont('Arial', '', 10);
-$pdf->Write(5, utf8_decode("Assinatura do colaborador:"), 0);
+$pdf->Write(5, app_utf8_to_latin1("Assinatura do colaborador:"), 0);
 
 $y = $pdf->GetY(); // linha atual antes das imagens
 
-$assinaturaURL = "https://ffa.painel-telecom.com:4242/assinaturas/docs/colass/$matcond.png";
+$assinaturaURL = "https://files.painel-telecom.com/assinaturas/$matcond.png";
 $headers = @get_headers($assinaturaURL);
 $arquivoExiste = $headers && strpos($headers[0], '200') !== false;
 
 if ($arquivoExiste) {
 
     $pdf->SetXY(11, $y + 15);
-    $pdf->Write(5, utf8_decode($nome));
+    $pdf->Write(5, app_utf8_to_latin1($nome));
     $pdf->Line(11, $y + 26, 11 + 60, $y + 26); // linha para assinatura
     $pdf->Image($assinaturaURL, 11, $y + 27, 40);
     // Agora a assinatura remota

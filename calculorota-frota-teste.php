@@ -1,11 +1,11 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -76,10 +76,10 @@ header("Content-type: text/html; charset=utf-8");
                 <option value=" "> Selecione o coordenador </option>
 
             <?php
-            $sql ="SELECT DISTINCT (a.matricula), b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula;";
+            $sql ="SELECT DISTINCT (a.matricula), b.nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula;";
              
-            $resultado = mysql_query($sql) or die(mysql_error());
-            while($row = mysql_fetch_array($resultado)){
+            $resultado = app_query($sql) or die(app_db_error());
+            while($row = app_fetch_array($resultado)){
                 $matriculacoord=$row[0];
                 $nomecoord = $row[1];
 
@@ -97,10 +97,10 @@ header("Content-type: text/html; charset=utf-8");
                 <option value=" "> Selecione o supervisor </option>
 
             <?php
-            $sql2 ="SELECT DISTINCT (a.matricula), b.nome FROM bdfrota.tbtecnico a, bdaniel.tbfuncionario b where a.matricula = b.matricula and b.cargo LIKE '%SUPERVISOR%';";
+            $sql2 ="SELECT DISTINCT (a.matricula), b.nome FROM bdfrota.tbtecnico a, bdcorp.tbfuncionario b where a.matricula = b.matricula and b.cargo LIKE '%SUPERVISOR%';";
              
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            while($row2 = mysql_fetch_array($resultado2)){
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            while($row2 = app_fetch_array($resultado2)){
                 $matriculasup=$row2[0];
                 $nomesup = $row2[1];
 
@@ -142,14 +142,14 @@ header("Content-type: text/html; charset=utf-8");
 
       $sql = "SELECT DISTINCT(tipoveiculo) FROM bdfrota.tbconsumocombustivel";
 
-      /*filtra por claro $sql = "SELECT DISTINCT (nome)  FROM bdaniel.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%coordenador%' ORDER BY nome";*/
+      /*filtra por claro $sql = "SELECT DISTINCT (nome)  FROM bdcorp.tbfuncionario WHERE ccusto LIKE '%CLARO%' AND cargo LIKE '%coordenador%' ORDER BY nome";*/
 
-      $resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
               $tipoveiculo= $row[0];
 
         print"<option value='$tipoveiculo' selected>$tipoveiculo</option>";
-      while($row = mysql_fetch_array($resultado)){
+      while($row = app_fetch_array($resultado)){
         $tipoveiculo= $row[0];
 
         print"<option value='$tipoveiculo'>$tipoveiculo</option>";
@@ -190,14 +190,14 @@ $km=round($distance/1000, 2);
 $tempo=$time/60;
 
 $sql = "SELECT tipocombustivel, consumo_litro FROM bdfrota.tbconsumocombustivel where tipoveiculo = '$tipoveiculof'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $tipocomb = $row[0];
 $consumo_litro = $row[1];
 
 $sql = "SELECT valorcomb FROM bdfrota.tbvalorcombustivel where tipo = '$tipocomb' and cidade = 'RIO DE JANEIRO'";
-$resultado = mysql_query($sql) or die (mysql_error());
-$row = mysql_fetch_array($resultado);
+$resultado = app_query($sql) or die (app_db_error());
+$row = app_fetch_array($resultado);
 $valorcomb = $row[0];
 
 $litros = round($km / $consumo_litro, 2);

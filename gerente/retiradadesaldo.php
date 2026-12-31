@@ -8,34 +8,34 @@ header('Content-type: text/html; charset=utf-8');
 
 $coordenadorSelecionado = filter_input(INPUT_GET, 'coordenador', FILTER_VALIDATE_INT);
 
-$stmt = mysqli_prepare($conexao05, 'SELECT valor FROM bdfrota.tbgerente WHERE matricula = ?');
-mysqli_stmt_bind_param($stmt, 's', $matricula);
-mysqli_stmt_execute($stmt);
-$gerente = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+$stmt = app_prepare($conexao05, 'SELECT valor FROM bdcorp.tbgerente WHERE matricula = ?');
+app_stmt_bind_param($stmt, 's', $matricula);
+app_stmt_execute($stmt);
+$gerente = app_fetch_assoc(app_stmt_get_result($stmt));
 $saldoGerente = $gerente ? (float) $gerente['valor'] : 0;
 
 $sqlCoordenadores = "SELECT c.idtbcoordenador, c.matricula, fc.nome
-                    FROM bdfrota.tbgerente g
-                    INNER JOIN bdfrota.tbcoord c ON c.idtbgerente = g.idtbgerente
-                    INNER JOIN bdaniel.tbfuncionario fc ON fc.matricula = c.matricula
+                    FROM bdcorp.tbgerente g
+                    INNER JOIN bdcorp.tbcoord c ON c.idtbgerente = g.idtbgerente
+                    INNER JOIN bdcorp.tbfuncionario fc ON fc.matricula = c.matricula
                     WHERE g.matricula = ?
                     ORDER BY fc.nome";
-$stmtCoord = mysqli_prepare($conexao05, $sqlCoordenadores);
-mysqli_stmt_bind_param($stmtCoord, 's', $matricula);
-mysqli_stmt_execute($stmtCoord);
-$coordenadores = mysqli_stmt_get_result($stmtCoord);
+$stmtCoord = app_prepare($conexao05, $sqlCoordenadores);
+app_stmt_bind_param($stmtCoord, 's', $matricula);
+app_stmt_execute($stmtCoord);
+$coordenadores = app_stmt_get_result($stmtCoord);
 
 $tecnicos = null;
 $temDadosTabela = false;
 if ($coordenadorSelecionado) {
     $sql = "SELECT u.matricula, f.nome, f.codempresa, c.matricula AS matriculacoord,
                    fc.nome AS nomecoord, s.idtbsaldo, s.orcsemanal, v.placa
-            FROM bdfrota.tbgerente g
-            INNER JOIN bdfrota.tbcoord c ON c.idtbgerente = g.idtbgerente
-            INNER JOIN bdaniel.tbfuncionario fc ON fc.matricula = c.matricula
-            INNER JOIN bdfrota.tbsupervisor sup ON sup.idtbcoordenador = c.idtbcoordenador
-            INNER JOIN bdfrota.tbusuario u ON u.idtbsupervisor = sup.idtbsupervisor AND u.perfil = 0
-            INNER JOIN bdaniel.tbfuncionario f ON f.matricula = u.matricula
+            FROM bdcorp.tbgerente g
+            INNER JOIN bdcorp.tbcoord c ON c.idtbgerente = g.idtbgerente
+            INNER JOIN bdcorp.tbfuncionario fc ON fc.matricula = c.matricula
+            INNER JOIN bdcorp.tbsupervisor sup ON sup.idtbcoordenador = c.idtbcoordenador
+            INNER JOIN bdcorp.tbusuario u ON u.idtbsupervisor = sup.idtbsupervisor AND u.perfil = 0
+            INNER JOIN bdcorp.tbfuncionario f ON f.matricula = u.matricula
             INNER JOIN (
                 SELECT saldo.* FROM bdfrota.tbsaldo saldo
                 INNER JOIN (
@@ -48,11 +48,11 @@ if ($coordenadorSelecionado) {
               AND c.idtbcoordenador = ?
               AND f.status <> 'Demitido'
             ORDER BY fc.nome, f.nome";
-    $stmt = mysqli_prepare($conexao05, $sql);
-    mysqli_stmt_bind_param($stmt, 'si', $matricula, $coordenadorSelecionado);
-    mysqli_stmt_execute($stmt);
-    $tecnicos = mysqli_stmt_get_result($stmt);
-    $temDadosTabela = $tecnicos && mysqli_num_rows($tecnicos) > 0;
+    $stmt = app_prepare($conexao05, $sql);
+    app_stmt_bind_param($stmt, 'si', $matricula, $coordenadorSelecionado);
+    app_stmt_execute($stmt);
+    $tecnicos = app_stmt_get_result($stmt);
+    $temDadosTabela = $tecnicos && app_num_rows($tecnicos) > 0;
 }
 ?>
 <!DOCTYPE html>
@@ -84,7 +84,7 @@ if ($coordenadorSelecionado) {
                         <label for="coordenador" class="form-label">Selecione o coordenador</label>
                         <select name="coordenador" id="coordenador" class="form-select" required>
                             <option value="">Selecione...</option>
-                            <?php while ($coord = mysqli_fetch_assoc($coordenadores)): ?>
+                            <?php while ($coord = app_fetch_assoc($coordenadores)): ?>
                                 <option value="<?= (int) $coord['idtbcoordenador'] ?>" <?= ((int) $coordenadorSelecionado === (int) $coord['idtbcoordenador']) ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($coord['nome']) ?> - <?= htmlspecialchars($coord['matricula']) ?>
                                 </option>
@@ -109,7 +109,7 @@ if ($coordenadorSelecionado) {
                     <thead><tr><th>Coordenador</th><th>Matrícula</th><th>Nome</th><th>Placa</th><th>Orç. semanal</th><th>Saldo atual</th><th>Retirar (R$)</th></tr></thead>
                     <tbody>
                     <?php if ($temDadosTabela): ?>
-                    <?php while ($tecnico = mysqli_fetch_assoc($tecnicos)): ?>
+                    <?php while ($tecnico = app_fetch_assoc($tecnicos)): ?>
                         <?php
                         $saldoCartaoExibicao = consultacartao($tecnico['codempresa'], $tecnico['placa']);
                         $semCartao = $saldoCartaoExibicao === 'Sem cartão vinculado';

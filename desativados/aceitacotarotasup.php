@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '2'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -20,10 +20,10 @@ $data = date('Y-m-d');
 include"conecta.php";
 include_once"./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -98,9 +98,9 @@ function moeda(a, e, r, t) {
                     <h1 class="mt-4">Coordenador</h1>
                       <div class="callout callout-secondary">
     <?php
-    $sql = "SELECT ROUND(valor,2) FROM bdfrota.tbcoord where matricula = '$matricula'";    
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT ROUND(valor,2) FROM bdcorp.tbcoord where matricula = '$matricula'";    
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldocoord = $row[0];
     $saldocoord = str_replace(".", ",", $saldocoord);
     ?>
@@ -151,21 +151,21 @@ function moeda(a, e, r, t) {
           
           <tbody>
             <?php
-              $sql = "SELECT idtbcoordenador FROM bdfrota.tbcoord where matricula = '$matricula'";
-              $resultado = mysql_query($sql) or die (mysql_error());
-              $row = mysql_fetch_array($resultado);
+              $sql = "SELECT idtbcoordenador FROM bdcorp.tbcoord where matricula = '$matricula'";
+              $resultado = app_query($sql) or die (app_db_error());
+              $row = app_fetch_array($resultado);
               $idtbcoordenador = $row[0];
               
-              $sql = "SELECT a.matricula, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = $idtbcoordenador";
-              $resultado = mysql_query($sql) or die (mysql_error());
-              while($row = mysql_fetch_array($resultado)){
+              $sql = "SELECT a.matricula, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = $idtbcoordenador";
+              $resultado = app_query($sql) or die (app_db_error());
+              while($row = app_fetch_array($resultado)){
                 $matriculasup = $row[0];
                 $nomesup = $row[1];
                 
 
                 $sql2 = "SELECT matricula, data, kms, valor, justsup, origem, destino1, destino2 FROM bdfrota.tbcotarotasup where matsup = '$matriculasup' and decisao = 0";
-                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                while ($row2 = mysql_fetch_array($resultado2)) {
+                $resultado2 = app_query($sql2) or die (app_db_error());
+                while ($row2 = app_fetch_array($resultado2)) {
                 $mattec = $row2[0];
                 $data = $row2[1];
                 $kms = $row2[2];
@@ -175,12 +175,12 @@ function moeda(a, e, r, t) {
                 $destino1 = $row2[6];
                 $destino2 = $row2[7];
 
-                $sql3 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-                $resultado3 = mysql_query($sql3) or die (mysql_error());
-                $row3 = mysql_fetch_array($resultado3);
+                $sql3 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+                $resultado3 = app_query($sql3) or die (app_db_error());
+                $row3 = app_fetch_array($resultado3);
                 $nometec = $row3[0];
 
-                if (mysql_num_rows($resultado2) > 0) {
+                if (app_num_rows($resultado2) > 0) {
                     print"<tr role='row'>
                     <td>$mattec</td>
                     <td>$nometec</td>

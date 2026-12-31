@@ -3,7 +3,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -26,12 +26,12 @@ if (isset($_POST['datai'])) {
         $diaSemana = date('Y-m-d', strtotime($datai));
     }
     // Consulta funcionários para obter nomes e ccusto
-    $sqlFuncionarios = "SELECT nome, matricula, ccusto, status FROM bdaniel.tbfuncionario";
-    $stmt = mysqli_query($conexao, $sqlFuncionarios) or die(mysqli_error($conexao));
+    $sqlFuncionarios = "SELECT nome, matricula, ccusto, status FROM bdcorp.tbfuncionario";
+    $stmt = app_query($conexao, $sqlFuncionarios) or die(app_db_error($conexao));
 
     // Criar array associativo matricula => dados do funcionário
     $funcionarios = [];
-    while ($rowFunc = mysqli_fetch_assoc($stmt)) {
+    while ($rowFunc = app_fetch_assoc($stmt)) {
         $funcionarios[$rowFunc['matricula']] = [
             'nome' => $rowFunc['nome'],
             'ccusto' => $rowFunc['ccusto'],
@@ -60,13 +60,13 @@ if (isset($_POST['datai'])) {
                 FROM
                     bdfrota.tbsaldo ts
                         JOIN
-                    bdfrota.tbusuario tu ON ts.matricula = tu.matricula
+                    bdcorp.tbusuario tu ON ts.matricula = tu.matricula
                         JOIN
-                    bdfrota.tbsupervisor tsup ON tu.idtbsupervisor = tsup.idtbsupervisor
+                    bdcorp.tbsupervisor tsup ON tu.idtbsupervisor = tsup.idtbsupervisor
                         JOIN
-                    bdfrota.tbcoord tc ON tsup.idtbcoordenador = tc.idtbcoordenador
+                    bdcorp.tbcoord tc ON tsup.idtbcoordenador = tc.idtbcoordenador
                         JOIN
-                    bdfrota.tbgerente tg ON tg.idtbgerente = tc.idtbgerente
+                    bdcorp.tbgerente tg ON tg.idtbgerente = tc.idtbgerente
                         JOIN
                     bdfrota.historico_cota_recebida_coordenador hcrc ON tc.matricula = hcrc.matricula
                         AND hcrc.data_referencia = '$diaSemana'
@@ -78,11 +78,11 @@ if (isset($_POST['datai'])) {
                 $queryGerente
                 ";
 
-    $stmt = mysqli_query($conexao, $sqlSaldo) or die(mysqli_error($conexao));
+    $stmt = app_query($conexao, $sqlSaldo) or die(app_db_error($conexao));
 
     $arrayFinal = [];
 
-    while ($row = mysqli_fetch_assoc($stmt)) {
+    while ($row = app_fetch_assoc($stmt)) {
         $matGerente = $row['matricula_gerente'];
         $matCoord = $row['matricula_coordenador'];
         $matSup = $row['matricula_supervisor'];
@@ -142,7 +142,7 @@ if (isset($_POST['datai'])) {
     }
 }
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }
 
@@ -193,10 +193,10 @@ header("Content-type: text/html; charset=utf-8");
                             <option value="">-- Todos --</option>
                             <?php
                             // Buscar gerentes
-                            $sqlG = "SELECT g.matricula, f.nome FROM bdfrota.tbgerente g join bdaniel.tbfuncionario f on g.matricula = f.matricula order by f.nome";
-                            $resG = mysqli_query($conexao, $sqlG);
+                            $sqlG = "SELECT g.matricula, f.nome FROM bdcorp.tbgerente g join bdcorp.tbfuncionario f on g.matricula = f.matricula order by f.nome";
+                            $resG = app_query($conexao, $sqlG);
 
-                            while ($g = mysqli_fetch_assoc($resG)) {
+                            while ($g = app_fetch_assoc($resG)) {
                                 $selected = (isset($_POST['gerente']) && $_POST['gerente'] == $g['matricula']) ? 'selected' : '';
                                 echo "<option value='{$g['matricula']}' $selected>{$g['nome']} ({$g['matricula']})</option>";
                             }

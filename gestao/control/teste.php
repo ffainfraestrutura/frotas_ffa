@@ -21,8 +21,8 @@ $hoje = date('Y-m-d H:i:s');
 
 <?php
 $sql = "SELECT datavistoria FROM bdfrota.tbvistoria";
-$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH) ){
+$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+while($row = app_fetch_array($resultado, PDO::FETCH_BOTH) ){
     $datavistoria = $row['datavistoria'];
 
     $ultseg = date('Y-m-d', strtotime($datavistoria . 'last monday'));

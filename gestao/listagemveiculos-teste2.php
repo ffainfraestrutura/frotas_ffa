@@ -7,7 +7,7 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 
 $hoje=('Y-m-d H:i:s');
 
@@ -17,7 +17,7 @@ $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo=$_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -39,9 +39,9 @@ header("Content-type: text/html; charset=utf-8");
 $statusa =  $_POST['statusa'];
 $statusi =  $_POST['statusi'];
 
-$sqla = "SELECT estado FROM bdaniel.tbfuncionario WHERE matricula='$matricula';";
-$resultadoa = mysqli_query($conexao, $sqla) or die(mysqli_error($conexao));
-$rowa = mysqli_fetch_array($resultadoa, MYSQLI_BOTH);
+$sqla = "SELECT estado FROM bdcorp.tbfuncionario WHERE matricula='$matricula';";
+$resultadoa = app_query($conexao, $sqla) or die(app_db_error($conexao));
+$rowa = app_fetch_array($resultadoa, PDO::FETCH_BOTH);
   $estadofunc = $rowa['estado'];
 
 $unidade = $_POST['unidade'];
@@ -185,13 +185,13 @@ if(!empty($unidade)){
                     //$sql="SELECT DISTINCT(basegestao) FROM bdfrota.tbveiculo WHERE status=1 AND basegestao IS NOT NULL AND basegestao<>'' ORDER BY basegestao;";
 
                     $sql="SELECT basegestao, unidade FROM bdfrota.tbveiculo WHERE status=1 AND basegestao IS NOT NULL AND basegestao<>'' GROUP BY basegestao ORDER BY basegestao;";
-                    $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-                    $totalbase = mysqli_num_rows($resultado);
+                    $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+                    $totalbase = app_num_rows($resultado);
 
                     $j=1;
-                    while($row = mysqli_fetch_array($resultado, MYSQL_BOTH)) {
-                      $basegestaof = utf8_encode($row['basegestao']);
-                      $unid = utf8_encode($row['unidade']);
+                    while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
+                      $basegestaof = ($row['basegestao']);
+                      $unid = ($row['unidade']);
                       
                       $basegestao = $_POST['basegestao'.$j];
                       $checked  = ($basegestaof == $basegestao) ? "checked =\"checked\"" : null;
@@ -339,12 +339,12 @@ if(!empty($unidade)){
                 }
               }
 
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
-              while($row = mysqli_fetch_array($resultado, MYSQL_BOTH)) {
+              while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                 $statusvel = $row['statusvel'];
                 $aplicacao = $row['aplicacao'];
-                $tipoposse = utf8_encode($row['tipoposse']);
+                $tipoposse = ($row['tipoposse']);
                 $idlocador = $row['idlocador'];
                 $venclocacao = $row['dtdevolucaoloc'];                
                 $idtbveiculo=$row['idtbveiculo'];
@@ -358,28 +358,28 @@ if(!empty($unidade)){
 
                 //selecionando statusvel
                 $sql2="SELECT status FROM bdfrota.tbastatusvel WHERE idtbastatusvel='$statusvel'; ";
-                $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
-                  $status1=utf8_encode($row2['status']);
+                $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
+                  $status1=($row2['status']);
 
                 //selecionando aplicação
                 $sql3="SELECT aplicacao FROM bdfrota.tbaplicacaoveic WHERE idtbaplicacaoveic='$aplicacao'; ";
-                $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-                $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
-                  $aplicacao1= utf8_encode($row3['aplicacao']);
+                $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+                $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
+                  $aplicacao1= ($row3['aplicacao']);
 
 
                 //definindo se está em manutenção
                 $sql1 = "SELECT * FROM bdfrota.tbmanprev WHERE placa='$placa' AND status='ABERTO'; ";
-                $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                $linhas = mysqli_num_rows($resultado1);
+                $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                $linhas = app_num_rows($resultado1);
 
                 if($linhas > 0){
-                  $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+                  $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                   $dataentrada = $row1['dataentrada'];
                   $dataretirada = $row1['dataretirada'];
-                  $status = utf8_decode($row1['status']);
-                  $oficina= utf8_decode($row1['oficina']);
+                  $status = app_utf8_to_latin1($row1['status']);
+                  $oficina= app_utf8_to_latin1($row1['oficina']);
 
                   $manutencao = 'SIM';
                 }else{
@@ -398,31 +398,31 @@ if(!empty($unidade)){
 
                 //selecionando modelo
                 $sql4="SELECT modelo FROM bdfrota.tbmodeloveic WHERE idtbmodeloveic='$modelo';";
-                $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-                $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+                $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+                $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
                   $modelof=$row4['modelo'];
 
                 //selecionando nome locadora
                 $sql5="SELECT fantasia FROM bdfrota.tbfornecedor WHERE idtbfornecedor='$idlocador'; ";
-                $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
-                $row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+                $resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
+                $row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
                   $fantasia=$row5['fantasia'];
 
                 //seleciona nome do condutor
-                $sql6="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$matcond' ";
-                $resultado6 = mysqli_query($conexao, $sql6) or die(mysqli_error($conexao));
-                $row6 = mysqli_fetch_array($resultado6, MYSQLI_BOTH);
+                $sql6="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$matcond' ";
+                $resultado6 = app_query($conexao, $sql6) or die(app_db_error($conexao));
+                $row6 = app_fetch_array($resultado6, PDO::FETCH_BOTH);
                   $nomecond=$row6['nome'];
 
                 //seleciona ult movimentação
                 $sql7="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE placa='$placa' AND (tipo='cadastro' OR tipo='edição' OR tipo='checklist') ";
-                $resultado7 = mysqli_query($conexao, $sql7) or die(mysqli_error($conexao));
-                $row7 = mysqli_fetch_array($resultado7, MYSQLI_BOTH);
+                $resultado7 = app_query($conexao, $sql7) or die(app_db_error($conexao));
+                $row7 = app_fetch_array($resultado7, PDO::FETCH_BOTH);
                   $idtblog=$row7['idtblog'];
 
                 $sql8="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog' ";
-                $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-                $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+                $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+                $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
                   $acao=$row8['acao'];
                   $autor=$row8['mat_autor'];
                   $datamov=$row8['data_e_hora'];
@@ -431,9 +431,9 @@ if(!empty($unidade)){
                 if($autor=='003535' || $autor=='003427'){
                   $autor = 'EQUIPE TI';
                 }else{
-                  $sql8="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor'; ";
-                  $resultado8 = mysqli_query($conexao, $sql8) or die(mysqli_error($conexao));
-                  $row8 = mysqli_fetch_array($resultado8, MYSQLI_BOTH);
+                  $sql8="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor'; ";
+                  $resultado8 = app_query($conexao, $sql8) or die(app_db_error($conexao));
+                  $row8 = app_fetch_array($resultado8, PDO::FETCH_BOTH);
                     $autor=$row8['nome'];
                 }
 
@@ -545,8 +545,8 @@ if(!empty($unidade)){
                   print"
                         <td class='text-center'> <form method='post' action='./cadastromanpreventiva.php'><input type='hidden' name='placa' id='placa' value='$placa'><button style='border: none; background-color: transparent;' type='submit' title='Cadastrar/Editar Manutenção'> <span class='material-symbols-outlined'> problem </span> </button></form> </td>";
                 } else {
-                  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                  $row1 = mysqli_fetch_array($resultado1, MYSQL_BOTH);
+                  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                  $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                     $idtbmanprev = $row1['idtbmanprev'];
                   print"
                         <td class='text-center'> <form method='post' action='./editarmanutencao.php' target='_blank'><input type='hidden' name='idtbmanprev' id='nome' value='$idtbmanprev'><button style='border: none; background-color: transparent;' type='submit' title='Cadastrar/Editar Manutenção'> <span class='material-symbols-outlined'> problem </span> </button></form> </td>";

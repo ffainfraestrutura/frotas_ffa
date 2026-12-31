@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -27,8 +27,8 @@ $idtbpedidostec = $_POST["idtbpedido"];
 
 $sql = "SELECT matricula, DATE(data) FROM bdfrota.tbofensoresgpstoa where idtbofensoresgpstoa = '$idtbpedidostec'";
 
-        $resultado = mysql_query($sql) or die (mysql_error());
-        $row = mysql_fetch_array($resultado);
+        $resultado = app_query($sql) or die (app_db_error());
+        $row = app_fetch_array($resultado);
         $mattec = $row[0];
         $dataac = $row[1];
         //$mattec = "003108";
@@ -105,9 +105,9 @@ header("Content-type: text/html; charset=utf-8");
                     </thead>
                     <tbody>";
                           
-        $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+        $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $nome = $row[0];
       $ccusto = $row[1];
 
@@ -124,10 +124,10 @@ header("Content-type: text/html; charset=utf-8");
 
 
         $sql = "SELECT endereco, bairro, cidade, data, eta, numero_de_ordem, ROUND(kmrota,1), motivo, foratoa FROM $tabela where matricula = '$mattec' and data = '$dataac' group by eta order by data, eta";
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       
               
-      while ($row = mysql_fetch_array($resultado)){
+      while ($row = app_fetch_array($resultado)){
 
         $data = $row[3];
         $datac = explode(" ", $data);
@@ -161,7 +161,7 @@ header("Content-type: text/html; charset=utf-8");
 if (mb_detect_encoding($endcomp, 'UTF-8', true)) {
     $endcomp = "$endereco $bairro $cidade";
 } else {
-    $endcomp = utf8_encode("$endereco $bairro $cidade");
+    $endcomp = ("$endereco $bairro $cidade");
 }
         
 
@@ -188,8 +188,8 @@ if (mb_detect_encoding($endcomp, 'UTF-8', true)) {
 
             $sql = "SELECT ROUND(kmsrodados,1) FROM bdfrota.tbkmrodadosdia where matricula = '$mattec' and dia = '$dataac'";
         
-            $resultado = mysql_query($sql) or die (mysql_error()); 
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error()); 
+            $row = app_fetch_array($resultado);
 
             $kmsrodados = $row[0];
 

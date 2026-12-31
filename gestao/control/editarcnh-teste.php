@@ -12,7 +12,7 @@ print '<br /><a href="' . $log . '">Clique aqui para acessar o arquivo</a>';
 
 $hoje=date('Y-m-d H:i:s');
 
-$nome= utf8_decode($_POST['nome']);
+$nome= app_utf8_to_latin1($_POST['nome']);
 $matricula=$_POST['matricula'];
 $cnh = $_POST['cnh'];
 $validade = $_POST['validade'];
@@ -26,8 +26,8 @@ $matr_autor = $_POST['matr_autor'];
 //echo $nome, $matricula, $cnh, $validade, $uf, $categoria, $pontos, $consulta, $suspensa;
 
 $sql="SELECT doc1 FROM bdfrota.tbcnh WHERE matricula='$matricula';";
-$resultado = mysqli_query($con, $sql) or die(mysqli_error($con));
-$row = mysqli_fetch_array($resultado, MYSQLI_BOTH);
+$resultado = app_query($con, $sql) or die(app_db_error($con));
+$row = app_fetch_array($resultado, PDO::FETCH_BOTH);
   $doc1 = $row['doc1'];
 
 //print $doc1;
@@ -105,7 +105,7 @@ if(!empty($arquivo)){
       }else{
         $sql1 = "UPDATE bdfrota.tbcnh SET numcnh ='$cnh' , validade = '$validade', uf = '$uf', categoria = '$categoria', matricula = '$matricula' , pontos = '$pontos', consulta = '$consulta', suspensa = '$suspensa', doc1='$nome_final1' WHERE matricula = '$matricula'";
       }
-      $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+      $resultado1 = app_query($con, $sql1) or die(app_db_error($con));
       
       $log = new Log($con);
       $acao='Editou cnh';
@@ -113,7 +113,7 @@ if(!empty($arquivo)){
       $logresult = $log->enviarlognovo($hoje, $acao, $matricula, $matr_autor, $tipo, '');
 
       $sqlog = "INSERT INTO bdfrota.tblog (data_e_hora, acao, matricula, mat_autor, tipo, placa) values ('$hoje', '$acao', '$matricula', '$matr_autor', '$tipo', '')";    
-      $resultadolog = mysqli_query($con, $sqlog) or die(mysqli_error($con));
+      $resultadolog = app_query($con, $sqlog) or die(app_db_error($con));
         
 
       echo "<script language='javascript' type='text/javascript'> alert('Cadastro de CNH editado com sucesso.');window.close(); </script>";*/
@@ -128,7 +128,7 @@ if(!empty($arquivo)){
       }else{
         $sql1 = "UPDATE bdfrota.tbcnh SET numcnh ='$cnh' , validade = '$validade', uf = '$uf', categoria = '$categoria', matricula = '$matricula' , pontos = '$pontos', consulta = '$consulta', suspensa = '$suspensa', doc1='$nome_final1' WHERE matricula = '$matricula'";
       }
-      $resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));/
+      $resultado1 = app_query($con, $sql1) or die(app_db_error($con));/
 
       //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
       $log = new Log($con);
@@ -151,7 +151,7 @@ if(!empty($arquivo)){
 }else{
   $sql1 = "UPDATE bdfrota.tbcnh SET numcnh ='$cnh' , validade = '$validade', uf = '$uf', categoria = '$categoria', matricula = '$matricula' , pontos = '$pontos', consulta = '$consulta', suspensa = '$suspensa', doc1='$nome_final1' WHERE matricula = '$matricula'";
 }
-$resultado1 = mysqli_query($con, $sql1) or die(mysqli_error($con));
+$resultado1 = app_query($con, $sql1) or die(app_db_error($con));
 
 //enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
   $log = new Log($con);

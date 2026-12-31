@@ -7,12 +7,12 @@ include("../../conecta2.php");
 
 $hoje= date('Y-m-d H:i:s');
 
-//$nomefant = mysql_real_escape_string($_POST['nomefant']);
-//$nomefant1= utf8_decode($nomefant);
-$nomefant= utf8_decode($_POST['nomefant']);
-//$razsocial = mysql_real_escape_string($_POST['razsocial']);
-//$razsocial1=utf8_decode($razsocial);
-$razsocial=utf8_decode($_POST['razsocial']);
+//$nomefant = app_escape_string($_POST['nomefant']);
+//$nomefant1= app_utf8_to_latin1($nomefant);
+$nomefant= app_utf8_to_latin1($_POST['nomefant']);
+//$razsocial = app_escape_string($_POST['razsocial']);
+//$razsocial1=app_utf8_to_latin1($razsocial);
+$razsocial=app_utf8_to_latin1($_POST['razsocial']);
 $cnpj = $_POST['cnpj'];
 $iestadual = $_POST['iestadual'];
 $imunicipal = $_POST['imunicipal'];
@@ -21,24 +21,24 @@ $tipo = $_POST['tipo'];
 $telefone1 = $_POST['telefone1'];
 $telefone2 = $_POST['telefone2'];
 $email = $_POST['email'];
-$contato = utf8_decode($_POST['contato']);
-$endereco = utf8_decode($_POST['endereco']);
-$complemento = utf8_decode($_POST['complemento']);
+$contato = app_utf8_to_latin1($_POST['contato']);
+$endereco = app_utf8_to_latin1($_POST['endereco']);
+$complemento = app_utf8_to_latin1($_POST['complemento']);
 $cep = $_POST['cep'];
-$bairro = utf8_decode($_POST['bairro']);
-$cidade = utf8_decode($_POST['cidade']);
+$bairro = app_utf8_to_latin1($_POST['bairro']);
+$cidade = app_utf8_to_latin1($_POST['cidade']);
 $estado = $_POST['estado'];
 $matr_autor = $_POST['matr_autor'];
 
 //echo $nomefant, $razsocial, $cnpj, $iestadual, $imunicipal, $status, $tipo, $telefone1, $telefone2, $email, $contato, $endereco, $complemento, $cep, $bairro, $cidade, $estado;
 
 $sql2 = "SELECT * FROM bdfrota.tbfornecedor WHERE CNPJ = '$cnpj';";
-$resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-$row2 = mysqli_num_rows($resultado2);
+$resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+$row2 = app_num_rows($resultado2);
 
 if($row2 == 0){
 	$sql1 = "INSERT INTO bdfrota.tbfornecedor(status, tipo, fantasia, razaosocial, telefone, telefone2, email, contato, endereco, complemento, bairro, cidade, estado, CNPJ, inscestadual, inscmunicipal, cep) VALUES ('1', '".$tipo."', '".$nomefant."', '".$razsocial."', '".$telefone1."', '".$telefone2."', '".$email."','".$contato."', '".$endereco."','".$complemento."', '".$bairro."', '".$cidade."', '".$estado."', '".$cnpj."', '".$iestadual."', '".$imunicipal."', '".$cep."');";
-	$resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
+	$resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
 
 	//enviarlognovo($datahora, $acao, $matricula, $mat_autor, $tipo, $placa)
 	$acao='Cadastrou fornecedor';

@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -67,16 +67,16 @@ header("Content-type: text/html; charset=utf-8");
                     </thead>
                     <tbody>
                         <?php     $sql = "SELECT a.matricula, round((SUM(a.valor)/b.kmosatual),2) as valorkm, SUM(a.valor) as valor, b.kmosatual FROM bdfrota.tbvalorgastocartao a, bdfrota.tbsaldo b where a.matricula = b.matricula group by a.matricula order by valorkm desc";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while ($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while ($row = app_fetch_array($resultado)){
         $matriculaf = $row[0];
         $valorkm = $row[1];
         $valor = $row[2];
         $km = $row[3];
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matriculaf'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$matriculaf'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nome = $row2[0];
 
         print "<tr>

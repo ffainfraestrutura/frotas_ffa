@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $filial = $_SESSION['filial'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil <> '3'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -71,9 +71,9 @@ header("Content-type: text/html; charset=utf-8");
     <div class="card mb-4">
         <div class="card-header">
             <i class="fas fa-table"></i>
-             Saldo Gerente:    <?php $sql = "SELECT saldoorc, idtbgerente FROM bdfrota.tbgerente where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+             Saldo Gerente:    <?php $sql = "SELECT saldoorc, idtbgerente FROM bdcorp.tbgerente where matricula = '$matricula'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldoger = $row[0]; 
     $idtbgerente = $row[1];
     print"R$ $saldoger";?>
@@ -96,10 +96,10 @@ header("Content-type: text/html; charset=utf-8");
                 <tbody>
                     <?php
 
-                    $sql = "SELECT a.matricula, b.nome, a.valor, a.orcrecebido FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbgerente = '$idtbgerente'";
+                    $sql = "SELECT a.matricula, b.nome, a.valor, a.orcrecebido FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbgerente = '$idtbgerente'";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculacoord = $row[0];
                         $nomecoord = $row[1];
                         $saldocoord = round($row[2],2);
@@ -158,9 +158,9 @@ header("Content-type: text/html; charset=utf-8");
     <div class="card mb-4">
         <div class="card-header">
             <i class="fas fa-table"></i>
-             Saldo Gerente:    <?php $sql = "SELECT saldoorc, idtbgerente FROM bdfrota.tbgerente where matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+             Saldo Gerente:    <?php $sql = "SELECT saldoorc, idtbgerente FROM bdcorp.tbgerente where matricula = '$matricula'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $saldoger = $row[0]; 
     $idtbgerente = $row[1];
     print"R$ $saldoger";?>
@@ -182,16 +182,16 @@ header("Content-type: text/html; charset=utf-8");
 
                 <tbody>
                     <?php
-                     $sqla = "SELECT a.idtbcoordenador FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbgerente = '$idtbgerente'";
+                     $sqla = "SELECT a.idtbcoordenador FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbgerente = '$idtbgerente'";
                     
-                    $resultadoa = mysql_query($sqla) or die (mysql_error());
-                    while($rowa = mysql_fetch_array($resultadoa)){
+                    $resultadoa = app_query($sqla) or die (app_db_error());
+                    while($rowa = app_fetch_array($resultadoa)){
                     $idtbcoord = $rowa[0];
 
-                    $sql = "SELECT a.matricula, b.nome, a.valor, a.totorccomp FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = '$idtbcoord'";
+                    $sql = "SELECT a.matricula, b.nome, a.valor, a.totorccomp FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbcoordenador = '$idtbcoord'";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculasup = $row[0];
                         $nomesup = $row[1];
                         $saldosup = round($row[2],2);

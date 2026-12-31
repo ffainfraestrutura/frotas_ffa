@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 
 $idtbrv = $_POST['idtbrv'];
@@ -31,7 +31,7 @@ echo "<script>window.location=\"../alterarrv.php\"</script>";
 
   
   $sql = "UPDATE bdindicador.tbrv set matricula = '$matricula', nome = '$nome', dtrab = '$dtrab', absenteismo = '$absenteismo', produtividade = '$produtividade', elegibilidade = '$elegibilidade', elegibilidade = '$elegibilidade', efetividade = '$efetividade', taxa = '$taxa', FTTC = '$FTTC', FTTH = '$FTTH', RNC = '$RNC', TREA = '$TREA', ttbase = '$ttbase', tx_repetida = '$tx_repetida', gerente = '$gerente', coordenador = '$coordenador', supervisor = '$supervisor', valor_total = '$valor', tipo = '$tipobd' where idtbrv = $idtbrv";
-  $resultado = mysql_query($sql) or die (mysql_error());
+  $resultado = app_query($sql) or die (app_db_error());
 
   echo "<script>alert('Alterado com sucesso');</script>";
   echo "<script>window.location=\"../alterarrv.php\"</script>";

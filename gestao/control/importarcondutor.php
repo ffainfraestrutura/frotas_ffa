@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -6,12 +8,12 @@ date_default_timezone_set('America/Sao_Paulo');
 /*selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');  
 
-//$tipoposse = utf8_decode($_POST['tipoposse']);
-//$locador = utf8_decode($_POST['locador']);
+//$tipoposse = app_utf8_to_latin1($_POST['tipoposse']);
+//$locador = app_utf8_to_latin1($_POST['locador']);
 $matr_autor = $_POST['matr_autor'];
 $arquivo = $_POST['arquivo'];
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include_once"../../func/log.php";
 include("../../conecta2.php");
@@ -45,7 +47,7 @@ if($_FILES["arquivo"]["name"] != '')
 				$numcnh = $row[3];
 				$categoria = $row[4];
 				$validadecnh = $row[5];
-				$ufcnh = utf8_decode($row[6]);
+				$ufcnh = app_utf8_to_latin1($row[6]);
 				
 				$pontos = $row[7];
 				$suspensa = $row[8];
@@ -99,25 +101,25 @@ if($_FILES["arquivo"]["name"] != '')
 
 				if($matricula != ''){
 		          //selecionando  nome com matricula
-		          $sql2 = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$matricula'; ";
-		          $resultado2= mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-		          $row2=mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+		          $sql2 = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$matricula'; ";
+		          $resultado2= app_query($conexao, $sql2) or die(app_db_error($conexao));
+		          $row2=app_fetch_array($resultado2, PDO::FETCH_BOTH);
 		            $nomeaniel=$row2['nome'];
 		        }       
 
 		        if($placa!=''){
 		        	//atualizando tbcondutor
 			        $sql3 = "SELECT matricula FROM bdfrota.tbcondutor WHERE matricula='$matricula' AND placaassoc='$placa' ; ";
-			        $resultado3= mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
+			        $resultado3= app_query($conexao, $sql3) or die(app_db_error($conexao));
 
-			        if(mysqli_num_rows($resultado3)<=0){
+			        if(app_num_rows($resultado3)<=0){
 			          $sql="INSERT INTO bdfrota.tbcondutor(nome, matricula, placaassoc, dataassoc, datadissoc, ativo)  VALUES ('$nomeaniel', '$matricula','$placa', '$dataassoc3', '$datadissoc3', '$statuscond');";
-			          $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+			          $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 			          //print "$sql <hr>";
 			        } else {
 			        	if($datadissoc3 != '0000-00-00'){
 			        		$sql="UPDATE bdfrota.tbcondutor SET datadissoc='$datadissoc3', ativo='$statuscond'  WHERE placaassoc = '$placa' AND matricula = '$matricula';";
-			          		//$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+			          		//$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 
 			          		//echo $sql."<hr> $datadissoc $dataassoc $validade";
 			        	}
@@ -125,7 +127,7 @@ if($_FILES["arquivo"]["name"] != '')
 			        }
 
 			        $sql5="UPDATE bdfrota.tbveiculo SET matcond = '$matricula' WHERE placa = '$placa' ";
-			        $resultado5 = mysqli_query($conexao, $sql5) or die(mysqli_error($conexao));
+			        $resultado5 = app_query($conexao, $sql5) or die(app_db_error($conexao));
 
 		        }
 		        
@@ -133,15 +135,15 @@ if($_FILES["arquivo"]["name"] != '')
 		        if($numcnh!=''){
 		        	//atualizando tbcnh
 			        $sql4 = "SELECT matricula FROM bdfrota.tbcnh WHERE matricula='$matricula'; ";
-			        $resultado4= mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
+			        $resultado4= app_query($conexao, $sql4) or die(app_db_error($conexao));
 
-			        if(mysqli_num_rows($resultado4)<=0){
+			        if(app_num_rows($resultado4)<=0){
 			          $sql="INSERT INTO bdfrota.tbcnh(numcnh, validade, uf, categoria, matricula, pontos, suspensa)  VALUES ('$numcnh', '$validadecnh3','$ufcnh', '$categoria', '$matricula', '$pontos','$suspensa');";
-			          $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+			          $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 			          //print "$sql <hr>";
 			        } else {
 			          $sql="UPDATE bdfrota.tbcnh SET numcnh='$numcnh', validade='$validadecnh3', uf='$ufcnh', categoria='$categoria', pontos='$pontos', suspensa='$suspensa'  WHERE matricula = '$matricula';";
-			          $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+			          $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 			          
 			          //echo $sql."<hr>";
 			        }

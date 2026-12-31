@@ -8,14 +8,14 @@ $lifetime = 3600; // 1 hora em segundos
 session_set_cookie_params($lifetime);
 
 // Iniciar a sessão
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome1 = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula1 = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo=$_SESSION['tipo'];
 
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -91,19 +91,19 @@ header("Content-type: text/html; charset=utf-8");
             <!-- div identificação -->
             <div>             
             <?php 
-              $sql = "SELECT nome, matricula, cargo, status,ccusto, endereco, bairro, cidade, cep, cpf, rg, codempresa, codfilial, dtnasc FROM bdaniel.tbfuncionario WHERE matricula = '$matriculacond';";
+              $sql = "SELECT nome, matricula, cargo, status,ccusto, endereco, bairro, cidade, cep, cpf, rg, codempresa, codfilial, dtnasc FROM bdcorp.tbfuncionario WHERE matricula = '$matriculacond';";
 
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-              $row = mysqli_fetch_array($resultado, MYSQLI_ASSOC);
-                $nomecond = utf8_encode($row['nome']);
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+              $row = app_fetch_array($resultado, PDO::FETCH_ASSOC);
+                $nomecond = ($row['nome']);
                 //$matricula = $row['matricula'];
-                $cargo = utf8_encode($row['cargo']);                
-                $status = utf8_encode($row['status']);
-                $ccusto = utf8_encode($row['ccusto']);
-                $endereco = utf8_encode($row['endereco']);
-                $bairro = utf8_encode($row['bairro']);
-                $cidade = utf8_encode($row['cidade']);
-                $cep = utf8_encode($row['cep']);                
+                $cargo = ($row['cargo']);                
+                $status = ($row['status']);
+                $ccusto = ($row['ccusto']);
+                $endereco = ($row['endereco']);
+                $bairro = ($row['bairro']);
+                $cidade = ($row['cidade']);
+                $cep = ($row['cep']);                
                 $cpf = $row['cpf'];
                 $rg = $row['rg'];
                 $codempresa= $row['codempresa'];
@@ -112,14 +112,14 @@ header("Content-type: text/html; charset=utf-8");
 
 
 
-              $sql2="SELECT nome FROM bdaniel.tbfilial WHERE codempresa='$codempresa' AND codfilial='$codfilial';";
-              $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-              $row2 = mysqli_fetch_array($resultado2, MYSQLI_ASSOC);
-                $filial = strtoupper(utf8_encode($row2['nome']));
+              $sql2="SELECT nome FROM bdcorp.tbfilial WHERE codempresa='$codempresa' AND codfilial='$codfilial';";
+              $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+              $row2 = app_fetch_array($resultado2, PDO::FETCH_ASSOC);
+                $filial = strtoupper(($row2['nome']));
 
               $sql3 = "SELECT numcnh, validade, categoria, doc1, doc2 FROM bdfrota.tbcnh WHERE matricula = '$matriculacond'; ";
-              $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-              $row3 = mysqli_fetch_array($resultado3, MYSQLI_ASSOC);
+              $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+              $row3 = app_fetch_array($resultado3, PDO::FETCH_ASSOC);
                 $numcnh = $row3['numcnh'];
                 $validade = $row3['validade'];
                 $categoria = $row3['categoria'];
@@ -128,9 +128,9 @@ header("Content-type: text/html; charset=utf-8");
 
                 $validade1 = explode(" ", $validade);
 
-              $sql4 = "SELECT email FROM bdfrota.tbusuario WHERE matricula = '$matriculacond'; ";
-              $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-              $row4 = mysqli_fetch_array($resultado4, MYSQLI_ASSOC);
+              $sql4 = "SELECT email FROM bdcorp.tbusuario WHERE matricula = '$matriculacond'; ";
+              $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+              $row4 = app_fetch_array($resultado4, PDO::FETCH_ASSOC);
                 $emailcond = $row4['email'];
 
               print 

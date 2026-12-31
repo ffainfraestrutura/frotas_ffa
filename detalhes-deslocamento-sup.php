@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -104,9 +104,9 @@ $mattec = $_POST['mattec'];
                     <tbody>
                         <?php     
 if ($diaf2 <> '') {
-    $sql3 = "SELECT nome, codempresa FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado3 = mysql_query($sql3) or die (mysql_error());
-        $row3 = mysql_fetch_array($resultado3);
+    $sql3 = "SELECT nome, codempresa FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado3 = app_query($sql3) or die (app_db_error());
+        $row3 = app_fetch_array($resultado3);
         $nometec = $row3[0];
         if ($row3[1] == '2') {
             $filial = 'SP';
@@ -115,22 +115,22 @@ if ($diaf2 <> '') {
         }
 
     $sql4="SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador='".$mattec."';";
-    $resultado4 = mysql_query($sql4) or die(mysql_error());
-    $row4=mysql_fetch_array($resultado4);
+    $resultado4 = app_query($sql4) or die(app_db_error());
+    $row4=app_fetch_array($resultado4);
     $placa = $row4[0];
 
     $sql2 = "SELECT endereco FROM bdfrota.tbgps where placa = '$placa' ORDER BY idtbgps DESC LIMIT 1";
     
-    $resultado2 = mysqli_query($conexao05, $sql2) or die(mysqli_error($conexao05));
-    $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+    $resultado2 = app_query($conexao05, $sql2) or die(app_db_error($conexao05));
+    $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
     
     $ukm = 0;
 
     if (isset($row2['endereco'])) {
 
     $sql5="SELECT datagps, placa, kmtotal, endereco FROM bdfrota.tbgps where placa = '$placa' and datagps > '$diai2 00:00:00' and datagps < '$diaf2 23:59:59' group by datagps, placa order by datagps";
-    $resultado5= mysqli_query($conexao05, $sql5) or die(mysqli_error($conexao05));
-    while($row5=mysqli_fetch_array($resultado5, MYSQLI_BOTH)){
+    $resultado5= app_query($conexao05, $sql5) or die(app_db_error($conexao05));
+    while($row5=app_fetch_array($resultado5, PDO::FETCH_BOTH)){
         $datagps=$row5['datagps'];
         $kmtotal = $row5['kmtotal'];
         $endereco= $row5['endereco'];
@@ -159,8 +159,8 @@ if ($diaf2 <> '') {
     } else {
 
     $sql5="SELECT datagps, placa, kmtotal, latitude, longitude FROM bdfrota.tbgps where placa = '$placa' and datagps > '$diai2 00:00:00' and datagps < '$diaf2 23:59:59' group by datagps, placa order by datagps";
-    $resultado5= mysqli_query($conexao05, $sql5) or die(mysqli_error($conexao05));
-    while($row5=mysqli_fetch_array($resultado5, MYSQLI_BOTH)){
+    $resultado5= app_query($conexao05, $sql5) or die(app_db_error($conexao05));
+    while($row5=app_fetch_array($resultado5, PDO::FETCH_BOTH)){
         $datagps=$row5['datagps'];
         $kmtotal = $row5['kmtotal'];
         $lat = $row5['latitude'];

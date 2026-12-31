@@ -1,6 +1,6 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 // Verifica se o usuário está logado
 if (!isset($_SESSION['matricula']) || empty($_SESSION['matricula'])) {

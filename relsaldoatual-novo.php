@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -25,10 +25,10 @@ $coordenadorfi = isset($_POST["coordenador"]) ? $_POST["coordenador"] : '';
 $matsupfi = isset($_POST["matsupf"]) ? $_POST["matsupf"] : '';
 $mattecfi = isset($_POST["mattecf"]) ? $_POST["mattecf"] : '';
 
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -88,10 +88,10 @@ header("Content-type: text/html; charset=utf-8");
 <?php
 
 $sql = "SELECT DISTINCT COALESCE(ccusto, 'Sem centro de custo') AS ccusto
-FROM bdaniel.tbfuncionario where ccusto like '%TIM%' or ccusto like '%CLARO%' or ccusto like '%LIGGA%' or ccusto is null ORDER BY ccusto;";
-$resultado = mysql_query($sql) or die(mysql_error());
-while($row = mysql_fetch_array($resultado)){
-    $ccusto = utf8_encode($row[0]);
+FROM bdcorp.tbfuncionario where ccusto like '%TIM%' or ccusto like '%CLARO%' or ccusto like '%LIGGA%' or ccusto is null ORDER BY ccusto;";
+$resultado = app_query($sql) or die(app_db_error());
+while($row = app_fetch_array($resultado)){
+    $ccusto = ($row[0]);
     print"<option value='$ccusto'>$ccusto</option>";
 
 }
@@ -107,12 +107,12 @@ while($row = mysql_fetch_array($resultado)){
 <option value="td"> Todos </option>
 <?php
 
-$sql = "SELECT codempresa, codfilial, nome FROM bdaniel.tbfilial order by codfilial, codempresa";
-$resultado = mysql_query($sql) or die(mysql_error());
-while($row = mysql_fetch_array($resultado)){
+$sql = "SELECT codempresa, codfilial, nome FROM bdcorp.tbfilial order by codfilial, codempresa";
+$resultado = app_query($sql) or die(app_db_error());
+while($row = app_fetch_array($resultado)){
     $codempresa = $row[0];
     $codfilial = $row[1];
-    $nome = utf8_encode($row[2]);
+    $nome = ($row[2]);
     if ($nome <> 'FFA SP') {
         print"<option value='$codempresa-$codfilial'>$nome</option>";
     }
@@ -135,9 +135,9 @@ while($row = mysql_fetch_array($resultado)){
     <option value="td"> Todos </option>
     <?php
 
-$sql = "SELECT distinct(nome) FROM bdaniel.tbaempresa ";
-$resultado = mysql_query($sql) or die(mysql_error());
-while($row = mysql_fetch_array($resultado)){
+$sql = "SELECT distinct(nome) FROM bdcorp.tbaempresa ";
+$resultado = app_query($sql) or die(app_db_error());
+while($row = app_fetch_array($resultado)){
     $empresa = $row[0];
     print"<option value='$empresa'>$empresa</option>";
     
@@ -158,9 +158,9 @@ while($row = mysql_fetch_array($resultado)){
             <?php
             $i=0;
 
-            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula;";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            while($row = mysql_fetch_array($resultado)){
+            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula;";
+            $resultado = app_query($sql) or die(app_db_error());
+            while($row = app_fetch_array($resultado)){
                 $idcoord = $row[0];
                 $nomecoord = $row[1];
 
@@ -187,10 +187,10 @@ while($row = mysql_fetch_array($resultado)){
             $i=0;
             $idselect;
 
-            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome, a.idtbsupervisor FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador;";
+            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome, a.idtbsupervisor FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador;";
              
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            while($row2 = mysql_fetch_array($resultado2)){
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            while($row2 = app_fetch_array($resultado2)){
                 $matsupf = $row2[0];
                 $idcoord = $row2[1];
                 $nomesup = $row2[2];
@@ -218,10 +218,10 @@ while($row = mysql_fetch_array($resultado)){
             <?php
             $i=0;
 
-            $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbsupervisor c, bdfrota.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador;";
+            $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdcorp.tbsupervisor c, bdcorp.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador;";
              
-            $resultado3 = mysql_query($sql3) or die(mysql_error());
-            while($row3 = mysql_fetch_array($resultado3)){
+            $resultado3 = app_query($sql3) or die(app_db_error());
+            while($row3 = app_fetch_array($resultado3)){
                 $mattecf = $row3[0];
                 $nometec = $row3[1];
                 $matsupf = $row3[2];
@@ -305,7 +305,7 @@ if ($empresafi <> 'td') {
     $empresasql = "and b.ccusto like '%$empresafi%'";
 } 
 if ($coordenadorfi <> 'td' and $coordenadorfi <> '') {
-    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdfrota.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
+    $coordenadorsql = "and a.idtbsupervisor in (SELECT idtbsupervisor FROM bdcorp.tbsupervisor where idtbcoordenador = '$coordenadorfi')";
 } 
 if ($matsupfi <> 'td' and $matsupfi <> '') {
     $supervisorsql = "and a.idtbsupervisor = '$matsupfi'";
@@ -316,15 +316,15 @@ if ($mattecfi <> 'td' and $mattecfi <> '') {
 
 
 
-    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.motivo, c.obs, TIME(c.hora) as hora, DATE(c.data) as data, c.endereco, c.aceite FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbtoaqui c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi' and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql order by c.hora";
+    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto, c.motivo, c.obs, TIME(c.hora) as hora, DATE(c.data) as data, c.endereco, c.aceite FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdfrota.tbtoaqui c where a.matricula = b.matricula and a.matricula = c.matricula and c.matricula <> '' and c.data >= '$dataInicialfi' and c.data <= '$dataFinalfi' and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null $ccustosql $filialsql $empresasql $coordenadorsql $supervisorsql $tecnicosql order by c.hora";
       
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
-                        $ccusto = utf8_encode($row[3]);
-                        $motivo = utf8_encode($row[4]);
+                        $ccusto = ($row[3]);
+                        $motivo = ($row[4]);
                         $obs = $row[5];
                         $hora = $row[6];
                         $data = $row[7];

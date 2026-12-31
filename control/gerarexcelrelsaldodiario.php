@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/session.php';
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
 include("../conecta.php");
@@ -10,10 +10,10 @@ $tiporelat = $_POST["tiporelat"];
 $mattec = $_POST["mattecf"];
 $ccustof = $_POST["ccusto"];
 $data_ontem = date('Y-m-d', strtotime('-1 day'));
-if (strftime('%A') == "domingo" ){
+if (app_strftime('%A') == "domingo" ){
     $segunda = date('Y-m-d', strtotime('last monday'));
     $domingo = date('Y-m-d');
-} elseif (strftime('%A') == "segunda") {
+} elseif (app_strftime('%A') == "segunda") {
     $segunda = date('Y-m-d');
     $domingo = date('Y-m-d', strtotime('next sunday'));
 } else {
@@ -54,24 +54,24 @@ header("Content-type: text/html; charset=utf-8");
 
 if ($tiporelat == 'sup') {
    
- $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matsup'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+ $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matsup'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $idtbsupervisor = $row[0];
 
-    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
+    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor = $idtbsupervisor";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
-                        $ccusto = utf8_encode($row[3]);
+                        $ccusto = ($row[3]);
 
                         $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, ROUND(orcsemanal,2), ROUND(kmorcsem,0), ROUND(kmosatual,0), ROUND((valoraplicado - orcsemanal),2) as totalextra, slddscnt FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        if (mysql_num_rows($resultado2)>=1){
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        if (app_num_rows($resultado2)>=1){
+                        $row2 = app_fetch_array($resultado2);
                         $saldotec = $row2[0];
                         $saldotec = str_replace(".", ",", $saldotec);
                         $idtbsaldo = $row2[1];
@@ -83,8 +83,8 @@ if ($tiporelat == 'sup') {
                         $valdesc = $row2[6];
 
                         $sql2 = "SELECT ROUND(kmsrodados,0) FROM bdfrota.tbkmrodadosdia where dia = '$data_ontem' and matricula = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $kmosatual = $row2[0];
                         if ($kmosatual == '') {
                             $kmosatual = 0;
@@ -92,8 +92,8 @@ if ($tiporelat == 'sup') {
 
                         $sql2 = "SELECT ROUND(SUM(valorinserido),2) FROM bdfrota.tbcotaextraac where data >= '$data_ontem 00:00:00' and data <= '$data_ontem 23:59:59' and matricula = '$matriculatec'";
 
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $totalextra = $row2[0];
                         if ($totalextra == '') {
                             $totalextra = 0;
@@ -101,20 +101,18 @@ if ($tiporelat == 'sup') {
                         
 
                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $placa = $row2[0];
-if (mysql_num_rows($resultado2)>=1){
+if (app_num_rows($resultado2)>=1){
 /*$servidor5="10.17.0.5";
-$usuario5="blvp";
-$senha5="@F3r7n6c2";
 $db5 = "bdfrota";
-$conexao5=mysqli_connect("$servidor5","$usuario5","$senha5","$db5") or die (mysqli_connect_error());
+$conexao5=app_db_for_name($db5);
 
 $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$segunda' group by placa";
 
-$resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-$row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+$resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+$row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
 $kmsem = $row5[0];
 if ($kmsem > 2500) {
     $kmsem = 0;
@@ -138,24 +136,24 @@ if ($kmsem > 2500) {
 
 } elseif ($tiporelat == 'todos') {
    
- $sql = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor where matricula = '$matsup'";
-    $resultado = mysql_query($sql) or die (mysql_error());
-    $row = mysql_fetch_array($resultado);
+ $sql = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor where matricula = '$matsup'";
+    $resultado = app_query($sql) or die (app_db_error());
+    $row = app_fetch_array($resultado);
     $idtbsupervisor = $row[0];
 
-    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null and b.ccusto like '%$ccustof%'";
+    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.idtbsupervisor <> '0' and a.idtbsupervisor is not null and b.ccusto like '%$ccustof%'";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
-                        $ccusto = utf8_encode($row[3]);
+                        $ccusto = ($row[3]);
 
                         $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, ROUND(orcsemanal,2), ROUND(kmorcsem,0), ROUND(kmosatual,0), ROUND((valoraplicado - orcsemanal),2) as totalextra, slddscnt FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        if (mysql_num_rows($resultado2)>=1){
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        if (app_num_rows($resultado2)>=1){
+                        $row2 = app_fetch_array($resultado2);
                         $saldotec = $row2[0];
                         $saldotec = str_replace(".", ",", $saldotec);
                         $idtbsaldo = $row2[1];
@@ -165,8 +163,8 @@ if ($kmsem > 2500) {
                         $valdesc = $row2[6];
 
                         $sql2 = "SELECT ROUND(kmsrodados,0) FROM bdfrota.tbkmrodadosdia where dia = '$data_ontem' and matricula = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $kmosatual = $row2[0];
                         if ($kmosatual == '') {
                             $kmosatual = 0;
@@ -174,28 +172,26 @@ if ($kmsem > 2500) {
 
                         $sql2 = "SELECT ROUND(SUM(valorinserido),2) FROM bdfrota.tbcotaextraac where data >= '$data_ontem 00:00:00' and data <= '$data_ontem 23:59:59' and matricula = '$matriculatec'";
                        
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $totalextra = $row2[0];
                         if ($totalextra == '') {
                             $totalextra = 0;
                         }
 
                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $placa = $row2[0];
-if (mysql_num_rows($resultado2)>=1){
+if (app_num_rows($resultado2)>=1){
 /*$servidor5="10.17.0.5";
-$usuario5="blvp";
-$senha5="@F3r7n6c2";
 $db5 = "bdfrota";
-$conexao5=mysqli_connect("$servidor5","$usuario5","$senha5","$db5") or die (mysqli_connect_error());
+$conexao5=app_db_for_name($db5);
 
 $sql5 = "SELECT ROUND((max(kmtotal) - min(kmtotal)),2) as kmsem FROM bdfrota.tbgps where placa = '$placa' and datagps >= '$segunda' group by placa";
 
-$resultado5 = mysqli_query($conexao5, $sql5) or die(mysqli_error($conexao5));
-$row5 = mysqli_fetch_array($resultado5, MYSQLI_BOTH);
+$resultado5 = app_query($conexao5, $sql5) or die(app_db_error($conexao5));
+$row5 = app_fetch_array($resultado5, PDO::FETCH_BOTH);
 $kmsem = $row5[0];
 if ($kmsem > 2500) {
     $kmsem = 0;
@@ -223,19 +219,19 @@ if ($kmsem > 2500) {
    
 
 
-    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b where a.matricula = b.matricula and a.matricula = '$mattec'";
+    $sql = "SELECT a.matricula, b.nome, b.codempresa, b.ccusto FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b where a.matricula = b.matricula and a.matricula = '$mattec'";
                     
-                    $resultado = mysql_query($sql) or die (mysql_error());
-                    while($row = mysql_fetch_array($resultado)){
+                    $resultado = app_query($sql) or die (app_db_error());
+                    while($row = app_fetch_array($resultado)){
                         $matriculatec = $row[0];
                         $nometec = $row[1];
                         $codempresa = $row[2];
-                        $ccusto = utf8_encode($row[3]);
+                        $ccusto = ($row[3]);
 
                         $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, orcsemanal, ROUND(kmorcsem,0), ROUND(kmosatual,0), totalextra, slddscnt FROM bdfrota.tbsaldo where matricula = '$mattec' order by data desc";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        if (mysql_num_rows($resultado2)>=1){
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        if (app_num_rows($resultado2)>=1){
+                        $row2 = app_fetch_array($resultado2);
                         $saldotec = $row2[0];
                         $saldotec = str_replace(".", ",", $saldotec);
                         $idtbsaldo = $row2[1];
@@ -247,8 +243,8 @@ if ($kmsem > 2500) {
                         $valdesc = $row2[6];
 
                         $sql2 = "SELECT ROUND(kmsrodados,0) FROM bdfrota.tbkmrodadosdia where dia = '$data_ontem' and matricula = '$matriculatec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $kmosatual = $row2[0];
                         if ($kmosatual == '') {
                             $kmosatual = 0;
@@ -256,16 +252,16 @@ if ($kmsem > 2500) {
 
                         $sql2 = "SELECT ROUND(SUM(valorinserido),2) FROM bdfrota.tbcotaextraac where data >= '$data_ontem 00:00:00' and data <= '$data_ontem 23:59:59' and matricula = '$matriculatec'";
                        
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $totalextra = $row2[0];
                         if ($totalextra == '') {
                             $totalextra = 0;
                         }
 
                         $sql2 = "SELECT ds_placa FROM bdfrota.tbcarrosxcolaborador where id_colaborador = '$mattec'";
-                        $resultado2 = mysql_query($sql2) or die (mysql_error());
-                        $row2 = mysql_fetch_array($resultado2);
+                        $resultado2 = app_query($sql2) or die (app_db_error());
+                        $row2 = app_fetch_array($resultado2);
                         $placa = $row2[0];
 
 

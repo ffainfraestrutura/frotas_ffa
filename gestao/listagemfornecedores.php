@@ -8,7 +8,7 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
 
   $nome = $_SESSION['nome'];
   $usuariof = $_SESSION['usuario'];
@@ -16,7 +16,7 @@
   $perfil = $_SESSION['perfil'];
   $tipo= $_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil <> '4' && $perfil <> '5' && $perfil <> '11'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";  
@@ -100,16 +100,16 @@
               <tbody>
               <?php
                 $sql = "SELECT idtbfornecedor, fantasia, telefone, telefone2, contato FROM bdfrota.tbfornecedor WHERE status=1";
-                $resultado1 = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+                $resultado1 = app_query($conexao, $sql) or die(app_db_error($conexao));
 
 
-                while($row = mysqli_fetch_array($resultado1, MYSQL_BOTH)) {
+                while($row = app_fetch_array($resultado1, PDO::FETCH_BOTH)) {
                   $idtbfornecedor = $row['idtbfornecedor'];
-                  //$fantasia = utf8_encode($row['fantasia']);
+                  //$fantasia = ($row['fantasia']);
                   $fantasia = $row['fantasia'];
                   $telefone = $row['telefone'];
                   $telefone2 = $row['telefone2'];
-                  //$contato = utf8_encode($row['contato']);
+                  //$contato = ($row['contato']);
                   $contato = $row['contato'];
 
                   if($perfil=='4' && empty($npode)){

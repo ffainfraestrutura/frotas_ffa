@@ -1,25 +1,25 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 include("../conecta.php");
 include_once "../func/log.php";
 
 $usuariof = $_POST['login'];
 $pass = $_POST['pass'];
 
-$sql = "SELECT nome, matricula, perfil, pacesso, tipo FROM bdfrota.tbusuario WHERE usuario = '$usuariof' AND senha = '$pass'";
-$resultado = mysql_query($sql) or die(mysql_error());
+$sql = "SELECT nome, matricula, perfil, pacesso, tipo FROM bdcorp.tbusuario WHERE usuario = '$usuariof' AND senha = '$pass'";
+$resultado = app_query($sql) or die(app_db_error());
 
-if (mysql_num_rows($resultado) <= 0) {
-    $sql = "SELECT matricula FROM bdfrota.tbusuario WHERE usuario = '$usuariof'";
-    $resultado = mysql_query($sql) or die(mysql_error());
+if (app_num_rows($resultado) <= 0) {
+    $sql = "SELECT matricula FROM bdcorp.tbusuario WHERE usuario = '$usuariof'";
+    $resultado = app_query($sql) or die(app_db_error());
 
-    if (mysql_num_rows($resultado) <= 0) {
-        $sql = "SELECT idtbfuncionario FROM bdaniel.tbfuncionario WHERE matricula = '$usuariof'";
-        $resultado = mysql_query($sql) or die(mysql_error());
+    if (app_num_rows($resultado) <= 0) {
+        $sql = "SELECT idtbfuncionario FROM bdcorp.tbfuncionario WHERE matricula = '$usuariof'";
+        $resultado = app_query($sql) or die(app_db_error());
 
-        if (mysql_num_rows($resultado) >= 1) {
+        if (app_num_rows($resultado) >= 1) {
             $_SESSION['matricula'] = $usuariof;
             echo "<script>alert('PRIMEIRO ACESSO: Criar usuário'); window.location=\"../cadastro.php\";</script>";
             die();
@@ -31,7 +31,7 @@ if (mysql_num_rows($resultado) <= 0) {
         die();
     }
 } else {
-    $row = mysql_fetch_array($resultado);
+    $row = app_fetch_array($resultado);
     $pacesso = $row['pacesso'];
 
     if ($pacesso == 0) {
@@ -43,9 +43,9 @@ if (mysql_num_rows($resultado) <= 0) {
     $perfil = $row['perfil'];
     $tipo = $row['tipo'];
 
-    $sql = "SELECT codempresa, ccusto FROM bdaniel.tbfuncionario WHERE matricula = '$matricula'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $sql = "SELECT codempresa, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$matricula'";
+    $resultado = app_query($sql) or die(app_db_error());
+    $row = app_fetch_array($resultado);
 
     $ccusto = $row['ccusto'];
     $filial = $row['codempresa'];

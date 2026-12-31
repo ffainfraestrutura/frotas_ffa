@@ -1,14 +1,14 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $hoje = date('Y-m-d H:i:s');
 //$hoje = '2023-11-12';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -98,9 +98,9 @@ header("Content-type: text/html; charset=utf-8");
             <?php
             $i=0;
 
-            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula order by b.nome;";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            while($row = mysql_fetch_array($resultado)){
+            $sql = "SELECT DISTINCT (a.idtbcoordenador), b.nome FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula order by b.nome;";
+            $resultado = app_query($sql) or die(app_db_error());
+            while($row = app_fetch_array($resultado)){
                 $idcoord = $row[0];
                 $nomecoord = $row[1];
 
@@ -127,10 +127,10 @@ header("Content-type: text/html; charset=utf-8");
             $i=0;
             $idselect;
 
-            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador order by b.nome;";
+            $sql2 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador order by b.nome;";
              
-            $resultado2 = mysql_query($sql2) or die(mysql_error());
-            while($row2 = mysql_fetch_array($resultado2)){
+            $resultado2 = app_query($sql2) or die(app_db_error());
+            while($row2 = app_fetch_array($resultado2)){
                 $matsup = $row2[0];
                 $idcoord = $row2[1];
                 $nomesup = $row2[2];
@@ -157,10 +157,10 @@ header("Content-type: text/html; charset=utf-8");
             <?php
             $i=0;
 
-            $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbsupervisor c, bdfrota.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador AND a.perfil = 0 order by b.nome;";
+            $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdcorp.tbsupervisor c, bdcorp.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador AND a.perfil = 0 order by b.nome;";
              
-            $resultado3 = mysql_query($sql3) or die(mysql_error());
-            while($row3 = mysql_fetch_array($resultado3)){
+            $resultado3 = app_query($sql3) or die(app_db_error());
+            while($row3 = app_fetch_array($resultado3)){
                 $mattecf = $row3[0];
                 $nometec = $row3[1];
                 $matsup = $row3[2];
@@ -225,9 +225,9 @@ while ($dataInicial <= $dataFinal) {
                     </thead>
                     <tbody>";
                           
-        $sql = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec' order by nome";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+        $sql = "SELECT nome, ccusto FROM bdcorp.tbfuncionario where matricula = '$mattec' order by nome";
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $nome = $row[0];
       $ccusto = $row[1];
 
@@ -247,10 +247,10 @@ while ($dataInicial <= $dataFinal) {
 
         $sql = "SELECT endereco, bairro, cidade, data, eta, numero_de_ordem, ROUND(kmrota,1), motivo, foratoa FROM $tabela where matricula = '$mattec' and data = '$dataDia' group by eta order by data, eta";
         
-      $resultado = mysql_query($sql) or die (mysql_error());
+      $resultado = app_query($sql) or die (app_db_error());
       
               
-      while ($row = mysql_fetch_array($resultado)){
+      while ($row = app_fetch_array($resultado)){
 
         $data = $row[3];
         $datac = explode(" ", $data);
@@ -284,7 +284,7 @@ while ($dataInicial <= $dataFinal) {
 if (mb_detect_encoding($endcomp, 'UTF-8', true)) {
     $endcomp = "$endereco $bairro $cidade";
 } else {
-    $endcomp = utf8_encode("$endereco $bairro $cidade");
+    $endcomp = ("$endereco $bairro $cidade");
 }
         
 
@@ -311,8 +311,8 @@ if (mb_detect_encoding($endcomp, 'UTF-8', true)) {
 
             $sql = "SELECT ROUND(kmsrodados,1) FROM bdfrota.tbkmrodadosdia where matricula = '$mattec' and dia = '$dataDia'";
         
-            $resultado = mysql_query($sql) or die (mysql_error()); 
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error()); 
+            $row = app_fetch_array($resultado);
 
             $kmsrodados = $row[0];
 
@@ -334,10 +334,10 @@ if (mb_detect_encoding($endcomp, 'UTF-8', true)) {
 
             $sql = "SELECT kmsedit, posneg, matop, motivo FROM bdfrota.tbkmdiarioedit where matricula = '$mattec' and dataedit = '$dataDia'";
         
-            $resultado = mysql_query($sql) or die (mysql_error()); 
-            if (mysql_num_rows($resultado)>=1)
+            $resultado = app_query($sql) or die (app_db_error()); 
+            if (app_num_rows($resultado)>=1)
       {
-            $row = mysql_fetch_array($resultado);
+            $row = app_fetch_array($resultado);
 
             $kmsedit = $row[0];
             $posneg = $row[1];
@@ -372,9 +372,9 @@ if (mb_detect_encoding($endcomp, 'UTF-8', true)) {
 
         $sql = "SELECT kms, valor FROM bdfrota.tbcotarota where DATE(data) = '$dataDia' and matricula = '$mattec'";
         
-            $resultado = mysql_query($sql) or die (mysql_error()); 
-            if (mysql_num_rows($resultado)>=1){
-            $row = mysql_fetch_array($resultado);
+            $resultado = app_query($sql) or die (app_db_error()); 
+            if (app_num_rows($resultado)>=1){
+            $row = app_fetch_array($resultado);
 
             $kmscr = $row[0];
             $valorcr = $row[1];

@@ -51,13 +51,13 @@ header("Content-type: text/html; charset=utf-8");
 
     $sql = "SELECT a.placa, b.marca, c.modelo, a.hodometro, a.tipoposse, a.oficina, e.nome as nomecol, f.numcnh, f.validade, DATEDIFF(f.validade, CURDATE()) AS dias_vencimento,
  a.matcond, e.cargo, a.dtentrega, a.tipovel, g.nome as nomeund, e.ccusto, a.anofabr, a.anomodelo, a.gpsemp, a.tagpedagio, h.fantasia
-FROM bdfrota.tbveiculo a, bdfrota.tbmarcaveic b, bdfrota.tbmodeloveic c, bdaniel.tbfuncionario e, bdfrota.tbcnh f, bdaniel.tbfilial g, bdfrota.tbfornecedor h
+FROM bdfrota.tbveiculo a, bdfrota.tbmarcaveic b, bdfrota.tbmodeloveic c, bdcorp.tbfuncionario e, bdfrota.tbcnh f, bdcorp.tbfilial g, bdfrota.tbfornecedor h
 where a.marca = b.idtbmarcaveic and a.modelo = c.idtbmodeloveic and a.matcond = e.matricula and a.matcond = f.matricula and e.codempresa = g.codempresa
  and e.codfilial = g.codfilial and a.idlocador = h.idtbfornecedor";
    
 
-       $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-      while ($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)){
+       $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+      while ($row = app_fetch_array($resultado, PDO::FETCH_BOTH)){
         
 $aplaca = $row['placa'];
  $bmarca = $row['marca'];

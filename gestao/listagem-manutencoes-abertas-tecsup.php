@@ -7,7 +7,7 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
 
   $hoje = date("Y-m-d");
 
@@ -17,7 +17,7 @@
   $perfil = $_SESSION['perfil'];
   $tipo= $_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil <> '1' && $perfil <> '4' && $perfil <> '5' && $perfil <> '11'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";  
@@ -40,9 +40,9 @@
   // Buscar o ID do supervisor logado (SOMENTE para perfil 1)
   $idtbsupervisor = null;
   if($perfil == '1'){
-    $sql_supervisor = "SELECT idtbsupervisor FROM bdfrota.tbsupervisor WHERE matricula = '$matricula'";
-    $resultado_supervisor = mysqli_query($conexao, $sql_supervisor) or die(mysqli_error($conexao));
-    if($row_supervisor = mysqli_fetch_array($resultado_supervisor, MYSQLI_BOTH)){
+    $sql_supervisor = "SELECT idtbsupervisor FROM bdcorp.tbsupervisor WHERE matricula = '$matricula'";
+    $resultado_supervisor = app_query($conexao, $sql_supervisor) or die(app_db_error($conexao));
+    if($row_supervisor = app_fetch_array($resultado_supervisor, PDO::FETCH_BOTH)){
       $idtbsupervisor = $row_supervisor['idtbsupervisor'];
     }
   }
@@ -124,7 +124,7 @@
               $sql_base = "SELECT DISTINCT m.* 
                           FROM bdfrota.tbmanprev m
                           INNER JOIN bdfrota.tbveiculo v ON m.placa = v.placa
-                          INNER JOIN bdfrota.tbusuario u ON v.matcond = u.matricula
+                          INNER JOIN bdcorp.tbusuario u ON v.matcond = u.matricula
                           WHERE m.placa <> 'ABC1234' 
                           AND m.tipo <> 'Desativada' 
                           AND m.placa <> '' 
@@ -156,8 +156,8 @@
               }
             }
 
-            $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
-            $linhas =mysqli_num_rows($resultado);
+            $resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
+            $linhas =app_num_rows($resultado);
           ?>
 
           <!-- div total de manutenções-->
@@ -193,7 +193,7 @@
                 //query que puxa todos cadastrados na tabela manutencao
                 //idtbmanprev, placa, data, tipo, hodometro
 
-                while($row = mysqli_fetch_array($resultado, MYSQLI_BOTH)) {
+                while($row = app_fetch_array($resultado, PDO::FETCH_BOTH)) {
                   $idtbmanprev= $row[0];
                   $placa=$row['placa'];
                   $data=$row['data'];
@@ -202,37 +202,37 @@
                   $tipo = $row['tipo'];
                   $dataentrada = $row['dataentrada'];
                   $dataagendamento = $row['dataagendamento'];
-                  /*$status = utf8_encode($row['status']);
-                  $oficina = utf8_encode($row['oficina']);
-                  $observacao = utf8_encode($row['observacao']);*/
+                  /*$status = ($row['status']);
+                  $oficina = ($row['oficina']);
+                  $observacao = ($row['observacao']);*/
                   $status = $row['status'];
                   $oficina = $row['oficina'];
                   $observacao = $row['observacao'];
 
                   $sql1="SELECT unidade, matcond FROM bdfrota.tbveiculo WHERE placa='$placa' ";
-                  $resultado1 = mysqli_query($conexao, $sql1) or die(mysqli_error($conexao));
-                  $row1 = mysqli_fetch_array($resultado1, MYSQLI_BOTH);
+                  $resultado1 = app_query($conexao, $sql1) or die(app_db_error($conexao));
+                  $row1 = app_fetch_array($resultado1, PDO::FETCH_BOTH);
                     $unidade=$row1['unidade'];
                     $matcond=$row1['matcond']; // Matrícula do condutor ATUAL do veículo
 
                   // Buscar nome do condutor
                   $condutor = "";
                   if(!empty($matcond)){
-                    $sql_condutor = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$matcond'";
-                    $resultado_condutor = mysqli_query($conexao, $sql_condutor);
-                    if($row_condutor = mysqli_fetch_array($resultado_condutor, MYSQLI_BOTH)){
+                    $sql_condutor = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$matcond'";
+                    $resultado_condutor = app_query($conexao, $sql_condutor);
+                    if($row_condutor = app_fetch_array($resultado_condutor, PDO::FETCH_BOTH)){
                       $condutor = $row_condutor['nome'];
                     }
                   }
 
                   $sql2="SELECT MAX(idtblog) AS idtblog FROM bdfrota.tblog WHERE placa='$placa' AND (tipo='cadastro' OR tipo='edição'); ";
-                  $resultado2 = mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-                  $row2 = mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+                  $resultado2 = app_query($conexao, $sql2) or die(app_db_error($conexao));
+                  $row2 = app_fetch_array($resultado2, PDO::FETCH_BOTH);
                     $idtblog=$row2['idtblog'];
 
                   $sql3="SELECT acao, mat_autor, data_e_hora FROM bdfrota.tblog WHERE idtblog='$idtblog' ";
-                  $resultado3 = mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
-                  $row3 = mysqli_fetch_array($resultado3, MYSQLI_BOTH);
+                  $resultado3 = app_query($conexao, $sql3) or die(app_db_error($conexao));
+                  $row3 = app_fetch_array($resultado3, PDO::FETCH_BOTH);
                     $acao=$row3['acao'];
                     $autor=$row3['mat_autor'];
                     $datamov=$row3['data_e_hora'];
@@ -241,9 +241,9 @@
                   if($autor=='003535' || $autor=='003427'){
                     $autor = 'EQUIPE TI';
                   }else{
-                    $sql4="SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='$autor'; ";
-                    $resultado4 = mysqli_query($conexao, $sql4) or die(mysqli_error($conexao));
-                    $row4 = mysqli_fetch_array($resultado4, MYSQLI_BOTH);
+                    $sql4="SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='$autor'; ";
+                    $resultado4 = app_query($conexao, $sql4) or die(app_db_error($conexao));
+                    $row4 = app_fetch_array($resultado4, PDO::FETCH_BOTH);
                       $autor=$row4['nome'];
                   }
 
@@ -307,7 +307,7 @@
                   /*/historicoplacamanutencao.php*/
                   if($perfil == 4){
                     $info="
-                    <form method='post' action='https://ffa.painel-telecom.com:4545/frotas/gestao/historicoplacamanutencao.php' target='_blank'> 
+                    <form method='post' action='https://ffa.frotas.painel-telecom.com/gestao/historicoplacamanutencao.php' target='_blank'> 
                       
                       <input type='hidden' name='placa' value='$placa'/> 
                       
@@ -356,7 +356,7 @@
           <!-- div listar veículos cadastrados control/gerarexcelmanutencao-->
           <div class="mt-5 text-rigth d-flex justify-content-end">
             <!--<a class="btn btn-secondary text-rigth" href="./control/gerarexcelmanutencao.php"> Gerar Excel Todas Manuntenções </a>-->
-            <form  action="https://ffa.painel-telecom.com:4545/frotas/gestao/control/gerarexcelmanaberta.php" method="post">
+            <form  action="https://ffa.frotas.painel-telecom.com/gestao/control/gerarexcelmanaberta.php" method="post">
               <?php               
               print "<input type='hidden' name='matricula' value='$matricula'>
               <input type='hidden' name='datafinal' value='$datafinal'>

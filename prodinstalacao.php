@@ -1,10 +1,10 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $perfil = $_SESSION['perfil'];
-/*if ($perfil == null){
+/*if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 }*/
 $_SESSION['perfil'] = $perfil;
@@ -50,8 +50,8 @@ header("Content-type: text/html; charset=utf-8");
    <?php
 
       $sql = "SELECT max(datalog) FROM bdindicador.tbindicadorinstal_log";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $uattaux = $row[0];
       $uatt2 = explode(" ", $uattaux);
       $uatt3 = explode("-", $uatt2[0]);
@@ -61,9 +61,9 @@ header("Content-type: text/html; charset=utf-8");
   ?><b>HC Campo: </b>
    <?php
 
-      $sql = "SELECT max(tbhccampo_log) FROM bdaniel.tbhccampo_log";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      $row = mysql_fetch_array($resultado);
+      $sql = "SELECT max(tbhccampo_log) FROM bdcorp.tbhccampo_log";
+      $resultado = app_query($sql) or die (app_db_error());
+      $row = app_fetch_array($resultado);
       $hcuattaux = $row[0];
       $hcuatt2 = explode(" ", $hcuattaux);
       $hcuatt3 = explode("-", $hcuatt2[0]);
@@ -94,8 +94,8 @@ header("Content-type: text/html; charset=utf-8");
       <?php
       $i = 0;
       $sql = "SELECT DISTINCT(gerente) FROM bdindicador.tbindicadorinstal";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while($row = app_fetch_array($resultado)){
         $lgerente = $row[0];
         $addmatriz = [$lgerente => $i];
         foreach($addmatriz as $key => $value)
@@ -116,8 +116,8 @@ header("Content-type: text/html; charset=utf-8");
       $i = 0;
       $idselect;
       $sql = "SELECT DISTINCT(coordenador), gerente FROM bdindicador.tbindicadorinstal";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while($row = app_fetch_array($resultado)){
         $lcoordenador = $row[0];
         $lgerente = $row[1];
         $addmatriz = array($lcoordenador => $i );
@@ -139,8 +139,8 @@ header("Content-type: text/html; charset=utf-8");
       <?php
       $i = 0;
       $sql = "SELECT DISTINCT(supervisor), coordenador, gerente FROM bdindicador.tbindicadorinstal";
-      $resultado = mysql_query($sql) or die (mysql_error());
-      while($row = mysql_fetch_array($resultado)){
+      $resultado = app_query($sql) or die (app_db_error());
+      while($row = app_fetch_array($resultado)){
         $lsupervisor = $row[0];
         $lcoordenador = $row[1];
         $lgerente = $row[2];
@@ -223,15 +223,15 @@ header("Content-type: text/html; charset=utf-8");
                 <?php
 
                   $sql = "SELECT DISTINCT(gerente), filial FROM bdindicador.tbindicadorinstal where gerente like '%$gerentef%' and coordenador like '%$coordenadorf%' and supervisor like '%$supervisorf%' and datareg >= '$inicio' and datareg <= '$fim' and datareg >= '$inicio' and datareg <= '$fim'";
-                  $resultado = mysql_query($sql) or die (mysql_error());
-                  while($row = mysql_fetch_array($resultado)){
+                  $resultado = app_query($sql) or die (app_db_error());
+                  while($row = app_fetch_array($resultado)){
 
                   $gerente = $row['gerente'];
                   $filial = $row['filial'];
 
                   $sql2 = "SELECT count(distinct(tecnico)) as presenca, count(distinct(tecnico))*3 as meta, SUM(concluido) as concluido, SUM(concluido+iniciado+niniciado) as proj, SUM(concluido) - count(distinct(tecnico))*3 as gap, SUM(cancel) as cancel, SUM(pend) as pend, SUM(susp) as susp, round(SUM(concluido+iniciado+niniciado)/SUM(concluido+iniciado+niniciado+pend)*100,0) as efic, round(SUM(concluido)/count(distinct(tecnico)),2) as produt, SUM(iniciado) as iniciado, SUM(niniciado) as niniciado, SUM(iniciado) + SUM(niniciado) as campo, SUM(concluido+iniciado+niniciado+pend+susp+cancel) as desp, round(SUM(concluido+iniciado+niniciado+pend+susp+cancel)/count(distinct(tecnico)),2) as meddesp FROM bdindicador.tbindicadorinstal where gerente = '$gerente' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%'";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_fetch_array($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_fetch_array($resultado2);
 
                     $presenca = $row2['presenca'];
                     $meta = $row2['meta'];
@@ -250,23 +250,23 @@ header("Content-type: text/html; charset=utf-8");
                     $meddesp = $row2['meddesp'];
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where gerente = '$gerente' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $satividade = $row2;
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where gerente = '$gerente' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) > 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $ocioso = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where gerente = '$gerente' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $zerado = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where gerente = '$gerente' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 1";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $umprod= $row2;
 
                     print"<tr class='text-center'>
@@ -307,8 +307,8 @@ header("Content-type: text/html; charset=utf-8");
                   }
                     
                   $sql = "SELECT count(distinct(tecnico)) as presenca, count(distinct(tecnico))*3 as meta, SUM(concluido) as concluido, SUM(concluido+iniciado+niniciado) as proj, SUM(concluido) - count(distinct(tecnico))*3 as gap, SUM(cancel) as cancel, SUM(pend) as pend, SUM(susp) as susp, round(SUM(concluido+iniciado+niniciado)/SUM(concluido+iniciado+niniciado+pend)*100,0) as efic, round(SUM(concluido)/count(distinct(tecnico)),2) as produt, SUM(iniciado) as iniciado, SUM(niniciado) as niniciado, SUM(iniciado) + SUM(niniciado) as campo, SUM(concluido+iniciado+niniciado+pend+susp+cancel) as desp, round(SUM(concluido+iniciado+niniciado+pend+susp+cancel)/count(distinct(tecnico)),2) as meddesp FROM bdindicador.tbindicadorinstal where datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%'";
-                  $resultado = mysql_query($sql) or die (mysql_error());
-                  $row = mysql_fetch_array($resultado);
+                  $resultado = app_query($sql) or die (app_db_error());
+                  $row = app_fetch_array($resultado);
 
                     $presenca = $row['presenca'];
                     $meta = $row['meta'];
@@ -328,23 +328,23 @@ header("Content-type: text/html; charset=utf-8");
 
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $satividade = $row2;
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) > 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $ocioso = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $zerado = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $umprod= $row2;
 
                     print"<tr class='text-center'>
@@ -427,16 +427,16 @@ header("Content-type: text/html; charset=utf-8");
                 <?php
 
                   $sql = "SELECT DISTINCT(coordenador), filial FROM bdindicador.tbindicadorinstal where gerente like '%$gerentef%' and coordenador like '%$coordenadorf%' and supervisor like '%$supervisorf%' and datareg >= '$inicio' and datareg <= '$fim'";
-                  $resultado = mysql_query($sql) or die (mysql_error());
+                  $resultado = app_query($sql) or die (app_db_error());
                   
-                  while($row = mysql_fetch_array($resultado)){
+                  while($row = app_fetch_array($resultado)){
 
                   $coordenador = $row['coordenador'];
                   $filial = $row['filial'];
 
                   $sql2 = "SELECT count(distinct(tecnico)) as presenca, count(distinct(tecnico))*3 as meta, SUM(concluido) as concluido, SUM(concluido+iniciado+niniciado) as proj, SUM(concluido) - count(distinct(tecnico))*3 as gap, SUM(cancel) as cancel, SUM(pend) as pend, SUM(susp) as susp, round(SUM(concluido+iniciado+niniciado)/SUM(concluido+iniciado+niniciado+pend)*100,0) as efic, round(SUM(concluido)/count(distinct(tecnico)),2) as produt, SUM(iniciado) as iniciado, SUM(niniciado) as niniciado, SUM(iniciado) + SUM(niniciado) as campo, SUM(concluido+iniciado+niniciado+pend+susp+cancel) as desp, round(SUM(concluido+iniciado+niniciado+pend+susp+cancel)/count(distinct(tecnico)),2) as meddesp FROM bdindicador.tbindicadorinstal where coordenador = '$coordenador' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%'";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_fetch_array($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_fetch_array($resultado2);
 
                     $presenca = $row2['presenca'];
                     $meta = $row2['meta'];
@@ -455,23 +455,23 @@ header("Content-type: text/html; charset=utf-8");
                     $meddesp = $row2['meddesp'];
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where coordenador = '$coordenador' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $satividade = $row2;
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where coordenador = '$coordenador' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) > 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $ocioso = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where coordenador = '$coordenador' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $zerado = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where coordenador = '$coordenador' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 1";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $umprod= $row2;
 
                     print"<tr class='text-center'>
@@ -555,15 +555,15 @@ header("Content-type: text/html; charset=utf-8");
                 <?php
 
                   $sql = "SELECT DISTINCT(supervisor), filial FROM bdindicador.tbindicadorinstal where gerente like '%$gerentef%' and coordenador like '%$coordenadorf%' and supervisor like '%$supervisorf%' and datareg >= '$inicio' and datareg <= '$fim'";
-                  $resultado = mysql_query($sql) or die (mysql_error());
-                  while($row = mysql_fetch_array($resultado)){
+                  $resultado = app_query($sql) or die (app_db_error());
+                  while($row = app_fetch_array($resultado)){
 
                   $supervisor = $row['supervisor'];
                   $filial = $row['filial'];
                   
                   $sql2 = "SELECT count(distinct(tecnico)) as presenca, count(distinct(tecnico))*3 as meta, SUM(concluido) as concluido, SUM(concluido+iniciado+niniciado) as proj, SUM(concluido) - count(distinct(tecnico))*3 as gap, SUM(cancel) as cancel, SUM(pend) as pend, SUM(susp) as susp, round(SUM(concluido+iniciado+niniciado)/SUM(concluido+iniciado+niniciado+pend)*100,0) as efic, round(SUM(concluido)/count(distinct(tecnico)),2) as produt, SUM(iniciado) as iniciado, SUM(niniciado) as niniciado, SUM(iniciado) + SUM(niniciado) as campo, SUM(concluido+iniciado+niniciado+pend+susp+cancel) as desp, round(SUM(concluido+iniciado+niniciado+pend+susp+cancel)/count(distinct(tecnico)),2) as meddesp FROM bdindicador.tbindicadorinstal where supervisor = '$supervisor' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%'";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_fetch_array($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_fetch_array($resultado2);
 
                     $presenca = $row2['presenca'];
                     $meta = $row2['meta'];
@@ -582,23 +582,23 @@ header("Content-type: text/html; charset=utf-8");
                     $meddesp = $row2['meddesp'];
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where supervisor = '$supervisor' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $satividade = $row2;
 
                   $sql2 = "SELECT tecnico, sum(iniciado), sum(niniciado) FROM bdindicador.tbindicadorinstal where supervisor = '$supervisor' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(iniciado) = 0 and sum(niniciado) > 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $ocioso = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where supervisor = '$supervisor' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 0";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $zerado = $row2;
 
                   $sql2 = "SELECT tecnico, sum(concluido) FROM bdindicador.tbindicadorinstal where supervisor = '$supervisor' and datareg >= '$inicio' and datareg <= '$fim' and tecnologia like '%$tecnologia%' and tipoatividade like '%$tipoatividade%' group by tecnico having sum(concluido) = 1";
-                  $resultado2 = mysql_query($sql2) or die (mysql_error());
-                  $row2 = mysql_num_rows($resultado2);
+                  $resultado2 = app_query($sql2) or die (app_db_error());
+                  $row2 = app_num_rows($resultado2);
                   $umprod= $row2;
 
                     print"<tr class='text-center'>

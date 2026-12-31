@@ -230,26 +230,25 @@ function ticketlogAtualizarSaldo(
     float $valor,
     string $numeroCartao
 ): array {
-    $resultado = requisitarTicketlog(
-        'https://srv1.ticketlog.com.br/ticketlog-servicos/ebs/usuarioCartaoLimite',
-        'PUT',
-        [
-            'codigoCliente' => 183062,
-            'codigoProduto' => 4,
-            'tipoAlteracao' => 'AR',
-            'tipoLimite' => 'AS',
-            'tipoOperacao' => 'SP',
-            'cartoes' => [
-                [
-                    'numeroCartao' => $numeroCartao,
-                    'valorLimite' => $valor,
-                    'valorLimiteProxPeriodo' => null,
-                    'mensagem' => 'Controle Combustivel'
+        $resultado = requisitarTicketlog(
+            'https://srv1.ticketlog.com.br/ticketlog-servicos/ebs/usuarioCartaoLimite',
+            'PUT',
+            [
+                'codigoCliente' => 183062,
+                'codigoProduto' => 4,
+                'tipoAlteracao' => 'AR',
+                'tipoLimite' => 'AS',
+                'tipoOperacao' => 'SP',
+                'cartoes' => [
+                    [
+                        'numeroCartao' => $numeroCartao,
+                        'valorLimite' => $valor,
+                        'valorLimiteProxPeriodo' => null,
+                        'mensagem' => 'Controle Combustivel'
+                    ]
                 ]
             ]
-        ]
-    );
-
+        );
     if (!$resultado['ok']) {
         return [
             'sucesso' => false,

@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -28,13 +28,13 @@ $motivo1 = $_POST["motivo1"];
 
 $enderecocomp = "$endereco1, $numero, $bairro - $cidade, $estado";
 
-$sql = "SELECT nomeaux FROM bdaniel.tbfuncionario where matricula = '$tecnico' and nomeaux is not null";
-$resultado = mysql_query($sql) or die (mysql_error());
-if (mysql_num_rows($resultado)<=0){
-  $sql = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$tecnico'";
-  $resultado = mysql_query($sql) or die (mysql_error());
+$sql = "SELECT nomeaux FROM bdcorp.tbfuncionario where matricula = '$tecnico' and nomeaux is not null";
+$resultado = app_query($sql) or die (app_db_error());
+if (app_num_rows($resultado)<=0){
+  $sql = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$tecnico'";
+  $resultado = app_query($sql) or die (app_db_error());
 }
-$row = mysql_fetch_array($resultado);
+$row = app_fetch_array($resultado);
 $provedor = $row[0];
 
 
@@ -50,7 +50,7 @@ $response = file_get_contents($apiUrllxl);
 
 $geocodeData = json_decode($response, true);
 
-$enderecocomp = utf8_decode($enderecocomp);
+$enderecocomp = app_utf8_to_latin1($enderecocomp);
 // Verificar se a resposta é válida e se há resultados
 if (!empty($geocodeData['features']) && isset($geocodeData['features'][0]['geometry']['coordinates'])) {
     $latitude = $geocodeData['features'][0]['geometry']['coordinates'][1];
@@ -63,7 +63,7 @@ if (!empty($geocodeData['features']) && isset($geocodeData['features'][0]['geome
     $sql2 = "INSERT INTO bdfrota.tberroosrota (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag) 
                    VALUES('$endereco', '$cidade', '$provedor', '$dataos', '$eta', '$fim', 'CASA', '0')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
     echo"<script language='javascript' type='text/javascript'>alert('Não foi possível converter o endereço em coordenadas.');window.location=\"../atividadecomplementarclaro.php\"</script>";
 
@@ -75,7 +75,7 @@ if ($latitude == '' or $longitude == '') {
 $sql2 = "INSERT INTO bdfrota.tberroosrota (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag) 
                    VALUES('$endereco', '$cidade', '$provedor', '$dataos', '$eta', '$fim', 'CASA', '0')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
     echo"<script language='javascript' type='text/javascript'>alert('Não foi possível converter o endereço em coordenadas.');window.location=\"../atividadecomplementarclaro.php\"</script>";
 
@@ -101,8 +101,8 @@ if ($response !== false) {
         
         $sql2 = "INSERT INTO bdfrota.tbosrotalatlong (provedor, endereco, data, eta, fim, matricula, operador, foratoa, motivo, latitude, longitude) values ('$provedor', '$enderecolxl', '$dataos', '$hora', '$hora', '$tecnico', '$matricula', '1', '$motivo1', '$latitude', '$longitude')";
 
-$resultado2 = mysql_query($sql2) or die (mysql_error());
-$ultimoIDInserido = mysql_insert_id();
+$resultado2 = app_query($sql2) or die (app_db_error());
+$ultimoIDInserido = app_insert_id();
 
         $acao = 'Adicionou Endereco';
         $flag = '3';
@@ -114,7 +114,7 @@ $ultimoIDInserido = mysql_insert_id();
         $sql2 = "INSERT INTO bdfrota.tberroosrota (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag) 
                    VALUES('$endereco', '$cidade', '$provedor', '$dataos', '$eta', '$fim', 'CASA', '0')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
     echo"<script language='javascript' type='text/javascript'>alert('Não foi possível converter o endereço em coordenadas.');window.location=\"../atividadecomplementarclaro.php\"</script>";
     }
@@ -122,7 +122,7 @@ $ultimoIDInserido = mysql_insert_id();
     $sql2 = "INSERT INTO bdfrota.tberroosrota (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag) 
                    VALUES('$endereco', '$cidade', '$provedor', '$dataos', '$eta', '$fim', 'CASA', '0')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
     echo"<script language='javascript' type='text/javascript'>alert('Não foi possível converter o endereço em coordenadas.');window.location=\"../atividadecomplementarclaro.php\"</script>";
 }
@@ -132,7 +132,7 @@ $ultimoIDInserido = mysql_insert_id();
       $sql2 = "INSERT INTO bdfrota.tberroosrota (endereco, cidade, provedor, data, eta, fim, numero_de_ordem, flag) 
                    VALUES('$endereco', '$cidade', '$provedor', '$dataos', '$eta', '$fim', 'CASA', '0')";
 
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
 
     echo"<script language='javascript' type='text/javascript'>alert('Não foi possível converter o endereço em coordenadas.');window.location=\"../atividadecomplementarclaro.php\"</script>";
 }

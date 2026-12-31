@@ -3,7 +3,6 @@
 ini_set('memory_limit', '512M');
 ini_set('max_execution_time', '300');
 
-$fpdfPath = __DIR__ . '/fpdf.php';
 $conectaCandidates = [
     dirname(__DIR__) . '/conecta03.php',
     dirname(__DIR__) . '/conecta.php',
@@ -22,31 +21,28 @@ foreach ($conectaCandidates as $candidate) {
         continue;
     }
 
-    if (!function_exists('mysql_connect') && preg_match('/\bmysql_connect\s*\(/i', $conteudoConecta)) {
-        continue;
-    }
-
     $conectaPath = $candidate;
     break;
 }
 
-if (!is_file($fpdfPath) || !is_readable($fpdfPath) || $conectaPath === '') {
+if ($conectaPath === '') {
     http_response_code(500);
     die('Erro ao carregar dependencias');
 }
 
-require_once $fpdfPath;
+require_once dirname(__DIR__, 2) . '/config/dependencies.php';
+app_load_fpdf();
 require_once $conectaPath;
 
 if (!isset($con)) {
-    if (isset($conexao) && $conexao instanceof mysqli) {
+    if (isset($conexao) && $conexao instanceof PDO) {
         $con = $conexao;
-    } elseif (isset($conn) && $conn instanceof mysqli) {
+    } elseif (isset($conn) && $conn instanceof PDO) {
         $con = $conn;
     }
 }
 
-if (!isset($con) || !($con instanceof mysqli)) {
+if (!isset($con) || !($con instanceof PDO)) {
     http_response_code(500);
     die('Erro de conexão');
 }
@@ -75,32 +71,32 @@ if (empty($idtbvistoria)) {
 
 // Usando prepared statement para prevenir SQL injection
 $sql = "SELECT * FROM bdfrota.tbvistoria WHERE idtbvistoria = ?";
-$stmt = mysqli_prepare($con, $sql);
-mysqli_stmt_bind_param($stmt, "i", $idtbvistoria);
-mysqli_stmt_execute($stmt);
-$resultado = mysqli_stmt_get_result($stmt);
+$stmt = app_prepare($con, $sql);
+app_stmt_bind_param($stmt, "i", $idtbvistoria);
+app_stmt_execute($stmt);
+$resultado = app_stmt_get_result($stmt);
 
-if (mysqli_num_rows($resultado) == 0) {
+if (app_num_rows($resultado) == 0) {
     die("Vistoria não encontrada");
 }
 
 // Buscar status do veículo em uma única consulta
 $sql_status = "SELECT idtbastatusvel, status FROM bdfrota.tbastatusvel";
-$result_status = mysqli_query($con, $sql_status);
+$result_status = app_query($con, $sql_status);
 $status_map = [];
-while ($row = mysqli_fetch_assoc($result_status)) {
+while ($row = app_fetch_assoc($result_status)) {
     $status_map[$row['idtbastatusvel']] = $row['status'];
 }
 
 // Buscar tipo de vistoria em uma única consulta
 $sql_tipo = "SELECT idtbatipovist, tipo FROM bdfrota.tbatipovist";
-$result_tipo = mysqli_query($con, $sql_tipo);
+$result_tipo = app_query($con, $sql_tipo);
 $tipo_map = [];
-while ($row = mysqli_fetch_assoc($result_tipo)) {
+while ($row = app_fetch_assoc($result_tipo)) {
     $tipo_map[$row['idtbatipovist']] = $row['tipo'];
 }
 
-while ($row = mysqli_fetch_assoc($resultado)) {
+while ($row = app_fetch_assoc($resultado)) {
     $nome = $row['nome'];
     $matricula = $row['matricula'];
     $cpf = $row['cpf'];
@@ -147,8 +143,11 @@ while ($row = mysqli_fetch_assoc($resultado)) {
     $imgassinaturacond = $row['dir'] ?? '';
     $assinadovist = $row['assinadovist'] ?? 0;
 
-    if ($validadecnh != "") {
-        $validadecnhreal = DateTime::createFromFormat('Y-m-d', $validadecnh)->format('d/m/Y');
+    $validadecnhreal = '';
+    $validadeISO = substr(trim((string) ($validadecnh ?? '')), 0, 10);
+    $dataValidade = DateTimeImmutable::createFromFormat('!Y-m-d', $validadeISO);
+    if ($dataValidade && $dataValidade->format('Y-m-d') === $validadeISO) {
+        $validadecnhreal = $dataValidade->format('d/m/Y');
     }
 }
 
@@ -170,19 +169,19 @@ foreach ($itensParaTratar as $item) {
 
 // Buscar fotos com prepared statement
 $sql_fotos = "SELECT * FROM bdfrota.tbvistoriafotos WHERE idtbvistoria = ? AND idtbvistfotos NOT IN (40,41,42,43,44,45,47,2639,2640,2641,2642,2643,2644,2645,2646,2647,3198,3199,3201)";
-$stmt_fotos = mysqli_prepare($con, $sql_fotos);
-mysqli_stmt_bind_param($stmt_fotos, "i", $idtbvistoria);
-mysqli_stmt_execute($stmt_fotos);
-$resultado5 = mysqli_stmt_get_result($stmt_fotos);
+$stmt_fotos = app_prepare($con, $sql_fotos);
+app_stmt_bind_param($stmt_fotos, "i", $idtbvistoria);
+app_stmt_execute($stmt_fotos);
+$resultado5 = app_stmt_get_result($stmt_fotos);
 
 $frontal = $fototraseira = $direita = $esquerda = $bateriaf = $selfie = $fotocnh = $extra1 = $extra2 = $extra3 = $extra4 = $ftpainel = '';
 
 // Definir caminhos base
-$base_path = '/var/www/html/frotas/checklist/';
+$base_path = dirname(__DIR__, 2) . '/';
 $pasta_atual = $base_path . 'docs/';
 $pasta_antiga = $base_path . 'docs_old/';
 
-while ($row = mysqli_fetch_assoc($resultado5)) {
+while ($row = app_fetch_assoc($resultado5)) {
     $placa = $row['placa'];
     $frontal = getFilePath($row['frontal'] ?? '', $pasta_atual, $pasta_antiga);
     $fototraseira = getFilePath($row['traseira'] ?? '', $pasta_atual, $pasta_antiga);
@@ -207,6 +206,7 @@ function getFilePath($file, $pasta_atual, $pasta_antiga) {
     $file = basename($file);
     
     $possiveis_caminhos = [
+        $pasta_atual . 'checklist/' . $file,
         $pasta_atual . $file,
         $pasta_antiga . $file,
         $pasta_atual . 'uploads/' . $file,
@@ -231,6 +231,7 @@ function corrigirCaminhoAssinatura($caminho) {
     $nome_arquivo = basename($caminho);
     
     $possiveis_caminhos = [
+        dirname(__DIR__, 2) . '/docs/checklist/' . $nome_arquivo,
         "../../../assinaturas/docs/colass/" . $nome_arquivo,
         "/var/www/html/assinaturas/docs/colass/" . $nome_arquivo,
         $caminho
@@ -264,515 +265,515 @@ $pdf->Image('../../src/images/logoredonda.png', 10, 8, 10);
 $pdf->SetFont('Arial', 'B', 8);
 $pdf->SetFillColor(255);
 $pdf->Cell(12);
-$pdf->Cell(170, 6, utf8_decode('RELATÓRIO DE VISTORIA DE VEÍCULO'), 1, 1, 'C', 'true');
+$pdf->Cell(170, 6, app_utf8_to_latin1('RELATÓRIO DE VISTORIA DE VEÍCULO'), 1, 1, 'C', 'true');
 $pdf->Ln(1);
 
 $pdf->SetFont('Arial', '', 8);
 
 $pdf->Cell(12);
-$pdf->MultiCell(170, 4, utf8_decode("INFORMAÇÕES DO CONDUTOR"), 1, 1);
+$pdf->MultiCell(170, 4, app_utf8_to_latin1("INFORMAÇÕES DO CONDUTOR"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(20, 4, utf8_decode("Nome"), 1, 1);
+$pdf->MultiCell(20, 4, app_utf8_to_latin1("Nome"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(32);
-$pdf->MultiCell(68, 4, utf8_decode("$nome"), 1, 1);
+$pdf->MultiCell(68, 4, app_utf8_to_latin1("$nome"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(100);
-$pdf->MultiCell(20, 4, utf8_decode("CNH"), 1, 1);
+$pdf->MultiCell(20, 4, app_utf8_to_latin1("CNH"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(120);
-$pdf->MultiCell(62, 4, utf8_decode("$cnh"), 1, 1);
+$pdf->MultiCell(62, 4, app_utf8_to_latin1("$cnh"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(20, 4, utf8_decode("Matrícula"), 1, 1);
+$pdf->MultiCell(20, 4, app_utf8_to_latin1("Matrícula"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(32);
-$pdf->MultiCell(68, 4, utf8_decode("$matricula"), 1, 1);
+$pdf->MultiCell(68, 4, app_utf8_to_latin1("$matricula"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(100);
-$pdf->MultiCell(40, 4, utf8_decode("CNH categoria"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("CNH categoria"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(140);
-$pdf->MultiCell(42, 4, utf8_decode("$categoriacnh"), 1, 1);
+$pdf->MultiCell(42, 4, app_utf8_to_latin1("$categoriacnh"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(20, 4, utf8_decode("CPF"), 1, 1);
+$pdf->MultiCell(20, 4, app_utf8_to_latin1("CPF"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(32);
-$pdf->MultiCell(68, 4, utf8_decode("$cpf"), 1, 1);
+$pdf->MultiCell(68, 4, app_utf8_to_latin1("$cpf"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(100);
-$pdf->MultiCell(40, 4, utf8_decode("CNH vencimento"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("CNH vencimento"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(140);
-$pdf->MultiCell(42, 4, utf8_decode("$validadecnhreal"), 1, 1);
+$pdf->MultiCell(42, 4, app_utf8_to_latin1("$validadecnhreal"), 1, 1);
 
 $pdf->Ln(1);
 $pdf->Cell(12);
-$pdf->MultiCell(170, 4, utf8_decode("INFORMAÇÕES DO VEÍCULO"), 1, 1);
+$pdf->MultiCell(170, 4, app_utf8_to_latin1("INFORMAÇÕES DO VEÍCULO"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(15, 4, utf8_decode("Placa"), 1, 1);
+$pdf->MultiCell(15, 4, app_utf8_to_latin1("Placa"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(27);
-$pdf->MultiCell(60, 4, utf8_decode("$placa"), 1, 1);
+$pdf->MultiCell(60, 4, app_utf8_to_latin1("$placa"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(15, 4, utf8_decode("Unidade"), 1, 1);
+$pdf->MultiCell(15, 4, app_utf8_to_latin1("Unidade"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(102);
-$pdf->MultiCell(80, 4, utf8_decode("$unidade"), 1, 1);
+$pdf->MultiCell(80, 4, app_utf8_to_latin1("$unidade"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(15, 4, utf8_decode("Modelo"), 1, 1);
+$pdf->MultiCell(15, 4, app_utf8_to_latin1("Modelo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(27);
-$pdf->MultiCell(45, 4, utf8_decode("$modelo"), 1, 1);
+$pdf->MultiCell(45, 4, app_utf8_to_latin1("$modelo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(72);
-$pdf->MultiCell(35, 4, utf8_decode("Centro de Custo"), 1, 1);
+$pdf->MultiCell(35, 4, app_utf8_to_latin1("Centro de Custo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(107);
-$pdf->MultiCell(75, 4, utf8_decode("$centrocusto"), 1, 1);
+$pdf->MultiCell(75, 4, app_utf8_to_latin1("$centrocusto"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(15, 4, utf8_decode("Ano"), 1, 1);
+$pdf->MultiCell(15, 4, app_utf8_to_latin1("Ano"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(27);
-$pdf->MultiCell(45, 4, utf8_decode("$anofabricacao"), 1, 1);
+$pdf->MultiCell(45, 4, app_utf8_to_latin1("$anofabricacao"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(72);
-$pdf->MultiCell(30, 4, utf8_decode("Status do Veículo"), 1, 1);
+$pdf->MultiCell(30, 4, app_utf8_to_latin1("Status do Veículo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(102);
-$pdf->MultiCell(80, 4, utf8_decode("$statusveic"), 1, 1);
+$pdf->MultiCell(80, 4, app_utf8_to_latin1("$statusveic"), 1, 1);
 
 $pdf->Ln(1);
 $pdf->Cell(12);
-$pdf->MultiCell(170, 4, utf8_decode("INFORMAÇÕES DA VISTORIA"), 1, 1);
+$pdf->MultiCell(170, 4, app_utf8_to_latin1("INFORMAÇÕES DA VISTORIA"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(15, 4, utf8_decode("Tipo"), 1, 1);
+$pdf->MultiCell(15, 4, app_utf8_to_latin1("Tipo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(27);
-$pdf->MultiCell(155, 4, utf8_decode("$tipo"), 1, 1);
+$pdf->MultiCell(155, 4, app_utf8_to_latin1("$tipo"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(25, 4, utf8_decode("Realizada por"), 1, 1);
+$pdf->MultiCell(25, 4, app_utf8_to_latin1("Realizada por"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(37);
-$pdf->MultiCell(78, 4, utf8_decode("$vistoriador"), 1, 1);
+$pdf->MultiCell(78, 4, app_utf8_to_latin1("$vistoriador"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(115);
-$pdf->MultiCell(15, 4, utf8_decode("Data"), 1, 1);
+$pdf->MultiCell(15, 4, app_utf8_to_latin1("Data"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(130);
-$pdf->MultiCell(52, 4, utf8_decode("$datavistoriareal"), 1, 1);
+$pdf->MultiCell(52, 4, app_utf8_to_latin1("$datavistoriareal"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(25, 4, utf8_decode("Estado geral"), 1, 1);
+$pdf->MultiCell(25, 4, app_utf8_to_latin1("Estado geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(37);
-$pdf->MultiCell(50, 4, utf8_decode("$estado"), 1, 1);
+$pdf->MultiCell(50, 4, app_utf8_to_latin1("$estado"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(30, 4, utf8_decode("Possui avaria?"), 1, 1);
+$pdf->MultiCell(30, 4, app_utf8_to_latin1("Possui avaria?"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(117);
-$pdf->MultiCell(65, 4, utf8_decode("$avaria"), 1, 1);
+$pdf->MultiCell(65, 4, app_utf8_to_latin1("$avaria"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(25, 4, utf8_decode("Hodômetro"), 1, 1);
+$pdf->MultiCell(25, 4, app_utf8_to_latin1("Hodômetro"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(37);
-$pdf->MultiCell(50, 4, utf8_decode("$hodometro"), 1, 1);
+$pdf->MultiCell(50, 4, app_utf8_to_latin1("$hodometro"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(30, 4, utf8_decode("Nível do tanque"), 1, 1);
+$pdf->MultiCell(30, 4, app_utf8_to_latin1("Nível do tanque"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(117);
-$pdf->MultiCell(65, 4, utf8_decode("$niveltanque"), 1, 1);
+$pdf->MultiCell(65, 4, app_utf8_to_latin1("$niveltanque"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(25, 4, utf8_decode("Observação"), 1, 1);
+$pdf->MultiCell(25, 4, app_utf8_to_latin1("Observação"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(37);
-$pdf->MultiCell(145, 4, utf8_decode("$observacao"), 1, 1);
+$pdf->MultiCell(145, 4, app_utf8_to_latin1("$observacao"), 1, 1);
 
 $pdf->Ln(1);
 $pdf->Cell(12);
-$pdf->MultiCell(170, 4, utf8_decode("ITENS PERSONALIZADOS DA VISTORIA"), 1, 1);
+$pdf->MultiCell(170, 4, app_utf8_to_latin1("ITENS PERSONALIZADOS DA VISTORIA"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Teto - Est Geral"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Teto - Est Geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$teto"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$teto"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Teto Geral"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Teto Geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$tetoesp"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$tetoesp"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Coluna do teto - esquerda"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Coluna do teto - esquerda"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$tetoesq"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$tetoesq"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Coluna do teto - lado direito"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Coluna do teto - lado direito"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$tetodir"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$tetodir"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Frente Estado Geral"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Frente Estado Geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$frente"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$frente"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Capô"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Capô"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$capo"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$capo"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Parabrisa"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Parabrisa"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$parabrisa"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$parabrisa"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Farol esquerdo"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Farol esquerdo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$farolesq"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$farolesq"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Farol direito"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Farol direito"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$faroldir"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$faroldir"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Para-choque dianteiro"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Para-choque dianteiro"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$parachoque"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$parachoque"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Grade frontal"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Grade frontal"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$grade"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$grade"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Lateral esquerda - Estado Geral"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Lateral esquerda - Estado Geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$latesq"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$latesq"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Para-lama esquerdo"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Para-lama esquerdo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$paralamaesq"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$paralamaesq"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Retrovisor Lado Esquerdo"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Retrovisor Lado Esquerdo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$retrovesq"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$retrovesq"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Caixa de Ar Lado Esquerdo"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Caixa de Ar Lado Esquerdo"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$cxaresq"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$cxaresq"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Porta Dianteira Esquerda"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Porta Dianteira Esquerda"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$ptdiantesq"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$ptdiantesq"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Porta Traseira Esquerda"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Porta Traseira Esquerda"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$pttrasesq"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$pttrasesq"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Lateral direita - Estado Geral"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Lateral direita - Estado Geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$latdir"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$latdir"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Para-lama direito"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Para-lama direito"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$paralamadir"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$paralamadir"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Retrovisor Lado Direito"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Retrovisor Lado Direito"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$retrovdir"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$retrovdir"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Caixa de Ar Lado Direito"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Caixa de Ar Lado Direito"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$cxardir"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$cxardir"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Porta Dianteira Direita"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Porta Dianteira Direita"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$ptdiantdir"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$ptdiantdir"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Porta Traseira Direita"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Porta Traseira Direita"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$pttrasdir"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$pttrasdir"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Traseira - Estado Geral"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Traseira - Estado Geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$traseira"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$traseira"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Lanterna Esquerda"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Lanterna Esquerda"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$lantesq"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$lantesq"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Lanterna Direita"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Lanterna Direita"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$lantdir"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$lantdir"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Tampa da Mala"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Tampa da Mala"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$tmpmala"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$tmpmala"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Para-choque Traseiro"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Para-choque Traseiro"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$parachoquet"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$parachoquet"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Itens Internos Estado Geral"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Itens Internos Estado Geral"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$itinterno"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$itinterno"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Painel"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Painel"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$painel"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$painel"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Som"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Som"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$som"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$som"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Bancos"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Bancos"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$bancos"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$bancos"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Iluminação Interna"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Iluminação Interna"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$ilumint"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$ilumint"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Tampa do Bagagito"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Tampa do Bagagito"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$tmpbag"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$tmpbag"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Retrovisor interno"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Retrovisor interno"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$retrovint"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$retrovint"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Tapetes"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Tapetes"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$tapetes"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$tapetes"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Pneus"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Pneus"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$pneus"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$pneus"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Step"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Step"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$step"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$step"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Kit Step"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Kit Step"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$kitstep"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$kitstep"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Calotas"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Calotas"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$calotas"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$calotas"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Marca bateria"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Marca bateria"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$bateria"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$bateria"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("SafeCar"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("SafeCar"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$safecar"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$safecar"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Limpeza interna"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Limpeza interna"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(27, 4, utf8_decode("$limpint"), 1, 1);
+$pdf->MultiCell(27, 4, app_utf8_to_latin1("$limpint"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(87);
-$pdf->MultiCell(55, 4, utf8_decode("Limpeza externa"), 1, 1);
+$pdf->MultiCell(55, 4, app_utf8_to_latin1("Limpeza externa"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(142);
-$pdf->MultiCell(40, 4, utf8_decode("$limpext"), 1, 1);
+$pdf->MultiCell(40, 4, app_utf8_to_latin1("$limpext"), 1, 1);
 
 $pdf->Cell(12);
-$pdf->MultiCell(48, 4, utf8_decode("Marca dos Pneus"), 1, 1);
+$pdf->MultiCell(48, 4, app_utf8_to_latin1("Marca dos Pneus"), 1, 1);
 
 $pdf->Ln(-4);
 $pdf->Cell(60);
-$pdf->MultiCell(122, 4, utf8_decode("$marcapneus"), 1, 1);
+$pdf->MultiCell(122, 4, app_utf8_to_latin1("$marcapneus"), 1, 1);
 
 $pdf->Ln(1);
 $pdf->Cell(2);
-$pdf->MultiCell(181, 3, utf8_decode("CIENTE QUE:\n    No exercício da função ao qual fui contratado, estou ciente de que necessitarei de deslocamento em via pública e que, para tanto, a empresa disponibilizará veículo próprio para esse fim. Declaro-me possuidor de Carteira Nacional de Habilitação (CNH), a qual se encontra em pleno vigor, e conhecedor do atual Código Nacional de Trânsito, estando ciente que as penalidades advindas de eventuais transgressões (Multas e/ou Avarias) são de minha responsabilidade, podendo a empresa efetuar descontos.\n    Comprometo-me neste ato a zelar pelo mesmo, e responsabilizando-me por qualquer avaria ou dano causado, inclusive a terceiro, desde que devidamente comprovada a minha responsabilidade. Obrigo-me também, na hipótese de ocorrer qualquer acidente, a providenciar o Registro de Ocorrência (R.O.) junto a delegacia e prestar o auxílio necessário e pronto atendimento no caso de possível (eis) vítima (s), eximindo a empresa de problemas jurídicos que possam ocorrer, tanto criminalmente, como civilmente. Declaro estar recebendo/devolvendo (vide tipo checklist) o veículo anteriormente identificado com documento e chave nas condições descritas.\n"), 0, 'J');
+$pdf->MultiCell(181, 3, app_utf8_to_latin1("CIENTE QUE:\n    No exercício da função ao qual fui contratado, estou ciente de que necessitarei de deslocamento em via pública e que, para tanto, a empresa disponibilizará veículo próprio para esse fim. Declaro-me possuidor de Carteira Nacional de Habilitação (CNH), a qual se encontra em pleno vigor, e conhecedor do atual Código Nacional de Trânsito, estando ciente que as penalidades advindas de eventuais transgressões (Multas e/ou Avarias) são de minha responsabilidade, podendo a empresa efetuar descontos.\n    Comprometo-me neste ato a zelar pelo mesmo, e responsabilizando-me por qualquer avaria ou dano causado, inclusive a terceiro, desde que devidamente comprovada a minha responsabilidade. Obrigo-me também, na hipótese de ocorrer qualquer acidente, a providenciar o Registro de Ocorrência (R.O.) junto a delegacia e prestar o auxílio necessário e pronto atendimento no caso de possível (eis) vítima (s), eximindo a empresa de problemas jurídicos que possam ocorrer, tanto criminalmente, como civilmente. Declaro estar recebendo/devolvendo (vide tipo checklist) o veículo anteriormente identificado com documento e chave nas condições descritas.\n"), 0, 'J');
 
 // FUNÇÃO PARA ADICIONAR IMAGEM
 function adicionarImagemSegura($pdf, $caminho, $x, $y, $largura, $altura) {
@@ -780,11 +781,14 @@ function adicionarImagemSegura($pdf, $caminho, $x, $y, $largura, $altura) {
         return false;
     }
     
-    if (!file_exists($caminho)) {
+    $remoto = strpos($caminho, 'https://files.painel-telecom.com/assinaturas/') === 0;
+    // echo $remoto;
+    // exit;
+    if (!$remoto && !file_exists($caminho)) {
         return false;
     }
     
-    if (!is_readable($caminho)) {
+    if (!$remoto && !is_readable($caminho)) {
         return false;
     }
     
@@ -835,19 +839,18 @@ $pdf->Ln($ln);
 // ASSINATURA DO VISTORIADOR
 // ============================================
 $pdf->Cell(12);
-$pdf->MultiCell(80, 5, utf8_decode("\n_________________________________________________\nAssinatura do Vistoriador \n $vistoriador"), 0, 'L', false);
+$pdf->MultiCell(80, 5, app_utf8_to_latin1("\n_________________________________________________\nAssinatura do Vistoriador \n $vistoriador"), 0, 'L', false);
 
 // Só adiciona a imagem da assinatura do vistoriador se assinadovist for igual a 1
 if ($assinadovist == 1) {
     // Tenta carregar a imagem da assinatura do vistoriador
     if (!empty($imgassinaturavist) && file_exists($imgassinaturavist) && is_readable($imgassinaturavist)) {
         adicionarImagemSegura($pdf, $imgassinaturavist, 25, $yimgvist, 25, 25);
-    } elseif (!empty($matrvistoriador)) {
+    }
+    if (!empty($matrvistoriador)) {
         // Tenta encontrar a assinatura pela matrícula
-        $caminho_ass_vist = "../../../assinaturas/docs/colass/" . $matrvistoriador . ".png";
-        if (file_exists($caminho_ass_vist) && is_readable($caminho_ass_vist)) {
-            adicionarImagemSegura($pdf, $caminho_ass_vist, 25, $yimgvist, 25, 25);
-        }
+        $caminho_ass_vist = "https://files.painel-telecom.com/assinaturas/" . $matrvistoriador . ".png";
+        adicionarImagemSegura($pdf, $caminho_ass_vist, 30, $yassvist, 50, 15);
     }
 }
 
@@ -856,19 +859,18 @@ if ($assinadovist == 1) {
 // ============================================
 $pdf->Ln(-20);
 $pdf->Cell(95);
-$pdf->MultiCell(95, 5, utf8_decode("\n_________________________________________________\nAssinatura do Condutor \n $nome"), 0, 'R', false);
+$pdf->MultiCell(95, 5, app_utf8_to_latin1("\n_________________________________________________\nAssinatura do Condutor \n $nome"), 0, 'R', false);
 
 // Só adiciona a imagem da assinatura do condutor se assinado for igual a 1
 if ($assinado == 1) {
     // Tenta carregar a imagem da assinatura do condutor
     if (!empty($imgassinaturacond) && file_exists($imgassinaturacond) && is_readable($imgassinaturacond)) {
         adicionarImagemSegura($pdf, $imgassinaturacond, 175, $yimgcond, 25, 25);
-    } elseif (!empty($matricula)) {
+    }
+    if (!empty($matricula)) {
         // Tenta encontrar a assinatura pela matrícula
-        $caminho_ass_cond = "../../../assinaturas/docs/colass/" . $matricula . ".png";
-        if (file_exists($caminho_ass_cond) && is_readable($caminho_ass_cond)) {
-            adicionarImagemSegura($pdf, $caminho_ass_cond, 175, $yimgcond, 25, 25);
-        }
+        $caminho_ass_cond = "https://files.painel-telecom.com/assinaturas/" . $matricula . ".png";
+        adicionarImagemSegura($pdf, $caminho_ass_cond, 120, $yasscond, 50, 15);
     }
 }
 
@@ -881,12 +883,12 @@ adicionarImagemSegura($pdf, $extra4, 176, 236, 32, 32);
 
 // Fechar statements
 if (isset($stmt)) {
-    mysqli_stmt_close($stmt);
+    app_stmt_close($stmt);
 }
 if (isset($stmt_fotos)) {
-    mysqli_stmt_close($stmt_fotos);
+    app_stmt_close($stmt_fotos);
 }
-mysqli_close($con);
+app_db_close($con);
 
 // Limpa buffer e gera PDF
 ob_end_clean();

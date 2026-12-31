@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../../config/bootstrap.php';
+
 //importar os itens de excel para o BD
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
@@ -6,7 +8,7 @@ date_default_timezone_set('America/Sao_Paulo');
 /*selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');
 
-include '../vendor/autoload.php';
+require_once __DIR__ . '/../../config/dependencies.php';
 
 include("../../conecta2.php");
 
@@ -35,10 +37,10 @@ if($_FILES["arquivo"]["name"] != '')
 			
 			if($row[0]<>'Placa'){ //lista de veiculos
 				$placa = $row[0];
-				$nome = utf8_decode($row[1]);
+				$nome = app_utf8_to_latin1($row[1]);
 				$matricula = $row[2];
-				$dataentrega = utf8_decode($row[3]);
-				$datadev = utf8_decode($row[4]);
+				$dataentrega = app_utf8_to_latin1($row[3]);
+				$datadev = app_utf8_to_latin1($row[4]);
 
 				$matricula =substr($matricula, 1);				
 
@@ -57,22 +59,22 @@ if($_FILES["arquivo"]["name"] != '')
 				
 				if($matricula != ''){
 					//selecionando  nome com matricula
-					$sql2 = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula='".$matricula."'; ";
-					$resultado2= mysqli_query($conexao, $sql2) or die(mysqli_error($conexao));
-					$row2=mysqli_fetch_array($resultado2, MYSQLI_BOTH);
+					$sql2 = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula='".$matricula."'; ";
+					$resultado2= app_query($conexao, $sql2) or die(app_db_error($conexao));
+					$row2=app_fetch_array($resultado2, PDO::FETCH_BOTH);
 						$nomeaniel=$row2['nome'];
 								
 
 					/*$sql3 = "SELECT matricula FROM bdfrota.tbcondutor WHERE matricula='".$matricula."'; ";
-					$resultado3= mysqli_query($conexao, $sql3) or die(mysqli_error($conexao));
+					$resultado3= app_query($conexao, $sql3) or die(app_db_error($conexao));
 
-					if(mysqli_num_rows($resultado3)<=0){*/
+					if(app_num_rows($resultado3)<=0){*/
 						$sql="INSERT INTO bdfrota.tbcondutor(nome, matricula, placaassoc, dataassoc, datadissoc)  VALUES ('$nomeaniel', '$matricula','$placa', '$dataentrega3', '$datadev3');";
-						$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+						$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 						print "$sql <hr>";
 					/*} else {
 						$sql="UPDATE bdfrota.tbcondutor SET nome='$nomeaniel', placaassoc= '$placa', dataassoc='$dataentrega3', datadissoc='$datadev3'  WHERE placaassoc = '$placa' AND matricula = '$matricula';";
-						$resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+						$resultado = app_query($conexao, $sql) or die(app_db_error($conexao));
 					
 						echo $sql."<hr>";
 					}*/				

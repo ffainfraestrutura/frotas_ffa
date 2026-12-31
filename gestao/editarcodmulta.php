@@ -7,14 +7,14 @@
   session_set_cookie_params($lifetime);
 
   // Iniciar a sessão
-  session_start();
+  require_once __DIR__ . '/../config/session.php';
   $nome1 = $_SESSION['nome'];
   $usuariof = $_SESSION['usuario'];
   $matricula1 = $_SESSION['matricula'];
   $perfil = $_SESSION['perfil'];
   $tipo=$_SESSION['tipo'];
 
-  if ($perfil == null){
+  if ($perfil === null){
     echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"../index.php\"</script>";
   } elseif ($perfil == '0' || $perfil == '1' || $perfil == '2'|| $perfil == '3'){
     echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"../index.php\"</script>";
@@ -72,9 +72,9 @@
                 
               //$sql = "SELECT * FROM bdfrota.tbfilial WHERE idtbfilial= 1;";
 
-              $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao)); //idtbacodmulta, codigomulta, descricao, infrator, valor, pontos, valorcdesc, valorsdesc, valorjuros, gravidade
+              $resultado = app_query($conexao, $sql) or die(app_db_error($conexao)); //idtbacodmulta, codigomulta, descricao, infrator, valor, pontos, valorcdesc, valorsdesc, valorjuros, gravidade
             
-              while($row = mysqli_fetch_array($resultado, MYSQLI_ASSOC)){
+              while($row = app_fetch_array($resultado, PDO::FETCH_ASSOC)){
                 $idtbacodmulta = $row['idtbacodmulta'];
                 $codigo = $row['codigomulta'];
                 $descricao = $row['descricao'];

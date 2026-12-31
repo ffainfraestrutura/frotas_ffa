@@ -6,7 +6,7 @@
     <?php
     date_default_timezone_set('America/Sao_Paulo');
     $hoje = date('Y-m-d H:i:s');
-    session_start();
+    require_once __DIR__ . '/../../config/session.php';
     $nome = $_SESSION['nome'];
     $usuariof = $_SESSION['usuario'];
     $matricula = $_SESSION['matricula'];
@@ -54,14 +54,14 @@
     $sql = "SELECT 
                 coord.valor, coord.matricula
             FROM
-                bdfrota.tbcoord coord
+                bdcorp.tbcoord coord
                     JOIN
-                bdfrota.tbsupervisor sup ON coord.idtbcoordenador = sup.idtbcoordenador
+                bdcorp.tbsupervisor sup ON coord.idtbcoordenador = sup.idtbcoordenador
                     JOIN
-                bdfrota.tbusuario u ON u.idtbsupervisor = sup.idtbsupervisor
+                bdcorp.tbusuario u ON u.idtbsupervisor = sup.idtbsupervisor
             where u.matricula =  '$matriculaf'";
-    $resultado = mysql_query($sql) or die(mysql_error());
-    $row = mysql_fetch_array($resultado);
+    $resultado = app_query($sql) or die(app_db_error());
+    $row = app_fetch_array($resultado);
     $saldosup = $row[0];
     $matsup = $row[1];
 
@@ -75,9 +75,9 @@
 
         } else {
 
-            $sql = "SELECT placa, codempresa FROM bdfrota.tbveiculo tv join bdaniel.tbfuncionario tf on tv.matcond = tf.matricula where matcond = '$matriculaf'";
-            $resultado = mysql_query($sql) or die(mysql_error());
-            $row = mysql_fetch_array($resultado);
+            $sql = "SELECT placa, codempresa FROM bdfrota.tbveiculo tv join bdcorp.tbfuncionario tf on tv.matcond = tf.matricula where matcond = '$matriculaf'";
+            $resultado = app_query($sql) or die(app_db_error());
+            $row = app_fetch_array($resultado);
             $placa = $row[0];
             $codempresa = $row[1];
 
@@ -101,21 +101,21 @@
             } else {
 
                 $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao', valorinserido = $valor where idtbpedidostec = $id";
-                $resultado = mysql_query($sql) or die(mysql_error());
+                $resultado = app_query($sql) or die(app_db_error());
 
                 $sql = "INSERT INTO bdfrota.tbcotaextraac (matricula, matsup, valor, justificativa, data, flag, dataaceite, dir, valorinserido, kmhodometro, orcsemanal, kmproj, orcsematual, kmprojatual, kmos, gps, valordescontado, sldcartao, totalextra, cota_validade, descontar, valdesc, justsup, idtbpedidostec, forahorario, foraescala) SELECT matricula, '$matsup', valor, justificativa, data, '$decisao', '$hoje', dir, valorinserido, kmhodometro, '$orcsem', '$kmprojini', '$orcsematu', '$kmproj', '$kmos', '$kmsem', '$valorainserir_desc', '$valorainserir_ant', '$totextra', '$cota_validade', 'desc', '$valdesc', '$justsup', '$idtbpedidostec', '$forahorario', '$foraescala' FROM bdfrota.tbpedidostec WHERE idtbpedidostec = $id";
                 //echo "$sql <br>";
     
-                $resultado = mysql_query($sql) or die(mysql_error());
+                $resultado = app_query($sql) or die(app_db_error());
 
                 $sql = "UPDATE bdfrota.tbsaldo SET saldo = saldo + $valor, valoraplicado = valoraplicado + $valor, totalextra = totalextra + $valor where idtbsaldo = '$idtbsaldo'";
-                $resultado = mysql_query($sql) or die(mysql_error());
+                $resultado = app_query($sql) or die(app_db_error());
 
                 $sql = "UPDATE bdfrota.tbsaldo SET kmproj = ROUND(( kmorcsem / orcsemanal ) * valoraplicado, 2) where idtbsaldo = '$idtbsaldo'";
-                $resultado = mysql_query($sql) or die(mysql_error());
+                $resultado = app_query($sql) or die(app_db_error());
 
-                $sql = "UPDATE bdfrota.tbcoord SET valor = valor - $valor where matricula = '$matsup'";
-                $resultado = mysql_query($sql) or die(mysql_error());
+                $sql = "UPDATE bdcorp.tbcoord SET valor = valor - $valor where matricula = '$matsup'";
+                $resultado = app_query($sql) or die(app_db_error());
 
                 $acao = 'Aceitou cota extra Escalonada';
                 $flag = '2';
@@ -140,7 +140,7 @@
 
     } else {
         $sql = "UPDATE bdfrota.tbpedidostec SET flag = $decisao, tipocota = '$tipocota', dataplantao = '$dataplantao' where idtbpedidostec = $id";
-        $resultado = mysql_query($sql) or die(mysql_error());
+        $resultado = app_query($sql) or die(app_db_error());
         $acao = 'Não aceitou cota extra escalonada';
         $flag = '2';
         $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, $valor_ant, $valor);

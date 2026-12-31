@@ -1,12 +1,12 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 $nome = $_SESSION['nome'];
 $matricula = trim($_SESSION['matricula']);
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null || $perfil != 2) {
+if ($perfil === null || $perfil != 2) {
     echo "<script>alert('Apenas coordenadores têm acesso'); window.location='index.php';</script>";
     exit;
 }
@@ -16,10 +16,10 @@ include 'conecta.php';
 $diaEncerramento = 5; // padrão: sexta-feira
 $horaEncerramento = 15; // padrão: 15h
 $sqlConfigEscala = "SELECT dia_encerramento, hora_encerramento FROM tbconfiguracao_escala_tecnicos ORDER BY id DESC LIMIT 1";
-$resultConfigEscala = mysqli_query($conn, $sqlConfigEscala);
+$resultConfigEscala = app_query($conn, $sqlConfigEscala);
 
-if ($resultConfigEscala && mysqli_num_rows($resultConfigEscala) > 0) {
-    $configEscala = mysqli_fetch_assoc($resultConfigEscala);
+if ($resultConfigEscala && app_num_rows($resultConfigEscala) > 0) {
+    $configEscala = app_fetch_assoc($resultConfigEscala);
     $diaTabela = (int)$configEscala['dia_encerramento'];
     $horaTabela = (int)$configEscala['hora_encerramento'];
 
@@ -40,8 +40,8 @@ $horarioEncerramentoTexto = sprintf('%02d:00', $horaEncerramento);
     COORDENADOR
 ============================== */
 $sql_coord = "SELECT c.idtbcoordenador 
-              FROM bdfrota.tbcoord c
-              INNER JOIN bdaniel.tbfuncionario f ON c.matricula = f.matricula
+              FROM bdcorp.tbcoord c
+              INNER JOIN bdcorp.tbfuncionario f ON c.matricula = f.matricula
               WHERE c.matricula = '$matricula'
               AND f.status = 'Ativo'
               AND EXISTS (
@@ -50,8 +50,8 @@ $sql_coord = "SELECT c.idtbcoordenador
                   WHERE v.matcond = c.matricula
               )";
 
-$result_coord = mysql_query($sql_coord) or die(mysql_error());
-$dados_coord = mysql_fetch_array($result_coord);
+$result_coord = app_query($sql_coord) or die(app_db_error());
+$dados_coord = app_fetch_array($result_coord);
 
 if(!$dados_coord){
     die("Coordenador não encontrado.");
@@ -70,13 +70,13 @@ $domingo = date('Y-m-d', strtotime('+6 days', $segunda));
     SUPERVISORES
 ============================== */
 $sql_sup_ids = "SELECT idtbsupervisor 
-                FROM bdfrota.tbsupervisor 
+                FROM bdcorp.tbsupervisor 
                 WHERE idtbcoordenador = $idtbcoordenadorlogado";
 
-$result_sup_ids = mysql_query($sql_sup_ids);
+$result_sup_ids = app_query($sql_sup_ids);
 $lista_ids_sups = [];
 
-while($row = mysql_fetch_array($result_sup_ids)) {
+while($row = app_fetch_array($result_sup_ids)) {
     $lista_ids_sups[] = $row[0];
 }
 
@@ -90,8 +90,8 @@ if (!empty($lista_ids_sups)) {
         TÉCNICOS
     ============================== */
     $sql_tecnicos = "SELECT DISTINCT u.matricula, f.nome, u.idtbsupervisor 
-                     FROM bdfrota.tbusuario u
-                     INNER JOIN bdaniel.tbfuncionario f ON u.matricula = f.matricula
+                     FROM bdcorp.tbusuario u
+                     INNER JOIN bdcorp.tbfuncionario f ON u.matricula = f.matricula
                      WHERE u.perfil = 0
                      AND f.status = 'Ativo'
                      AND EXISTS (
@@ -102,7 +102,7 @@ if (!empty($lista_ids_sups)) {
                      AND u.idtbsupervisor IN ($lista_ids_sups_str)
                      ORDER BY f.nome";
 
-    $result_tecnicos = mysql_query($sql_tecnicos) or die(mysql_error());
+    $result_tecnicos = app_query($sql_tecnicos) or die(app_db_error());
 
     /* ==============================
         ESCALAS DA SEMANA 
@@ -112,7 +112,7 @@ if (!empty($lista_ids_sups)) {
                     WHERE DATE(dia) IN ('$sabado','$domingo')
                     AND matricula IN (
                         SELECT u.matricula
-                        FROM bdfrota.tbusuario u
+                        FROM bdcorp.tbusuario u
                         WHERE u.idtbsupervisor IN ($lista_ids_sups_str)
                         AND EXISTS (
                             SELECT 1
@@ -121,11 +121,11 @@ if (!empty($lista_ids_sups)) {
                         )
                     )";
 
-    $result_escalas = mysql_query($sql_escalas) or die(mysql_error());
+    $result_escalas = app_query($sql_escalas) or die(app_db_error());
 
     $escalas = [];
 
-    while($row_escala = mysql_fetch_array($result_escalas)) {
+    while($row_escala = app_fetch_array($result_escalas)) {
 
         $mat = trim($row_escala['matricula']);
         $dia = $row_escala['dia']; // já vem como Y-m-d por causa do DATE()
@@ -137,7 +137,7 @@ if (!empty($lista_ids_sups)) {
     /* ==============================
         MONTA ARRAY FINAL
     ============================== */
-    while($tecnico = mysql_fetch_array($result_tecnicos)) {
+    while($tecnico = app_fetch_array($result_tecnicos)) {
 
         $matricula_tec = trim($tecnico[0]);
         $nome_tecnico  = $tecnico[1];
@@ -148,13 +148,13 @@ if (!empty($lista_ids_sups)) {
 
         if($id_supervisor) {
             $sql_sup_nome = "SELECT f.nome
-                             FROM bdfrota.tbsupervisor s
-                             INNER JOIN bdaniel.tbfuncionario f ON s.matricula = f.matricula
+                             FROM bdcorp.tbsupervisor s
+                             INNER JOIN bdcorp.tbfuncionario f ON s.matricula = f.matricula
                              WHERE s.idtbsupervisor = $id_supervisor";
 
-            $result_sup_nome = mysql_query($sql_sup_nome);
+            $result_sup_nome = app_query($sql_sup_nome);
 
-            if($row_sup = mysql_fetch_array($result_sup_nome)) {
+            if($row_sup = app_fetch_array($result_sup_nome)) {
                 $nome_supervisor = $row_sup[0];
             }
         }
@@ -536,4 +536,4 @@ function verificarHorario() {
 <!-- telas e consultas relacionadas 
  SELECT * FROM bdfrota.tbescala;
 SELECT * FROM bdfrota.tbconfiguracao_escala_tecnicos;
-https://ffa.painel-telecom.com:4242/frotas/gestao/gerenciarescalatecnicos.php  -->
+https://ffa.frotas.painel-telecom.com/gestao/gerenciarescalatecnicos.php  -->

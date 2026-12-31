@@ -1,7 +1,7 @@
 <?php
 date_default_timezone_set('America/Sao_Paulo');
 $hoje = date('Y-m-d H:i:s');
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
@@ -17,13 +17,17 @@ $justificativa = $_POST['justificativa'];
 $valor = $_POST['valor'];
 $valor = str_replace(".", "", $valor);
 $valor = str_replace(",", ".", $valor);
-$sql = "INSERT INTO bdfrota.tbpedidossupcota (matricula, valor, justificativa, data) values ('$matriculaf', '$valor', '$justificativa', '$hoje')";
-$resultado = mysql_query($sql) or die(mysql_error());
+$resultado = app_query_create_quota_request($conexao, 'supervisor', [
+    'matricula' => $matriculaf,
+    'valor' => $valor,
+    'justificativa' => $justificativa,
+    'data' => $hoje,
+]);
 
 
 $acao = 'Pediu cota extra';
 $flag = '2';
 $logresult = enviarlog($hoje, $acao, $flag, $matriculaf, $matricula, '', $valor);
-echo "<script language='javascript' type='text/javascript'>alert('Pedido realizado com sucesso');window.location=\"../pedircotaextra.php\"</script>";
+echo "<script language='javascript' type='text/javascript'>alert('Pedido realizado com sucesso');window.location=\"../solicitarcotaextra.php\"</script>";
 
 ?>

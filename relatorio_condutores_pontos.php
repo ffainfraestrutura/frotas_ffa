@@ -3,14 +3,14 @@ ini_set("display_errors", 1);
 error_reporting(E_ALL);
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script>alert('Você deve logar para ter acesso');window.location='index.php'</script>";
     exit;
 } elseif ($perfil == '0') {

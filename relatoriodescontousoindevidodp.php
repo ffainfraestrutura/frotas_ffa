@@ -1,13 +1,13 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
 $tipo = $_SESSION['tipo'];
-if ($perfil == null) {
+if ($perfil === null) {
     echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0') {
     echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -108,8 +108,8 @@ header("Content-type: text/html; charset=utf-8");
                                 <option value="">Selecione a Situacao</option>
                                 <?php
                                 $sql = "select distinct(situacao) from bdfrota.tbdescontousoindevido";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
+                                $resultado = app_query($sql) or die(app_db_error());
+                                while ($row = app_fetch_array($resultado)) {
                                     $selected = $row[0] == $situacao ? "selected" : "";
                                     print "
                                     <option
@@ -171,13 +171,13 @@ header("Content-type: text/html; charset=utf-8");
                                 <?php
                                 if ($diai != "") {
                                     $sql = "SELECT td.*, tc.tipocombustivel, tc.consumo_litro FROM bdfrota.tbdescontousoindevido td join bdfrota.tbveiculo tv on td.placa = tv.placa join bdfrota.tbconsumocombustivel tc on tv.tipovel = tc.idtbconsumocombustivel WHERE data_ocorrencia >= '$diai' AND data_ocorrencia <= '$diaf' and td.situacao = '$situacao'";
-                                    $resultado = mysql_query($sql) or die(mysql_error());
-                                    while ($row = mysql_fetch_array($resultado)) {
+                                    $resultado = app_query($sql) or die(app_db_error());
+                                    while ($row = app_fetch_array($resultado)) {
                                         $consumoLitro = $row["consumo_litro"];
                                         $tipoCombustivel = $row["tipocombustivel"];
-                                        $sql = "select nome from bdaniel.tbfuncionario where matricula = '" . $row['matricula'] . "'";
-                                        $funcionario = mysql_query($sql) or die(mysql_error());
-                                        $funcionario = mysql_fetch_assoc($funcionario);
+                                        $sql = "select nome from bdcorp.tbfuncionario where matricula = '" . $row['matricula'] . "'";
+                                        $funcionario = app_query($sql) or die(app_db_error());
+                                        $funcionario = app_fetch_assoc($funcionario);
                                         $situacao = $row['situacao'];
                                         $custoTotal = $row['valor_desconto'];
                                         echo "<tr >

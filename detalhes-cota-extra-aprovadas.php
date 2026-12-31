@@ -1,538 +1,814 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-if ($perfil == null) {
-    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil == '0') {
-    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+require_once __DIR__ . '/config/session.php';
+
+$nomeUsuario = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = trim((string)($_SESSION['matricula'] ?? ''));
+$perfil = $_SESSION['perfil'] ?? null;
+
+if ($perfil === null || (string)$perfil === '') {
+  echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
+  exit;
 }
+
+if ((string)$perfil === '0') {
+  echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+  exit;
+}
+
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
-$_SESSION['nome'] = $nome;
+$_SESSION['nome'] = $nomeUsuario;
 $_SESSION['usuario'] = $usuariof;
-
-$diaf = $_POST["diaf"] ?? '';
-$diai = $_POST["diai"] ?? '';
-$matsup = $_POST["matsupf"] ?? '';
-$coordenador_id = $_POST["coordenador"] ?? '';
-$gerente_id = $_POST["gerente"] ?? '';
-
 
 include "conecta.php";
 include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
 
-// Busca nome do coordenador selecionado
+function normalizarTextoCotasAprovadas($valor)
+{
+  if ($valor === null) {
+    return '';
+  }
+
+  $texto = function_exists('')
+    ? ((string)$valor)
+    : (string)$valor;
+
+  if (function_exists('mb_detect_encoding') && function_exists('mb_convert_encoding')) {
+    if (!mb_detect_encoding($texto, 'UTF-8', true)) {
+      $texto = mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1,Windows-1252,UTF-8');
+    }
+  }
+
+  return $texto;
+}
+
+function escapeSqlCotasAprovadas($conn, $valor)
+{
+  $str = (string)$valor;
+  if (function_exists('app_escape_string')) {
+    return app_escape_string($conn, $str);
+  }
+  return addslashes($str);
+}
+
+function validarDataCotasAprovadas($dataStr)
+{
+  $limpa = trim((string)$dataStr);
+  if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $limpa)) {
+    return '';
+  }
+  $dt = DateTime::createFromFormat('Y-m-d', $limpa);
+  if (!$dt || $dt->format('Y-m-d') !== $limpa) {
+    return '';
+  }
+  return $dt->format('Y-m-d');
+}
+
+function formatarDataHoraBrCotas($dtStr)
+{
+  $limpa = trim((string)$dtStr);
+  if ($limpa === '') {
+    return '-';
+  }
+  try {
+    $dt = new DateTime($limpa);
+    return $dt->format('d/m/Y H:i:s');
+  } catch (Throwable $e) {
+    return $limpa;
+  }
+}
+
+$diaf = isset($_POST['diaf']) ? trim((string)$_POST['diaf']) : '';
+$diai = isset($_POST['diai']) ? trim((string)$_POST['diai']) : '';
+$matsup = isset($_POST['matsupf']) ? trim((string)$_POST['matsupf']) : 'ss';
+$coordenador_id = isset($_POST['coordenador']) ? trim((string)$_POST['coordenador']) : '';
+$gerente_id = isset($_POST['gerente']) ? trim((string)$_POST['gerente']) : '';
+
+$dataIniValida = validarDataCotasAprovadas($diai);
+$dataFimValida = validarDataCotasAprovadas($diaf);
+$filtroAtivo = ($dataIniValida !== '' && $dataFimValida !== '');
+
 $coordenador_nome = '';
 $coordenador_matricula = '';
-if (!empty($coordenador_id) && trim($coordenador_id) != '') {
-    $sql_coord = "SELECT b.nome, a.matricula FROM bdfrota.tbcoord a 
-                  INNER JOIN bdaniel.tbfuncionario b ON a.matricula = b.matricula 
-                  WHERE a.idtbcoordenador = '$coordenador_id' AND UPPER(TRIM(b.status)) = 'ATIVO'";
-    $resultado_coord = mysql_query($sql_coord);
-    if ($row_coord = mysql_fetch_array($resultado_coord)) {
-        $coordenador_nome = $row_coord[0];
-        $coordenador_matricula = $row_coord[1];
-    }
+if ($coordenador_id !== '') {
+  $coordIdEsc = escapeSqlCotasAprovadas($conn ?? null, $coordenador_id);
+  $sql_coord = "SELECT b.nome, a.matricula
+                  FROM bdcorp.tbcoord a
+                  INNER JOIN bdcorp.tbfuncionario b ON a.matricula = b.matricula
+                  WHERE a.idtbcoordenador = '$coordIdEsc'
+                    AND UPPER(TRIM(b.status)) = 'ATIVO'
+                  LIMIT 1";
+  $resultado_coord = app_query($sql_coord);
+  if ($resultado_coord && ($row_coord = app_fetch_array($resultado_coord))) {
+    $coordenador_nome = trim(normalizarTextoCotasAprovadas($row_coord['nome'] ?? ($row_coord[0] ?? '')));
+    $coordenador_matricula = trim((string)($row_coord['matricula'] ?? ($row_coord[1] ?? '')));
+  }
 }
 
-// Busca nome do supervisor selecionado
 $supervisor_nome = '';
-if (!empty($matsup) && $matsup != 'ss') {
-    $sql_sup = "SELECT nome FROM bdaniel.tbfuncionario WHERE matricula = '$matsup' AND UPPER(TRIM(status)) = 'ATIVO'";
-    $resultado_sup = mysql_query($sql_sup);
-    if ($row_sup = mysql_fetch_array($resultado_sup)) {
-        $supervisor_nome = $row_sup[0];
-    }
+if ($matsup !== '' && $matsup !== 'ss') {
+  $supMatEsc = escapeSqlCotasAprovadas($conn ?? null, $matsup);
+  $sql_sup = "SELECT nome
+                FROM bdcorp.tbfuncionario
+                WHERE matricula = '$supMatEsc'
+                  AND UPPER(TRIM(status)) = 'ATIVO'
+                LIMIT 1";
+  $resultado_sup = app_query($sql_sup);
+  if ($resultado_sup && ($row_sup = app_fetch_array($resultado_sup))) {
+    $supervisor_nome = trim(normalizarTextoCotasAprovadas($row_sup['nome'] ?? ($row_sup[0] ?? '')));
+  }
 }
 
-// Busca nome do gerente selecionado
 $gerente_nome = '';
 $gerente_matricula = '';
-if (!empty($gerente_id) && trim($gerente_id) != '') {
-    $sql_ger = "SELECT b.nome, a.matricula FROM bdfrota.tbgerente a
-                INNER JOIN bdaniel.tbfuncionario b ON a.matricula = b.matricula
-                WHERE a.idtbgerente = '$gerente_id' AND UPPER(TRIM(b.status)) = 'ATIVO'";
-    $resultado_ger = mysql_query($sql_ger);
-    if ($row_ger = mysql_fetch_array($resultado_ger)) {
-        $gerente_nome = $row_ger[0];
-        $gerente_matricula = $row_ger[1];
+if ($gerente_id !== '') {
+  $gerIdEsc = escapeSqlCotasAprovadas($conn ?? null, $gerente_id);
+  $sql_ger = "SELECT b.nome, a.matricula
+                FROM bdcorp.tbgerente a
+                INNER JOIN bdcorp.tbfuncionario b ON a.matricula = b.matricula
+                WHERE a.idtbgerente = '$gerIdEsc'
+                  AND UPPER(TRIM(b.status)) = 'ATIVO'
+                LIMIT 1";
+  $resultado_ger = app_query($sql_ger);
+  if ($resultado_ger && ($row_ger = app_fetch_array($resultado_ger))) {
+    $gerente_nome = trim(normalizarTextoCotasAprovadas($row_ger['nome'] ?? ($row_ger[0] ?? '')));
+    $gerente_matricula = trim((string)($row_ger['matricula'] ?? ($row_ger[1] ?? '')));
+  }
+}
+
+$gerentesOpcoes = [];
+$sql_gerente = "SELECT DISTINCT a.idtbgerente, a.matricula, b.nome
+                FROM bdcorp.tbgerente a
+                JOIN bdcorp.tbfuncionario b ON a.matricula = b.matricula
+                ORDER BY b.nome";
+$resultado_gerente = app_query($sql_gerente) or die(app_db_error());
+while ($row_gerente = app_fetch_array($resultado_gerente)) {
+  if (!is_array($row_gerente)) {
+    continue;
+  }
+  $idger = trim((string)($row_gerente['idtbgerente'] ?? ($row_gerente[0] ?? '')));
+  $matger = trim((string)($row_gerente['matricula'] ?? ($row_gerente[1] ?? '')));
+  $nomeger = trim(normalizarTextoCotasAprovadas($row_gerente['nome'] ?? ($row_gerente[2] ?? '')));
+  if ($idger !== '') {
+    $gerentesOpcoes[] = [
+      'id'        => $idger,
+      'matricula' => $matger,
+      'nome'      => $nomeger !== '' ? $nomeger : $matger,
+    ];
+  }
+}
+
+$coordenadoresOpcoes = [];
+$sql_coord_list = "SELECT DISTINCT a.idtbcoordenador, a.matricula, b.nome
+                   FROM bdcorp.tbcoord a
+                   JOIN bdcorp.tbfuncionario b ON a.matricula = b.matricula
+                   ORDER BY b.nome";
+$resultado_coord_list = app_query($sql_coord_list) or die(app_db_error());
+while ($row_c = app_fetch_array($resultado_coord_list)) {
+  if (!is_array($row_c)) {
+    continue;
+  }
+  $idcrd = trim((string)($row_c['idtbcoordenador'] ?? ($row_c[0] ?? '')));
+  $matcrd = trim((string)($row_c['matricula'] ?? ($row_c[1] ?? '')));
+  $nomecrd = trim(normalizarTextoCotasAprovadas($row_c['nome'] ?? ($row_c[2] ?? '')));
+  if ($idcrd !== '') {
+    $coordenadoresOpcoes[] = [
+      'id'        => $idcrd,
+      'matricula' => $matcrd,
+      'nome'      => $nomecrd !== '' ? $nomecrd : $matcrd,
+    ];
+  }
+}
+
+$supervisoresOpcoes = [];
+$sql2 = "SELECT DISTINCT a.matricula, c.idtbcoordenador, b.nome
+         FROM bdcorp.tbsupervisor a
+         JOIN bdcorp.tbfuncionario b ON a.matricula = b.matricula
+         JOIN bdcorp.tbcoord c ON a.idtbcoordenador = c.idtbcoordenador
+         ORDER BY b.nome";
+$resultado2 = app_query($sql2) or die(app_db_error());
+while ($row2 = app_fetch_array($resultado2)) {
+  if (!is_array($row2)) {
+    continue;
+  }
+  $matsupItem = trim((string)($row2['matricula'] ?? ($row2[0] ?? '')));
+  $nomesupItem = trim(normalizarTextoCotasAprovadas($row2['nome'] ?? ($row2[2] ?? '')));
+  if ($matsupItem !== '') {
+    $supervisoresOpcoes[] = [
+      'matricula' => $matsupItem,
+      'nome'      => $nomesupItem !== '' ? $nomesupItem : $matsupItem,
+    ];
+  }
+}
+
+$registrosCotas = [];
+if ($filtroAtivo) {
+  $diaiEsc = escapeSqlCotasAprovadas($conn ?? null, $dataIniValida);
+  $diafEsc = escapeSqlCotasAprovadas($conn ?? null, $dataFimValida);
+
+  $whereFiltro = "WHERE dataaceite > '$diaiEsc 00:00:00' AND dataaceite < '$diafEsc 23:39:59'";
+  if ($coordenador_matricula !== '') {
+    $coordMatEsc = escapeSqlCotasAprovadas($conn ?? null, $coordenador_matricula);
+    $whereFiltro .= " AND matsup = '$coordMatEsc'";
+  } elseif ($gerente_matricula !== '') {
+    $gerMatEsc = escapeSqlCotasAprovadas($conn ?? null, $gerente_matricula);
+    $whereFiltro .= " AND matsup = '$gerMatEsc'";
+  } elseif ($matsup !== '' && $matsup !== 'ss') {
+    $supFiltroEsc = escapeSqlCotasAprovadas($conn ?? null, $matsup);
+    $whereFiltro .= " AND matsup = '$supFiltroEsc'";
+  }
+
+  $sql = "SELECT
+              matricula,
+              orcsemanal,
+              ROUND(kmproj, 0) AS kmproj_r,
+              ROUND(kmos, 0) AS kmos_r,
+              gps,
+              sldcartao,
+              totalextra,
+              data,
+              justificativa,
+              valor,
+              valorinserido,
+              dataaceite,
+              tipo_cota,
+              matsup
+            FROM bdfrota.tbcotaextraac
+            $whereFiltro
+            ORDER BY data";
+
+  $resultado = app_query($sql) or die(app_db_error());
+  while ($row = app_fetch_array($resultado)) {
+    if (!is_array($row)) {
+      continue;
     }
+
+    $mattec = trim((string)($row['matricula'] ?? ($row[0] ?? '')));
+    $orcsemanal = trim((string)($row['orcsemanal'] ?? ($row[1] ?? '0')));
+    $kmos = trim((string)($row['kmos_r'] ?? ($row[3] ?? '0')));
+    $gps = trim((string)($row['gps'] ?? ($row[4] ?? '0')));
+    $sldcartao = trim((string)($row['sldcartao'] ?? ($row[5] ?? '0')));
+    $dataRaw = trim((string)($row['data'] ?? ($row[7] ?? '')));
+    $justificativa = trim(normalizarTextoCotasAprovadas($row['justificativa'] ?? ($row[8] ?? '')));
+    $valor = trim((string)($row['valor'] ?? ($row[9] ?? '0')));
+    $valorinserido = trim((string)($row['valorinserido'] ?? ($row[10] ?? '0')));
+    $dataaceiteRaw = trim((string)($row['dataaceite'] ?? ($row[11] ?? '')));
+    $tipoCotaRaw = (string)($row['tipo_cota'] ?? ($row[12] ?? ''));
+    $matsup_aprovador = trim((string)($row['matsup'] ?? ($row[13] ?? '')));
+
+    $tipo_cota_desc = ($tipoCotaRaw === '1') ? 'Emergencial' : 'Extra';
+    $datav = formatarDataHoraBrCotas($dataRaw);
+    $dataaceitev = formatarDataHoraBrCotas($dataaceiteRaw);
+
+    $dataLimpaSql = '';
+    if ($dataRaw !== '') {
+      try {
+        $dtReg = new DateTime($dataRaw);
+        $dataLimpaSql = $dtReg->format('Y-m-d');
+      } catch (Throwable $e) {
+        $dataLimpaSql = $dataFimValida;
+      }
+    } else {
+      $dataLimpaSql = $dataFimValida;
+    }
+    $dataRegEsc = escapeSqlCotasAprovadas($conn ?? null, $dataLimpaSql);
+    $mattecEsc = escapeSqlCotasAprovadas($conn ?? null, $mattec);
+
+    $placa = '-';
+    if ($mattec !== '') {
+      $sql2 = "SELECT placa FROM bdfrota.tbveiculo WHERE matcond = '$mattecEsc' LIMIT 1";
+      $resultado2 = app_query($sql2) or die(app_db_error());
+      $row2 = app_fetch_array($resultado2);
+      if (is_array($row2)) {
+        $pVal = trim(normalizarTextoCotasAprovadas($row2['placa'] ?? ($row2[0] ?? '')));
+        if ($pVal !== '') {
+          $placa = $pVal;
+        }
+      }
+    }
+
+    $kmproj = trim((string)($row['kmproj_r'] ?? ($row[2] ?? '0')));
+    if ($mattec !== '') {
+      $sql_kmproj = "SELECT kmorcsem, matricula
+                           FROM bdfrota.tbsaldo
+                           WHERE matricula = '$mattecEsc'
+                           ORDER BY idtbsaldo DESC
+                           LIMIT 1";
+      $resultado_kmproj = app_query($sql_kmproj) or die(app_db_error());
+      $row_kmproj = app_fetch_array($resultado_kmproj);
+      if (is_array($row_kmproj)) {
+        $kmSaldo = trim((string)($row_kmproj['kmorcsem'] ?? ($row_kmproj[0] ?? '')));
+        if ($kmSaldo !== '') {
+          $kmproj = $kmSaldo;
+        }
+      }
+    }
+
+    $nometec = '';
+    $ccusto = '';
+    if ($mattec !== '') {
+      $sql3 = "SELECT nome, ccusto FROM bdcorp.tbfuncionario WHERE matricula = '$mattecEsc' LIMIT 1";
+      $resultado3 = app_query($sql3) or die(app_db_error());
+      $row3 = app_fetch_array($resultado3);
+      if (is_array($row3)) {
+        $nometec = trim(normalizarTextoCotasAprovadas($row3['nome'] ?? ($row3[0] ?? '')));
+        $ccusto = trim(normalizarTextoCotasAprovadas($row3['ccusto'] ?? ($row3[1] ?? '')));
+      }
+    }
+
+    $nome_aprovador = '';
+    if ($matsup_aprovador !== '') {
+      $aprovEsc = escapeSqlCotasAprovadas($conn ?? null, $matsup_aprovador);
+      $sql_aprovador = "SELECT nome FROM bdcorp.tbfuncionario WHERE matricula = '$aprovEsc' LIMIT 1";
+      $resultado_aprovador = app_query($sql_aprovador) or die(app_db_error());
+      $row_aprovador = app_fetch_array($resultado_aprovador);
+      if (is_array($row_aprovador)) {
+        $nome_aprovador = trim(normalizarTextoCotasAprovadas($row_aprovador['nome'] ?? ($row_aprovador[0] ?? '')));
+      }
+    }
+
+    $remanejpositivo = 0.0;
+    $remanejnegativo = 0.0;
+    if ($mattec !== '') {
+      $sql4 = "SELECT SUM(valor) AS total_pos
+                     FROM bdfrota.tbremanejamento
+                     WHERE matricula = '$mattecEsc'
+                       AND data_e_hora BETWEEN '$diaiEsc 00:00:00' AND '$dataRegEsc 23:59:59'
+                       AND tipo = 1";
+      $resultado4 = app_query($sql4) or die(app_db_error());
+      $row4 = app_fetch_array($resultado4);
+      if (is_array($row4)) {
+        $vPos = $row4['total_pos'] ?? ($row4[0] ?? 0);
+        $remanejpositivo = is_numeric($vPos) ? (float)$vPos : 0.0;
+      }
+
+      $sql5 = "SELECT SUM(valor) AS total_neg
+                     FROM bdfrota.tbremanejamento
+                     WHERE matricula = '$mattecEsc'
+                       AND data_e_hora BETWEEN '$diaiEsc 00:00:00' AND '$dataRegEsc 23:59:59'
+                       AND tipo = 0";
+      $resultado5 = app_query($sql5) or die(app_db_error());
+      $row5 = app_fetch_array($resultado5);
+      if (is_array($row5)) {
+        $vNeg = $row5['total_neg'] ?? ($row5[0] ?? 0);
+        $remanejnegativo = is_numeric($vNeg) ? (float)$vNeg : 0.0;
+      }
+    }
+
+    $sldremanej = $remanejpositivo - $remanejnegativo;
+    $aprovadoPorTexto = $nome_aprovador !== '' ? ($matsup_aprovador . ' - ' . $nome_aprovador) : $matsup_aprovador;
+
+    $registrosCotas[] = [
+      'mattec'        => $mattec,
+      'nometec'       => $nometec,
+      'ccusto'        => $ccusto,
+      'placa'         => $placa,
+      'orcsemanal'    => $orcsemanal,
+      'kmproj'        => $kmproj,
+      'kmos'          => $kmos,
+      'gps'           => $gps,
+      'sldcartao'     => $sldcartao,
+      'sldremanej'    => (string)$sldremanej,
+      'datav'         => $datav,
+      'justificativa' => $justificativa,
+      'valor'         => $valor,
+      'valorinserido' => $valorinserido,
+      'dataaceitev'   => $dataaceitev,
+      'tipo_cota'     => $tipo_cota_desc,
+      'aprovado_por'  => $aprovadoPorTexto,
+    ];
+  }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="pt-br">
 
 <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="description" content="FFA" />
-    <meta name="author" content="FFA" />
-    <link rel="icon" type="image/png" href="src/images/favicon.png" />
-    <title>Portal FFA</title>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Relatório Cotas Extra Aprovadas" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
+  <title>Relatório Cotas Extra Aprovadas | Portal FFA</title>
 
-    <link href="src/css/styles.css" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
 
-    <!-- jQuery PRIMEIRO -->
-    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
-    
-    <!-- Select2 para autocomplete (DEPOIS do jQuery) -->
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    
-    <!--datatable (DEPOIS do Select2) -->
-    <script src="https://cdn.datatables.net/2.0.3/js/dataTables.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.0.1/js/dataTables.buttons.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.dataTables.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.html5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.print.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.0.3/css/dataTables.dataTables.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.0.1/css/buttons.dataTables.css">
-    
-    <style>
-        /* Estilo personalizado para Select2 */
-        .select2-container--default .select2-selection--single {
-            height: 38px;
-            border: 1px solid #ced4da;
-            border-radius: 0.25rem;
-        }
-        .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 36px;
-            padding-left: 12px;
-        }
-        .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 36px;
-        }
-        .select2-container {
-            width: 100% !important;
-        }
-        .alert-info {
-            background-color: #e7f3ff;
-            border-color: #b3d9ff;
-            color: #004085;
-        }
-    </style>
+  <script src="https://cdn.datatables.net/2.0.3/js/dataTables.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/dataTables.buttons.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.dataTables.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.html5.min.js"></script>
+  <script src="https://cdn.datatables.net/buttons/3.0.1/js/buttons.print.min.js"></script>
 
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.0.3/css/dataTables.dataTables.css" />
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.0.1/css/buttons.dataTables.css" />
+
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row>[class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
+
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+    }
+
+    .mobile-touch-input {
+      min-height: 44px;
+      font-size: 0.92rem;
+    }
+
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .select2-container {
+      width: 100% !important;
+    }
+
+    .select2-container--default .select2-selection--single {
+      height: 44px;
+      border: 1px solid #ced4da;
+      border-radius: 0.375rem;
+      display: flex;
+      align-items: center;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 42px;
+      padding-left: 12px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 42px;
+    }
+
+    .table-cotas {
+      font-size: 0.78rem;
+    }
+
+    .table-cotas th,
+    .table-cotas td {
+      vertical-align: middle;
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+
+      .mobile-touch-btn {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
 
-<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
-    <!--nav-->
-    <?php include "menu.php"; ?>
+<body class="sb-nav-fixed vsc-initialized">
+  <?php include "menu.php"; ?>
 
-    <div id="layoutSidenav_content">
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
 
-        <main>
-            <div class="container-fluid px-4">
-                <h1 class="h1 mt-2"> Relatório Cotas Extra Aprovadas </h1>
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-check-double me-2"></i>Relatório Cotas Extra Aprovadas
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Consulta de cotas extras e emergenciais aprovadas por período e liderança
+              </p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <a href="./dashboard.php" class="btn btn-outline-light mobile-touch-btn px-3">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Voltar para Dashboard</span>
+              </a>
+            </div>
+          </div>
 
-                <div class="alert alert-info mt-3" role="alert">
-                    Selecione o período e as aprovações realizadas por um gerente, ou por um coordenador, ou por um supervisor ou deixe em todos.
+          <!-- Card Filtros -->
+          <div class="card card-custom mb-3 mb-md-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 fw-semibold text-dark">
+              <i class="fas fa-filter me-2 text-primary"></i>Filtros de Consulta
+            </div>
+            <div class="card-body p-3 p-md-4">
+              <div class="alert alert-info mb-3" role="alert">
+                <i class="fas fa-info-circle me-1"></i>
+                Selecione o período e as aprovações realizadas por um gerente, por um coordenador, por um supervisor ou deixe em todos.
+              </div>
+
+              <form action="./detalhes-cota-extra-aprovadas.php" method="post" class="row g-3 align-items-end">
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label for="selectgerente" class="form-label">Gerente</label>
+                  <select class="select2 form-select mobile-touch-input" name="gerente" id="selectgerente">
+                    <option value="">Todos os gerentes</option>
+                    <?php foreach ($gerentesOpcoes as $gerOpt): ?>
+                      <?php $selGer = ($gerente_id !== '' && $gerente_id === $gerOpt['id']) ? 'selected' : ''; ?>
+                      <option value="<?= htmlspecialchars($gerOpt['id'], ENT_QUOTES, 'UTF-8') ?>" <?= $selGer ?>>
+                        <?= htmlspecialchars($gerOpt['nome'] . ' (' . $gerOpt['matricula'] . ')', ENT_QUOTES, 'UTF-8') ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
                 </div>
 
-                <form action="./detalhes-cota-extra-aprovadas.php" method="post">
-                    <div class="row g-3 align-items-end">
-                        <!-- Gerente -->
-                        <div class="col">
-                            <label class="form-label"><b>Gerente:</b></label>
-                            <select class="select2 form-select" name="gerente" id="selectgerente" style="width: 100%;">
-                                <option value="">Todos os gerentes</option>
-                                <?php
-                                $sql_gerente = "SELECT DISTINCT (a.idtbgerente), a.matricula, b.nome FROM bdfrota.tbgerente a, bdaniel.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
-                                $resultado_gerente = mysql_query($sql_gerente) or die(mysql_error());
-                                while ($row_gerente = mysql_fetch_array($resultado_gerente)) {
-                                    $idgerente = $row_gerente[0];
-                                    $matgerente = $row_gerente[1];
-                                    $nomegerente = $row_gerente[2];
-                                    $selected = ($gerente_id == $idgerente) ? ' selected' : '';
-                                    print "<option value='$idgerente'$selected>$nomegerente ($matgerente)</option>";
-                                }
-                                ?>
-                            </select>
-                        </div>
-
-                        <!-- Coordenador -->
-                        <div class="col">
-                            <label class="form-label"><b>Coordenador:</b></label>
-                            <select class="select2 form-select" name="coordenador" id="selectcoordenador" style="width: 100%;">
-                                <option value="">Todos os coordenadores</option>
-                                <?php
-                                $i = 0;
-                                $sql = "SELECT DISTINCT (a.idtbcoordenador), a.matricula, b.nome FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
-                                $resultado = mysql_query($sql) or die(mysql_error());
-                                while ($row = mysql_fetch_array($resultado)) {
-                                    $idcoord = $row[0];
-                                    $matcoord = $row[1];
-                                    $nomecoord = $row[2];
-                                    $selected = ($coordenador_id == $idcoord) ? ' selected' : '';
-                                    $addmatriz = array($idcoord => $i);
-                                    foreach ($addmatriz as $key => $value) {
-                                        $idselect[$key] = $value;
-                                    }
-                                    $i++;
-                                    print "<option value='$idcoord'$selected>$nomecoord ($matcoord)</option>";
-                                }
-                                ?>
-                            </select>
-                        </div>
-
-                        <!-- Supervisor -->
-                        <div class="col">
-                            <label class="form-label"><b>Supervisor:</b></label>
-                            <select class="select2 form-select" name="matsupf" id="selectsupervisor" style="width: 100%;">
-                                <option value="ss">Todos os supervisores</option>
-                                <?php
-                                $i = 0;
-                                $idselect;
-                                $sql2 = "SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador ORDER BY b.nome;";
-                                $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                while ($row2 = mysql_fetch_array($resultado2)) {
-                                    $matsupf = $row2[0];
-                                    $idcoord = $row2[1];
-                                    $nomesup = $row2[2];
-                                    $selected = ($matsup == $matsupf) ? ' selected' : '';
-                                    $addmatriz = array($matsup => $i);
-                                    foreach ($addmatriz as $key => $value) {
-                                        $idselect[$key] = $value;
-                                    }
-                                    $i++;
-                                    print "<option value='$matsupf'$selected>$nomesup ($matsupf)</option>";
-                                }
-                                ?>
-                            </select>
-                        </div>
-
-                        <!-- Data Início -->
-                        <div class="col">
-                            <label class="form-label"><b>Início:</b></label>
-                            <input min="2023-03-17" type="date" class="form-control" name="diai" value="<?php echo $diai; ?>">
-                        </div>
-
-                        <!-- Data Fim -->
-                        <div class="col">
-                            <label class="form-label"><b>Fim:</b></label>
-                            <input min="2023-03-17" type="date" class="form-control" name="diaf" value="<?php echo $diaf; ?>">
-                        </div>
-
-                        <!-- Botão Filtrar -->
-                        <div class="col-auto">
-                            <label class="form-label d-block">&nbsp;</label>
-                            <button type="submit" class="btn btn-success px-5">Filtrar</button>
-                        </div>
-                    </div>
-                </form>
-
-
-
-                <div class="mt-4">
-                    <?php if ($diaf <> '' && $diai <> '') { ?>
-                        <div class="alert alert-info" role="alert">
-                            <h5 class="mb-3"><i class="fas fa-filter"></i> <b>Filtros Aplicados:</b></h5>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Período:</strong> 
-                                        <?php
-                                        $dataf = explode("-", $diaf);
-                                        $datat = $dataf[2] . "/" . $dataf[1] . "/" . $dataf[0];
-                                        $datai = explode("-", $diai);
-                                        $datati = $datai[2] . "/" . $datai[1] . "/" . $datai[0];
-                                        echo "$datati até $datat";
-                                        ?>
-                                    </p>
-                                </div>
-                                <?php if (!empty($gerente_nome)) { ?>
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Gerente:</strong> <?php echo $gerente_nome; ?></p>
-                                </div>
-                                <?php } ?>
-                                <?php if (!empty($coordenador_nome)) { ?>
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Coordenador:</strong> <?php echo $coordenador_nome; ?></p>
-                                </div>
-                                <?php } ?>
-                                <?php if (!empty($supervisor_nome) && $matsup != 'ss') { ?>
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Supervisor:</strong> <?php echo $supervisor_nome; ?></p>
-                                </div>
-                                <?php } ?>
-                            </div>
-                        </div>
-                    <?php } ?>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label for="selectcoordenador" class="form-label">Coordenador</label>
+                  <select class="select2 form-select mobile-touch-input" name="coordenador" id="selectcoordenador">
+                    <option value="">Todos os coordenadores</option>
+                    <?php foreach ($coordenadoresOpcoes as $coordOpt): ?>
+                      <?php $selCoord = ($coordenador_id !== '' && $coordenador_id === $coordOpt['id']) ? 'selected' : ''; ?>
+                      <option value="<?= htmlspecialchars($coordOpt['id'], ENT_QUOTES, 'UTF-8') ?>" <?= $selCoord ?>>
+                        <?= htmlspecialchars($coordOpt['nome'] . ' (' . $coordOpt['matricula'] . ')', ENT_QUOTES, 'UTF-8') ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
                 </div>
 
-                <div class="card mt-4 mb-4">
-                    <div class="card-header">
-                        <a href="./dashboard.php" class="btn btn-secondary">
-                            <i class="fa-solid fa-arrow-left"></i>
-                            Voltar para Dashboard
-                        </a href="./dashboard.php">
-                    </div>
-                    <div class="card-body">
-                        <!--tabela para entrada de dados-->
-                        <table id='datatablesSimple' class='table table-bordered'>
-                            <thead>
-                                <tr style='font-size:12px;'>
-                                    <th>Matricula</th>
-                                    <th>Nome</th>
-                                    <th>C. Custo</th>
-                                    <th>Placa</th>
-                                    <th>Orc. Semanal</th>
-                                    <th>KM Proj.</th>
-                                    <th>KM OS</th>
-                                    <th>KM GPS</th>
-                                    <th>Sld. Cartão</th>
-                                    <th>Remanejado</th>
-                                    <th>Data e Hora</th>
-                                    <th>Justificativa</th>
-                                    <th>Valor Pedido</th>
-                                    <th>Valor Inserido</th>
-                                    <th>Data Aceito</th>
-                                    <th>Tipo Cota</th>
-                                    <th>Aprovado Por</th>
-                                    <th> </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php
-                                if ($diaf == '' or $diai == '') {
-
-                                    print "
-                                    <tr>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>                            
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td>Sem Dados</td>
-                                        <td> </td>
-                                    
-                                    </tr>";
-                                } else {
-                                    $whereFiltro = "where dataaceite > '$diai 00:00:00' and dataaceite < '$diaf 23:39:59'";
-
-                                    if (!empty($coordenador_matricula)) {
-                                        $whereFiltro .= " and matsup = '$coordenador_matricula'";
-                                        } elseif (!empty($gerente_matricula)) {
-                                        $whereFiltro .= " and matsup = '$gerente_matricula'";
-                                        } elseif ($matsup != 'ss') {
-                                            $whereFiltro .= " and matsup = '$matsup'";
-                                    }
-
-                                    $sql = "SELECT matricula, orcsemanal, ROUND(kmproj,0), ROUND(kmos,0), gps, sldcartao, totalextra, data, justificativa, valor, valorinserido, dataaceite, tipo_cota, matsup FROM bdfrota.tbcotaextraac $whereFiltro order by data";
-
-                                    //echo $sql;
-                                
-                                    $resultado = mysql_query($sql) or die(mysql_error());
-
-                                    while ($row = mysql_fetch_array($resultado)) {
-                                        $mattec = $row[0];
-                                        $orcsemanal = $row[1];
-                                        $kmproj = $row[2];
-                                        $kmos = $row[3];
-                                        $gps = $row[4];
-                                        $sldcartao = $row[5];
-                                        //$totalextra = $row[6];
-                                        $data = $row[7];
-                                        $justificativa = $row[8];
-                                        $valor = $row[9];
-                                        $valorinserido = $row[10];
-                                        $dataaceite = $row[11];
-                                        $tipo_cota = $row[12];
-                                        $matsup_aprovador = $row[13];
-
-                                        if ($tipo_cota == 1) {
-                                            $tipo_cota = 'Emergencial';
-                                        } else {
-                                            $tipo_cota = "Extra";
-                                        }
-
-                                        $data1 = new DateTime("$data");
-                                        $datav = $data1->format('d/m/Y H:i:s');
-
-                                        $dataaceite1 = new DateTime("$dataaceite");
-                                        $dataaceitev = $dataaceite1->format('d/m/Y H:i:s');
-
-                                        $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$mattec'";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        $row2 = mysql_fetch_array($resultado2);
-                                        $placa = $row2[0];
-
-                                        $sql_kmproj = "SELECT kmorcsem, matricula FROM bdfrota.tbsaldo where matricula = '$mattec' order by idtbsaldo desc limit 1;";
-                                        $resultado_kmproj = mysql_query($sql_kmproj) or die(mysql_error());
-                                        $row_kmproj = mysql_fetch_array($resultado_kmproj);
-                                        $kmproj = $row_kmproj[0];
-
-                                        $sql3 = "SELECT nome, ccusto FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-                                        $resultado3 = mysql_query($sql3) or die(mysql_error());
-                                        $row3 = mysql_fetch_array($resultado3);
-                                        $nometec = $row3[0];
-                                        $ccusto = utf8_encode($row3[1]);
-
-                                        $nome_aprovador = '';
-                                        if (!empty($matsup_aprovador)) {
-                                            $sql_aprovador = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$matsup_aprovador'";
-                                            $resultado_aprovador = mysql_query($sql_aprovador) or die(mysql_error());
-                                            $row_aprovador = mysql_fetch_array($resultado_aprovador);
-                                            $nome_aprovador = $row_aprovador[0] ?? '';
-                                        }
-
-                                        //remanejamento positivo
-                                        $sql4 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$data 23:59:59' AND tipo=1;";
-                                        $resultado4 = mysql_query($sql4) or die(mysql_error());
-                                        $row4 = mysql_fetch_array($resultado4);
-                                        $remanejpositivo = $row4[0];
-
-                                        //remanejamento negativo
-                                        $sql5 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$data 23:59:59' AND tipo=0;";
-                                        $resultado5 = mysql_query($sql5) or die(mysql_error());
-                                        $row5 = mysql_fetch_array($resultado5);
-                                        $remanejnegativo = $row5[0];
-
-                                        $sldremanej = $remanejpositivo - $remanejnegativo;
-
-                                        //saldo fundo frota
-                                        $sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$mattec' AND data_e_hora BETWEEN  '$diai 00:00:00' AND '$data 23:59:59' AND tipo=1 AND perfil_autor=4";
-                                        $resultado6 = mysql_query($sql6) or die(mysql_error());
-                                        $row6 = mysql_fetch_array($resultado6);
-                                        $ffrota = $row6[0];
-                                        $ffrota = str_replace(".", ",", $ffrota);
-
-                                        print "
-                                        <tr style='font-size:12px;'>
-                                            <td>$mattec</td>
-                                            <td>$nometec</td>
-                                            <td>$ccusto</td>
-                                            <td>$placa</td>
-                                            <td>R$ $orcsemanal</td>
-                                            <td>$kmproj km</td>
-                                            <td>$kmos km</td>
-                                            <td>$gps km</td>                
-                                            <td>R$ $sldcartao</td>
-                                            <td>R$ $sldremanej</td>
-                                            <td>$datav</td>
-                                            <td>$justificativa</td>
-                                            <td>R$ $valor</td>
-                                            <td>R$ $valorinserido</td>
-                                            <td>$dataaceitev</td>
-                                            <td>$tipo_cota</td>
-                                            <td>$matsup_aprovador - $nome_aprovador</td>
-                                            <td> <form action='./detalhes-deslocamento.php' method='post'>
-                                                <input type='hidden' name='diai2' value='$diai'/>
-                                                <input type='hidden' name='diaf2' value='$diaf'/>
-                                                <input type='hidden' name='mattec' value='$mattec' />
-                                                <input type='hidden' name='matsup' value='$matsup' />
-                                                <input type='submit' class='btn btn-success'  value='Detalhes'> 
-                                            </form> 
-                                            </td>
-                                        </tr>";
-
-                                    }
-
-                                    //print $sql4;
-                                }
-                                ?>
-                            </tbody>
-                        </table>
-                        <!--<form action="./control/gerarexcelcota-extra-aprovada.php" method="post">
-                    <?php
-                    print "<input type='hidden' name='diai' value='$diai'>";
-                    print "<input type='hidden' name='diaf' value='$diaf'>";
-                    print "<input type='hidden' name='matsupf' value='$matsup'>"; ?>
-                    <div class="form-group col-md-2">
-                        <label for="exampleInputEmail1"><b style="color: white">.</b></label>
-                        <input type="submit" class="form-control form-control-md btn btn-success" value="GERAR EXCEL">
-                    </div>
-                </form>-->
-                    </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label for="selectsupervisor" class="form-label">Supervisor</label>
+                  <select class="select2 form-select mobile-touch-input" name="matsupf" id="selectsupervisor">
+                    <option value="ss" <?= ($matsup === 'ss' || $matsup === '') ? 'selected' : '' ?>>Todos os supervisores</option>
+                    <?php foreach ($supervisoresOpcoes as $supOpt): ?>
+                      <?php $selSup = ($matsup !== '' && $matsup !== 'ss' && $matsup === $supOpt['matricula']) ? 'selected' : ''; ?>
+                      <option value="<?= htmlspecialchars($supOpt['matricula'], ENT_QUOTES, 'UTF-8') ?>" <?= $selSup ?>>
+                        <?= htmlspecialchars($supOpt['nome'] . ' (' . $supOpt['matricula'] . ')', ENT_QUOTES, 'UTF-8') ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
                 </div>
+
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label for="diai" class="form-label">Início</label>
+                  <input
+                    min="2023-03-17"
+                    type="date"
+                    class="form-control mobile-touch-input"
+                    id="diai"
+                    name="diai"
+                    value="<?= htmlspecialchars($dataIniValida !== '' ? $dataIniValida : $diai, ENT_QUOTES, 'UTF-8') ?>" />
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <label for="diaf" class="form-label">Fim</label>
+                  <input
+                    min="2023-03-17"
+                    type="date"
+                    class="form-control mobile-touch-input"
+                    id="diaf"
+                    name="diaf"
+                    value="<?= htmlspecialchars($dataFimValida !== '' ? $dataFimValida : $diaf, ENT_QUOTES, 'UTF-8') ?>" />
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-4 d-flex">
+                  <button type="submit" class="btn btn-success mobile-touch-btn flex-fill">
+                    <i class="fas fa-search"></i>
+                    <span>Filtrar</span>
+                  </button>
+                </div>
+              </form>
+
+              <?php if ($filtroAtivo): ?>
+                <div class="alert alert-info mt-3 mb-0" role="alert">
+                  <h6 class="mb-2 fw-bold"><i class="fas fa-filter me-1"></i> Filtros Aplicados:</h6>
+                  <div class="row g-2 small">
+                    <div class="col-12 col-md-6">
+                      <strong>Período:</strong>
+                      <?= htmlspecialchars(date('d/m/Y', strtotime($dataIniValida)) . ' até ' . date('d/m/Y', strtotime($dataFimValida)), ENT_QUOTES, 'UTF-8') ?>
+                    </div>
+                    <?php if ($gerente_nome !== ''): ?>
+                      <div class="col-12 col-md-6">
+                        <strong>Gerente:</strong> <?= htmlspecialchars($gerente_nome, ENT_QUOTES, 'UTF-8') ?>
+                      </div>
+                    <?php endif; ?>
+                    <?php if ($coordenador_nome !== ''): ?>
+                      <div class="col-12 col-md-6">
+                        <strong>Coordenador:</strong> <?= htmlspecialchars($coordenador_nome, ENT_QUOTES, 'UTF-8') ?>
+                      </div>
+                    <?php endif; ?>
+                    <?php if ($supervisor_nome !== '' && $matsup !== 'ss'): ?>
+                      <div class="col-12 col-md-6">
+                        <strong>Supervisor:</strong> <?= htmlspecialchars($supervisor_nome, ENT_QUOTES, 'UTF-8') ?>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              <?php endif; ?>
+            </div>
+          </div>
+
+          <!-- Card Tabela -->
+          <div class="card card-custom mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 d-flex justify-content-between align-items-center gap-2">
+              <span class="fw-semibold text-dark">
+                <i class="fas fa-table me-2 text-primary"></i>Cotas Extra Aprovadas
+              </span>
+              <span class="badge bg-primary rounded-pill px-3 py-2">
+                <?= count($registrosCotas) ?> registro(s)
+              </span>
             </div>
 
-        </main>
-
-        <footer class="py-4 bg-light mt-auto" style="bottom: 0; start: 0; width: 100%;">
-            <div class="container-fluid px-4">
-                <div class="d-flex align-items-center justify-content-between small">
-                    <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                    <!--<div>
-                <a href="#">Privacy Policy</a>
-                                &middot;
-                <a href="#">Terms &amp; Conditions</a>
-            </div>!-->
-                </div>
+            <div class="card-body p-3 p-md-4">
+              <div class="table-responsive">
+                <table id="datatablesSimple" class="table table-bordered table-hover table-cotas align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="text-nowrap">Matrícula</th>
+                      <th class="text-nowrap">Nome</th>
+                      <th class="text-nowrap">C. Custo</th>
+                      <th class="text-nowrap">Placa</th>
+                      <th class="text-nowrap">Orç. Semanal</th>
+                      <th class="text-nowrap">KM Proj.</th>
+                      <th class="text-nowrap">KM OS</th>
+                      <th class="text-nowrap">KM GPS</th>
+                      <th class="text-nowrap">Sld. Cartão</th>
+                      <th class="text-nowrap">Remanejado</th>
+                      <th class="text-nowrap">Data e Hora</th>
+                      <th class="text-nowrap">Justificativa</th>
+                      <th class="text-nowrap">Valor Pedido</th>
+                      <th class="text-nowrap">Valor Inserido</th>
+                      <th class="text-nowrap">Data Aceito</th>
+                      <th class="text-nowrap">Tipo Cota</th>
+                      <th class="text-nowrap">Aprovado Por</th>
+                      <th class="text-nowrap text-center">Detalhes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php if (!$filtroAtivo): ?>
+                      <tr>
+                        <td colspan="18" class="text-center py-4 text-muted">
+                          <i class="fas fa-calendar-alt fa-lg mb-2 d-block"></i>
+                          Selecione as datas de <strong>Início</strong> e <strong>Fim</strong> e clique em <strong>Filtrar</strong>.
+                        </td>
+                      </tr>
+                    <?php elseif (empty($registrosCotas)): ?>
+                      <tr>
+                        <td colspan="18" class="text-center py-4 text-muted">
+                          <i class="fas fa-info-circle fa-lg mb-2 d-block"></i>
+                          Nenhuma cota aprovada encontrada para o período e filtros selecionados.
+                        </td>
+                      </tr>
+                    <?php else: ?>
+                      <?php foreach ($registrosCotas as $reg): ?>
+                        <tr>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['mattec'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['nometec'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['ccusto'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['placa'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap">R$ <?= htmlspecialchars($reg['orcsemanal'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['kmproj'], ENT_QUOTES, 'UTF-8') ?> km</td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['kmos'], ENT_QUOTES, 'UTF-8') ?> km</td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['gps'], ENT_QUOTES, 'UTF-8') ?> km</td>
+                          <td class="text-nowrap">R$ <?= htmlspecialchars($reg['sldcartao'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap">R$ <?= htmlspecialchars($reg['sldremanej'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['datav'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td><?= htmlspecialchars($reg['justificativa'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap">R$ <?= htmlspecialchars($reg['valor'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap">R$ <?= htmlspecialchars($reg['valorinserido'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['dataaceitev'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['tipo_cota'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap"><?= htmlspecialchars($reg['aprovado_por'], ENT_QUOTES, 'UTF-8') ?></td>
+                          <td class="text-nowrap text-center">
+                            <form action="./detalhes-deslocamento.php" method="post" class="d-inline">
+                              <input type="hidden" name="diai2" value="<?= htmlspecialchars($dataIniValida, ENT_QUOTES, 'UTF-8') ?>" />
+                              <input type="hidden" name="diaf2" value="<?= htmlspecialchars($dataFimValida, ENT_QUOTES, 'UTF-8') ?>" />
+                              <input type="hidden" name="mattec" value="<?= htmlspecialchars($reg['mattec'], ENT_QUOTES, 'UTF-8') ?>" />
+                              <input type="hidden" name="matsup" value="<?= htmlspecialchars($matsup, ENT_QUOTES, 'UTF-8') ?>" />
+                              <button type="submit" class="btn btn-success btn-sm">Detalhes</button>
+                            </form>
+                          </td>
+                        </tr>
+                      <?php endforeach; ?>
+                    <?php endif; ?>
+                  </tbody>
+                </table>
+              </div>
             </div>
-        </footer>
+          </div>
 
-    </div>
-</body>
+        </div>
+      </div>
+    </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"
-    crossorigin="anonymous"></script>
-<script src="src/js/scripts.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
+        </div>
+      </div>
+    </footer>
+  </div>
 
-<!--script para criar data table-->
-<script>
-    $(document).ready(function () {
-        // Inicializar Select2 com busca customizada (mesma config do rotapmat.php)
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
+
+  <script>
+    $(document).ready(function() {
+      if ($.fn.select2) {
         $('.select2').select2({
-            templateResult: function (data, container) {
-                if (data.element) {
-                    $(container).addClass($(data.element).attr("class"));
-                }
-                return data.text;
-            },
-            matcher: function (params, data) {
-                // Se a pesquisa estiver vazia, exibe todos os itens
-                if ($.trim(params.term) === '') {
-                    return data;
-                }
-
-                // Pesquisar no `id` (matrícula/ID) ou no `text` (nome)
-                if (
-                    (data.id && data.id.toString().toLowerCase().includes(params.term.toLowerCase())) ||
-                    (data.text && data.text.toLowerCase().includes(params.term.toLowerCase()))
-                ) {
-                    return data;
-                }
-
-                // Se não houver correspondência, retorna null
-                return null;
+          templateResult: function(data, container) {
+            if (data.element) {
+              $(container).addClass($(data.element).attr('class'));
             }
+            return data.text;
+          },
+          matcher: function(params, data) {
+            if ($.trim(params.term) === '') {
+              return data;
+            }
+            if (
+              (data.id && data.id.toString().toLowerCase().includes(params.term.toLowerCase())) ||
+              (data.text && data.text.toLowerCase().includes(params.term.toLowerCase()))
+            ) {
+              return data;
+            }
+            return null;
+          }
         });
-        
-        // Inicializar DataTable
+      }
+
+      if (typeof DataTable !== 'undefined' && <?= $filtroAtivo && !empty($registrosCotas) ? 'true' : 'false' ?>) {
         new DataTable('#datatablesSimple', {
-            "scrollX": true,
-            order: [[10, 'desc']],
-            layout: {
-                topStart: {
-                    buttons: ['excel']
-                }
+          scrollX: true,
+          order: [
+            [10, 'desc']
+          ],
+          layout: {
+            topStart: {
+              buttons: ['excel']
             }
+          }
         });
+      }
     });
-</script>
+  </script>
+</body>
 
 </html>

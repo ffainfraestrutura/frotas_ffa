@@ -1,13 +1,13 @@
 <?php
     setlocale(LC_ALL, 'pt_BR.utf8');
     date_default_timezone_set('America/Sao_Paulo');
-    session_start();
+    require_once __DIR__ . '/config/session.php';
     $nome = $_SESSION['nome'];
     $usuariof = $_SESSION['usuario'];
     $matricula = $_SESSION['matricula'];
     $perfil = $_SESSION['perfil'];
     
-    if ($perfil == null){
+    if ($perfil === null){
         echo"<script language='javascript' type='text/javascript'>alert('$perfil')</script>";
         //;window.location=\"index.php\"
     } elseif ($perfil <> '4' && $perfil<>'5'){
@@ -29,10 +29,10 @@
 
     header("Content-type: text/html; charset=utf-8");
 
-    if (strftime('%A') == "domingo" ){
+    if (app_strftime('%A') == "domingo" ){
         $segunda = date('Y-m-d', strtotime('last monday'));
         $domingo = date('Y-m-d');
-    } elseif (strftime('%A') == "segunda") {
+    } elseif (app_strftime('%A') == "segunda") {
         $segunda = date('Y-m-d');
         $domingo = date('Y-m-d', strtotime('next sunday'));
     } else {
@@ -88,8 +88,8 @@
                         <?php
                             //$sql1 = "SELECT ((round(sum(orcsemanal),2)*5)/100) AS saldofrota FROM bdfrota.tbsaldo where data > '$ultdom'";
                             $sql1 = "SELECT saldoatual, idtbsaldofrota FROM bdfrota.tbsaldofrota WHERE data_e_hora='$ultseg';";
-                            $resultado1 = mysql_query($sql1) or die (mysql_error());
-                            $row1 = mysql_fetch_array($resultado1);
+                            $resultado1 = app_query($sql1) or die (app_db_error());
+                            $row1 = app_fetch_array($resultado1);
                             $saldofrota = $row1[0];
 
                             $saldofrota = round($saldofrota, 2);
@@ -109,9 +109,9 @@
                                         <option value=" "> Selecione o coordenador </option>
                                         <?php
                                         $i=0;
-                                        $sql2 = "SELECT DISTINCT (a.idtbcoordenador), b.nome,b.matricula FROM bdfrota.tbcoord a, bdaniel.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
-                                        $resultado2 = mysql_query($sql2) or die(mysql_error());
-                                        while($row2 = mysql_fetch_array($resultado2)){
+                                        $sql2 = "SELECT DISTINCT (a.idtbcoordenador), b.nome,b.matricula FROM bdcorp.tbcoord a, bdcorp.tbfuncionario b where a.matricula = b.matricula ORDER BY b.nome;";
+                                        $resultado2 = app_query($sql2) or die(app_db_error());
+                                        while($row2 = app_fetch_array($resultado2)){
                                             $idcoord = $row2[0];
                                             $nomecoord = $row2[1];
                                             $matcoord = $row2[2];
@@ -138,9 +138,9 @@
                                             $i=0;
                                             $idselect;
 
-                                            $sql3 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome, a.idtbsupervisor FROM bdfrota.tbsupervisor a, bdaniel.tbfuncionario b, bdfrota.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador ORDER BY b.nome;";                        
-                                            $resultado3 = mysql_query($sql3) or die(mysql_error());
-                                            while($row3 = mysql_fetch_array($resultado3)){
+                                            $sql3 ="SELECT DISTINCT (a.matricula), c.idtbcoordenador, b.nome, a.idtbsupervisor FROM bdcorp.tbsupervisor a, bdcorp.tbfuncionario b, bdcorp.tbcoord c where a.matricula = b.matricula and a.idtbcoordenador = c.idtbcoordenador ORDER BY b.nome;";                        
+                                            $resultado3 = app_query($sql3) or die(app_db_error());
+                                            while($row3 = app_fetch_array($resultado3)){
                                                 $matsupf = $row3[0];
                                                 $idcoord = $row3[1];
                                                 $nomesup = $row3[2];
@@ -168,9 +168,9 @@
                                         <?php
                                         $i=0;
 
-                                        $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbsupervisor c, bdfrota.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador ORDER BY b.nome;";                        
-                                        $resultado3 = mysql_query($sql3) or die(mysql_error());
-                                        while($row3 = mysql_fetch_array($resultado3)){
+                                        $sql3 ="SELECT DISTINCT (a.matricula), b.nome, c.matricula, d.idtbcoordenador FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdcorp.tbsupervisor c, bdcorp.tbcoord d where a.matricula = b.matricula AND a.idtbsupervisor = c.idtbsupervisor AND c.idtbcoordenador = d.idtbcoordenador ORDER BY b.nome;";                        
+                                        $resultado3 = app_query($sql3) or die(app_db_error());
+                                        while($row3 = app_fetch_array($resultado3)){
                                             $mattecf = $row3[0];
                                             $nometec = $row3[1];
                                             $matsupf = $row3[2];
@@ -236,10 +236,10 @@
 
                                         <?php 
                                         //AND a.idtbsupervisor='$idtbsup'                          
-                                            $sql = "SELECT a.matricula, b.nome, b.codempresa, b.status, c.matricula FROM bdfrota.tbusuario a, bdaniel.tbfuncionario b, bdfrota.tbsupervisor c where a.matricula = b.matricula and a.perfil = 0 AND a.idtbsupervisor = c.idtbsupervisor and a.matricula='$tecnico';";
+                                            $sql = "SELECT a.matricula, b.nome, b.codempresa, b.status, c.matricula FROM bdcorp.tbusuario a, bdcorp.tbfuncionario b, bdcorp.tbsupervisor c where a.matricula = b.matricula and a.perfil = 0 AND a.idtbsupervisor = c.idtbsupervisor and a.matricula='$tecnico';";
                                     
-                                            $resultado = mysql_query($sql) or die (mysql_error());
-                                            while($row = mysql_fetch_array($resultado)){
+                                            $resultado = app_query($sql) or die (app_db_error());
+                                            while($row = app_fetch_array($resultado)){
                                                 $matriculatec = $row[0];
                                                 $nometec = $row[1];
                                                 $codempresa = $row[2];
@@ -247,8 +247,8 @@
                                                 $matsuperv = $row[4];
 
                                                 $sql2 = "SELECT ROUND(saldo,2) as saldo, idtbsaldo, orcsemanal, kmproj, kmosatual, (valoraplicado - orcsemanal) as totalextra, slddscnt FROM bdfrota.tbsaldo where matricula = '$matriculatec' order by data desc";
-                                                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                                $row2 = mysql_fetch_array($resultado2);
+                                                $resultado2 = app_query($sql2) or die (app_db_error());
+                                                $row2 = app_fetch_array($resultado2);
                                                 
                                                     $saldotec = $row2[0];
                                                     $saldotec = str_replace(".", ",", $saldotec);
@@ -270,20 +270,20 @@
                                                 }                                    
 
                                                 $sql2 = "SELECT placa FROM bdfrota.tbveiculo where matcond = '$matriculatec'";
-                                                $resultado2 = mysql_query($sql2) or die (mysql_error());
-                                                $row2 = mysql_fetch_array($resultado2);
+                                                $resultado2 = app_query($sql2) or die (app_db_error());
+                                                $row2 = app_fetch_array($resultado2);
                                                 $placa = $row2[0];
 
                                                 if ($placa <> '' AND $statustec=='Ativo') {
                                                     
 
-                                                    if (mysql_num_rows($resultado2) > 0) {
+                                                    if (app_num_rows($resultado2) > 0) {
                                                         
                                                         
                                                         /*$sql3 = "SELECT saldoatual FROM bdfrota.tbcartaocomb where placa = '$placa'";
-                                                        $resultado3 = mysql_query($sql3) or die (mysql_error()); 
+                                                        $resultado3 = app_query($sql3) or die (app_db_error()); 
 
-                                                        $row3 = mysql_fetch_array($resultado3);
+                                                        $row3 = app_fetch_array($resultado3);
                                                         $saldocartao = $row3[0];
                                                         $saldoct = $saldocartao;*/
 
@@ -303,38 +303,38 @@
                                                         
                                                         //remanejamento positivo
                                                         $sql4 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculatec' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$hoje 23:59:59' AND tipo=1; ";                          
-                                                        $resultado4 = mysql_query($sql4) or die (mysql_error());
-                                                        $row4 = mysql_fetch_array($resultado4);
+                                                        $resultado4 = app_query($sql4) or die (app_db_error());
+                                                        $row4 = app_fetch_array($resultado4);
                                                         $remanejpositivo = $row4[0];
                                                         
                                                         //remanejamento negativo
                                                         $sql5 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculatec' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$hoje 23:59:59' AND tipo=0; ";                          
-                                                        $resultado5 = mysql_query($sql5) or die (mysql_error());
-                                                        $row5 = mysql_fetch_array($resultado5);
+                                                        $resultado5 = app_query($sql5) or die (app_db_error());
+                                                        $row5 = app_fetch_array($resultado5);
                                                         $remanejnegativo = $row5[0];
                                                         
                                                         $saldoremanej = $remanejpositivo-$remanejnegativo;
 
                                                         //saldo fundo frota
                                                         $sql6 = "SELECT SUM(valor) FROM bdfrota.tbremanejamento where  matricula='$matriculatec' AND data_e_hora BETWEEN  '$useg 00:00:00' AND '$hoje 23:59:59' AND tipo=1 AND perfil_autor=4; ";                          
-                                                        $resultado6 = mysql_query($sql6) or die (mysql_error());
-                                                        $row6 = mysql_fetch_array($resultado6);
+                                                        $resultado6 = app_query($sql6) or die (app_db_error());
+                                                        $row6 = app_fetch_array($resultado6);
                                                         $ffrota = $row6[0];
                                                         $ffrota = str_replace(".", ",", $ffrota);
                                                         
                                                         $sqlind = "SELECT * FROM bdfrota.tbrelatoriogpsfalta where matricula = '$matriculatec' and data >= '$useg' and data <= '$hoje'";
-                                                        $resultadoind = mysql_query($sqlind) or die (mysql_error());
+                                                        $resultadoind = app_query($sqlind) or die (app_db_error());
                                                         
-                                                        if (mysql_num_rows($resultadoind)>=1){
+                                                        if (app_num_rows($resultadoind)>=1){
                                                             $foraescala = 'Sim';
                                                         } else {
                                                             $foraescala = 'Não';   
                                                         }
                                                         
                                                         $sqlind = "SELECT * FROM bdfrota.tbrelatoriogpsmovind where matricula = '$matriculatec' and data >= '$useg 20:00:00' and data <= '$hoje 06:00:00'";
-                                                        $resultadoind = mysql_query($sqlind) or die (mysql_error());
+                                                        $resultadoind = app_query($sqlind) or die (app_db_error());
                                                         
-                                                        if (mysql_num_rows($resultadoind)>=1){
+                                                        if (app_num_rows($resultadoind)>=1){
                                                             $forahorario = 'Sim';
                                                         } else {
                                                             $forahorario = 'Não';   

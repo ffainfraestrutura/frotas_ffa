@@ -5,11 +5,12 @@ date_default_timezone_set('America/Sao_Paulo');
 /* selecionar hoje*/
 $hoje = date('Y-m-d H:i:s');
 
-include './vendor/autoload.php';
+require_once __DIR__ . '/config/dependencies.php';
 
 //include "./conecta.php";
 
 include "./conecta2.php";
+require_once __DIR__ . '/config/queries.php';
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -51,9 +52,7 @@ $N = 1;
         $datareal= $ano."-".$mes."-".$dia." $hora:00";
         
        echo "$N - $matricula - $op - $datapedido <br>";
-        $sql = "INSERT INTO bdfrota.tbclarotim (matricula, data, operadora) VALUES ('$matricula', '$datapedido', '$op');";
-        //echo "$sql <br>";
-        $resultado = mysqli_query($conexao, $sql) or die(mysqli_error($conexao));
+        $resultado = app_query_insert_operadora_clarotim($conexao, (string) $matricula, (string) $datapedido, (string) $op);
 
          $N = $N + 1;
       }

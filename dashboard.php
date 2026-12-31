@@ -1,19 +1,24 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
-$nome = $_SESSION['nome'];
-$usuariof = $_SESSION['usuario'];
-$matricula = $_SESSION['matricula'];
-$perfil = $_SESSION['perfil'];
-$tipo = $_SESSION['tipo'];
+require_once __DIR__ . '/config/session.php';
 
+$nome = $_SESSION['nome'] ?? '';
+$usuariof = $_SESSION['usuario'] ?? '';
+$matricula = trim((string)($_SESSION['matricula'] ?? ''));
+$perfil = $_SESSION['perfil'] ?? null;
+$tipo = $_SESSION['tipo'] ?? '';
 
-if ($perfil == null) {
-    echo "<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
-} elseif ($perfil <> '3' and $perfil <> '4' and $perfil <> '5') {
-    echo "<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
+if ($perfil === null || (string)$perfil === '') {
+    echo "<script>alert('Você deve logar para ter acesso'); window.location='index.php';</script>";
+    exit;
 }
+
+if (!in_array((string)$perfil, ['3', '4', '5'], true)) {
+    echo "<script>alert('Você não tem permissão'); window.location='index.php';</script>";
+    exit;
+}
+
 $_SESSION['perfil'] = $perfil;
 $_SESSION['matricula'] = $matricula;
 $_SESSION['nome'] = $nome;
@@ -24,120 +29,173 @@ $data = date('Y-m-d');
 include "conecta.php";
 include_once "./func/log.php";
 header("Content-type: text/html; charset=utf-8");
-
 ?>
-
 <!DOCTYPE html>
 <html lang="pt-br">
 
 <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="description" content="FFA" />
-    <meta name="author" content="FFA" />
-    <link rel="icon" type="image/png" href="src/images/favicon.png" />
-    <title>Portal FFA</title>
-    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" />
-    <link href="src/css/styles.css" rel="stylesheet" />
-    <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="FFA Infraestrutura - Relatórios Tô Aqui" />
+  <meta name="author" content="FFA" />
+  <link rel="icon" type="image/png" href="src/images/favicon.png" />
+  <title>Relatórios Tô Aqui | Portal FFA</title>
+  <link href="src/css/styles.css" rel="stylesheet" />
+  <script src="https://use.fontawesome.com/releases/v6.1.0/js/all.js" crossorigin="anonymous"></script>
+
+  <style>
+    html,
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    #layoutSidenav_content,
+    #layoutSidenav_content main,
+    .page-wrapper,
+    .page-header-card,
+    .card-custom,
+    .card-body,
+    .row > [class*="col-"] {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .page-wrapper {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .page-header-card {
+      width: 100%;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 768px) {
+      .page-header-card {
+        padding: 1.5rem 2rem;
+      }
+    }
+
+    .card-custom {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      background-color: #ffffff;
+    }
+
+    .mobile-touch-btn {
+      min-height: 44px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    @media (max-width: 575.98px) {
+      .page-header-card h1 {
+        font-size: 1.25rem;
+      }
+    }
+  </style>
 </head>
 
-<body class="sb-nav-fixed vsc-initialized sb-sidenav-toggled">
-    <!--nav-->
-    <?php include "menu.php"; ?>
+<body class="sb-nav-fixed vsc-initialized">
+  <?php include "menu.php"; ?>
 
-    <div id="layoutSidenav_content">
-        <main>
+  <div id="layoutSidenav_content">
+    <main class="mb-4">
+      <div class="container-fluid px-3 px-md-4 mt-3 mt-md-4">
+        <div class="page-wrapper">
 
-            <div class="container-fluid px-4">
+          <!-- Cabeçalho -->
+          <div class="page-header-card mb-3 mb-md-4 d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 gap-md-3">
+            <div>
+              <h1 class="h3 mb-1 fw-bold">
+                <i class="fas fa-location-dot me-2"></i>Relatórios Tô Aqui
+              </h1>
+              <p class="mb-0 text-light opacity-75 small">
+                Acesso rápido aos relatórios de presença e acompanhamento Tô Aqui
+              </p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="badge bg-light text-dark px-3 py-2 rounded-pill shadow-sm">
+                <i class="fas fa-calendar-day text-primary me-1"></i>
+                <strong><?= htmlspecialchars(date('d/m/Y', strtotime($data)), ENT_QUOTES, 'UTF-8') ?></strong>
+              </span>
+            </div>
+          </div>
 
-
-                <!--fim div lateral-->
-
-                <div class="callout callout-secondary ms-4 me-4">
-                    <div class="row mt-4 bg-danger">
-                        <h1 class="h1 ms-2 col-6 text-right text-white"><a class="text-white"
-                                href="./reltoaquisup.php">VISUALIZAR TO AQUI SUPERVISOR</a></h1>
-                        <h1 class="h1 col-1 text-right text-white">|</h1>
-                        <h1 class="h1 col-4 text-white"><a class="text-white" href="./reltoaqui.php">VISUALIZAR TO AQUI
-                                TÉCNICO</a></h1>
+          <!-- Card de Acesso aos Relatórios -->
+          <div class="card card-custom mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 fw-semibold text-dark">
+              <i class="fas fa-compass me-2 text-primary"></i>Selecione o Relatório
+            </div>
+            <div class="card-body p-3 p-md-4">
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <div class="p-3 border rounded-3 h-100 d-flex flex-column justify-content-between gap-3 bg-light bg-opacity-50">
+                    <div>
+                      <h2 class="h6 fw-bold mb-1 text-dark">
+                        <i class="fas fa-user-tie me-2 text-danger"></i>Tô Aqui Supervisor
+                      </h2>
+                      <p class="text-muted small mb-0">
+                        Visualização e conferência de registros Tô Aqui para supervisores.
+                      </p>
                     </div>
-                    <!--<div id="collapseExample4">
-                <form action="./dashboard.php" method="post">
-                    <div class="row">
-
-                        <div class="col-md-auto">
-                            <label for="exampleInputEmail1">Início:</label>
-                            <input type="date" class="form-control form-control-md" name="inicio">
-                        </div>
-
-                        <div class="col-md-auto">
-                            <label for="exampleInputEmail1">Fim:</label>
-                            <input type="date" class="form-control form-control-md" name="fim">
-                        </div>
-
-                        <div class="form-group col-md-auto">
-                            <label for="exampleInputEmail1"><b style="color: white">.</b></label>
-                            <input type="submit" class="form-control form-control-md btn btn-secondary" value="Filtrar">
-                        </div>
-                    </div>
-                </form>
-            </div>!-->
+                    <a href="reltoaquisup.php" class="btn btn-danger mobile-touch-btn w-100">
+                      <i class="fas fa-arrow-up-right-from-square"></i>
+                      <span>Visualizar Tô Aqui Supervisor</span>
+                    </a>
+                  </div>
                 </div>
 
-                <!--div graficos-->
-            </div>
-        </main>
-
-        <footer class="py-4 bg-light mt-auto">
-            <div class="container-fluid px-4">
-                <div class="d-flex align-items-center justify-content-between small">
-                    <div class="text-muted">Copyright &copy; FFA Infraestrutura</div>
-                    <!--<div>
-                    <a href="#">Privacy Policy</a>
-                    &middot;
-                    <a href="#">Terms &amp; Conditions</a>
-                </div>!-->
+                <div class="col-12 col-md-6">
+                  <div class="p-3 border rounded-3 h-100 d-flex flex-column justify-content-between gap-3 bg-light bg-opacity-50">
+                    <div>
+                      <h2 class="h6 fw-bold mb-1 text-dark">
+                        <i class="fas fa-helmet-safety me-2 text-primary"></i>Tô Aqui Técnico
+                      </h2>
+                      <p class="text-muted small mb-0">
+                        Visualização e conferência de registros Tô Aqui para técnicos em campo.
+                      </p>
+                    </div>
+                    <a href="reltoaqui.php" class="btn btn-primary mobile-touch-btn w-100">
+                      <i class="fas fa-arrow-up-right-from-square"></i>
+                      <span>Visualizar Tô Aqui Técnico</span>
+                    </a>
+                  </div>
                 </div>
+              </div>
             </div>
-        </footer>
-    </div>
+          </div>
 
+        </div>
+      </div>
+    </main>
 
-    <script>
-        //função para formatar
-        function formatarMoeda() {
-            var elemento = document.getElementById('ivalor');
-            var valor = elemento.value;
+    <footer class="py-4 bg-white border-top mt-auto">
+      <div class="container-fluid px-3 px-md-4">
+        <div class="page-wrapper d-flex align-items-center justify-content-between small">
+          <div class="text-muted">Copyright &copy; FFA Infraestrutura <?= date('Y') ?></div>
+        </div>
+      </div>
+    </footer>
+  </div>
 
-
-            valor = valor + '';
-            valor = parseInt(valor.replace(/[\D]+/g, ''));
-            valor = valor + '';
-            valor = valor.replace(/([0-9]{2})$/g, ",$1");
-
-            if (valor.length > 6) {
-                valor = valor.replace(/([0-9]{3}),([0-9]{2}$)/g, ".$1,$2");
-            }
-
-            elemento.value = valor;
-            if (valor == 'NaN') elemento.value = '';
-
-        }
-    </script>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"
-            crossorigin="anonymous"></script>
-                <script src="src/js/scripts.js"></script>
-                    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
-                        <script src="assets/demo/chart-area-demo.js"></script>
-                            <script src="assets/demo/chart-bar-demo.js"></script>
-                                <script src="src/js/simple-datatable.js" crossorigin="anonymous"></script>
-                                    <script src="src/js/datatables-simple-demo.js"></script>
-                                        <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
-
-
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="src/js/scripts.js"></script>
 </body>
 
 </html>

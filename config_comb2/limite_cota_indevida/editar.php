@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../../config/session.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 require_once '../conecta.php';
@@ -13,8 +13,8 @@ if (!isset($_GET['id'])) {
 $id = $_GET['id'];
 
 // Busca curso
-$stmt = $pdo->prepare("SELECT * FROM bdcombustivel.tbconfiguracoes_cargo WHERE idtbconfiguracoes_cargo = ? LIMIT 1");
-$stmt->execute([$id]);
+$stmt = app_prepare_strict($pdo, "SELECT * FROM bdcombustivel.tbconfiguracoes_cargo WHERE idtbconfiguracoes_cargo = ? LIMIT 1");
+app_stmt_execute($stmt, [$id]);
 $dados = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$dados) {
@@ -24,13 +24,15 @@ if (!$dados) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $limite_cota_indevida = filter_input(INPUT_POST, 'limite_cota_indevida', FILTER_SANITIZE_STRING);
-    $percentagem_repasse = filter_input(INPUT_POST, 'percentagem_repasse', FILTER_SANITIZE_STRING);
-    $id = filter_input(INPUT_POST, 'idtbconfiguracoes_cargo', FILTER_SANITIZE_STRING);
+    $limite_cota_indevida = filter_input(INPUT_POST, 'limite_cota_indevida', FILTER_VALIDATE_FLOAT);
+    $percentagem_repasse = filter_input(INPUT_POST, 'percentagem_repasse', FILTER_VALIDATE_FLOAT);
+    $id = filter_input(INPUT_POST, 'idtbconfiguracoes_cargo', FILTER_VALIDATE_INT);
 
-    try {
-        $stmt = $pdo->prepare("UPDATE bdcombustivel.tbconfiguracoes_cargo SET limite_cota_indevida = ?, percentagem_repasse = ? WHERE idtbconfiguracoes_cargo = ?");
-        $stmt->execute([$limite_cota_indevida, $percentagem_repasse / 100, $_GET['id']]);
+if ($limite_cota_indevida === false || $limite_cota_indevida === null || $percentagem_repasse === false || $percentagem_repasse === null) { http_response_code(400); exit('Informe valores numéricos válidos.'); }
+
+        try {
+        $stmt = app_prepare_strict($pdo, "UPDATE bdcombustivel.tbconfiguracoes_cargo SET limite_cota_indevida = ?, percentagem_repasse = ? WHERE idtbconfiguracoes_cargo = ?");
+        app_stmt_execute($stmt, [$limite_cota_indevida, $percentagem_repasse / 100, $_GET['id']]);
 
         $_SESSION['sucesso'] = "Informações do cargo atualizadas com sucesso!";
         header('Location: index.php');

@@ -1,23 +1,30 @@
 <form method='post' action='./control/checklistp1-manual.php'  enctype='multipart/form-data' id='primeiroform'>
 
 <?php
-$sql4="SELECT nome, cpf, ccusto FROM bdaniel.tbfuncionario WHERE matricula='$matrcond'; ";
-$resultado4 = mysqli_query($con, $sql4) or die(mysqli_error($con));
-$row4 = mysqli_fetch_array($resultado4, MYSQLI_ASSOC);
+require_once __DIR__ . '/../config/bootstrap.php';
+
+$sql4="SELECT nome, cpf, ccusto FROM bdcorp.tbfuncionario WHERE matricula='$matrcond'; ";
+$resultado4 = app_query($con, $sql4) or die(app_db_error($con));
+$row4 = app_fetch_array($resultado4, PDO::FETCH_ASSOC);
   $condutor = $row4['nome'];
   $cpf2 = $row4['cpf'];
-  $ccusto = utf8_encode($row4['ccusto']);
+  $ccusto = ($row4['ccusto']);
 
-$sql5="SELECT numcnh, validade, categoria FROM `bdfrota-teste`.tbcnh WHERE matricula='$matrcond'; ";
-$resultado5 = mysqli_query($con, $sql5) or die(mysqli_error($con));
-$row5 = mysqli_fetch_array($resultado5, MYSQLI_ASSOC);
-  $cnh = $row5['numcnh'];
-  $validade = $row5['validade'];
-  $categoria = $row5['categoria']; 
+$sql5="SELECT numcnh, validade, categoria FROM bdfrota.tbcnh WHERE matricula='$matrcond'; ";
+$resultado5 = app_query($con, $sql5) or die(app_db_error($con));
+$row5 = app_fetch_array($resultado5, PDO::FETCH_ASSOC);
+  $cnh = $row5['numcnh'] ?? '';
+  $validade = $row5['validade'] ?? '';
+  $categoria = $row5['categoria'] ?? '';
 
-$validade1 = explode(" ", $validade);
-$validade1a = explode("-", $validade1[0]);
-$validade1f = $validade1a[2]."/".$validade1a[1]."/".$validade1a[0];
+$validadeISO = substr((string) $validade, 0, 10);
+$dataValidade = DateTimeImmutable::createFromFormat('!Y-m-d', $validadeISO);
+$validade1f = $dataValidade && $dataValidade->format('Y-m-d') === $validadeISO
+  ? $dataValidade->format('d/m/Y') : '';
+
+if ($row5 === false) {
+  echo '<div class="alert alert-info" role="alert">CNH não cadastrada para este condutor. Preencha a CNH, a categoria e a validade para continuar.</div>';
+}
 
 print "
   <!--div informações do condutor-->    
@@ -84,4 +91,3 @@ print "
   </div>";
 
 ?>
-

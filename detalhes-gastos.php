@@ -1,12 +1,12 @@
 <?php
 setlocale(LC_ALL, 'pt_BR.utf8');
 date_default_timezone_set('America/Sao_Paulo');
-session_start();
+require_once __DIR__ . '/config/session.php';
 $nome = $_SESSION['nome'];
 $usuariof = $_SESSION['usuario'];
 $matricula = $_SESSION['matricula'];
 $perfil = $_SESSION['perfil'];
-if ($perfil == null){
+if ($perfil === null){
   echo"<script language='javascript' type='text/javascript'>alert('Você deve logar para ter acesso');window.location=\"index.php\"</script>";
 } elseif ($perfil == '0'){
   echo"<script language='javascript' type='text/javascript'>alert('Você não tem permissão');window.location=\"index.php\"</script>";
@@ -70,7 +70,7 @@ header("Content-type: text/html; charset=utf-8");
                     <tbody>
 <?php
 
-if (strftime('t') >= 21) {
+if (date('t') >= 21) {
 
     $mesini = date('m');
     $anoini = date('y');
@@ -96,7 +96,7 @@ if (strftime('t') >= 21) {
 
 }
 
-$diah = strftime('t');
+$diah = date('t');
 $ontem = $diah - 1;
 
 $dataini = "$anoini-$mesini-21";
@@ -104,12 +104,12 @@ $datafim = "$anofim-$mesfim-$ontem";
 
 
 
-if (strftime('%A') == "segunda") {
+if (app_strftime('%A') == "segunda") {
 
     $sql = "SELECT matricula, SUM(orcsemanal), SUM(totalextra), SUM(valorosatual), SUM(valoraplicado), round(SUM(valoraplicado - valorosatual),2) as diff FROM bdfrota.tbsaldo where data >= '20".$dataini."' and data <= '20".$datafim."' group by matricula order by diff desc";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
-while ($row = mysql_fetch_array($resultado)) {
+while ($row = app_fetch_array($resultado)) {
         
         $mattec = $row[0];
         $valproj = round($row[1],2);
@@ -118,9 +118,9 @@ while ($row = mysql_fetch_array($resultado)) {
         $valap = round($row[4],2);
         $diff = round($row[5],2);
         
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
 
         print "<tr><td>$mattec</td>
@@ -144,9 +144,9 @@ while ($row = mysql_fetch_array($resultado)) {
 
 
     $sql = "SELECT matricula, round(SUM(valoraplicado - valorosatual),2) as diff FROM bdfrota.tbsaldo where data >= '20".$dataini."' and data <= '$hoje' group by matricula order by diff desc";
-    $resultado = mysql_query($sql) or die (mysql_error());
+    $resultado = app_query($sql) or die (app_db_error());
 
-    while ($row = mysql_fetch_array($resultado)) {
+    while ($row = app_fetch_array($resultado)) {
         
         $mattec = $row[0];
 
@@ -154,8 +154,8 @@ while ($row = mysql_fetch_array($resultado)) {
 
         $sql2 = "SELECT SUM(orcsemanal), SUM(totalextra), SUM(valorosatual), SUM(valoraplicado), round(SUM(valoraplicado - valorosatual),2) as diff FROM bdfrota.tbsaldo where data >= '20".$dataini."' and data <= '$domingo' and matricula = '$mattec'";
         //echo "$sql2 <br>";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $valproj = round($row2[0],2);
         $totex = round($row2[1],2);
         $valos = round($row2[2],2);
@@ -164,9 +164,9 @@ while ($row = mysql_fetch_array($resultado)) {
 
 
         $sql2 = "SELECT SUM(orcsemanal), SUM(totalextra), SUM(valorosatual), SUM(valoraplicado), round(SUM(valoraplicado - valorosatual),2) as diff FROM bdfrota.tbsaldo where data > '$domingo' and data <= '$hoje' and matricula = $mattec";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
+        $resultado2 = app_query($sql2) or die (app_db_error());
         //echo "$sql2 <br>";
-        $row2 = mysql_fetch_array($resultado2);
+        $row2 = app_fetch_array($resultado2);
         
         $valproj = round($valproj + (($row2[0] / 7) * $differenceInDays),2);
         $totex = round($totex + (($row2[1] / 7) * $differenceInDays),2);
@@ -174,9 +174,9 @@ while ($row = mysql_fetch_array($resultado)) {
         $valap = round($valap + (($row2[3] / 7) * $differenceInDays),2);
         $diff = round($diff + (($row2[4] / 7) * $differenceInDays),2);
 
-        $sql2 = "SELECT nome FROM bdaniel.tbfuncionario where matricula = '$mattec'";
-        $resultado2 = mysql_query($sql2) or die (mysql_error());
-        $row2 = mysql_fetch_array($resultado2);
+        $sql2 = "SELECT nome FROM bdcorp.tbfuncionario where matricula = '$mattec'";
+        $resultado2 = app_query($sql2) or die (app_db_error());
+        $row2 = app_fetch_array($resultado2);
         $nometec = $row2[0];
 
         print "<tr><td>$mattec</td>
